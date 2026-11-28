@@ -226,7 +226,7 @@ slr_increments:
   tide_ar_20221231:
     slr_ft: 0.0
     slr_m: 0.0
-    opc_2024_pathway: "Observed Hindcast (NOAA 9414290)"
+    opc_2024_pathway: "Observed Hindcast (NOAA Multi-Gauge)"
     opc_2024_horizon: "2022-12-31"
     tide_method: "noaa_coops"
     begin_date: "20221231"
@@ -464,4 +464,6 @@ export:
   holdout_storms: ["ar_20240204"]
   manifest_file: "data/web_outputs/manifest.json"
   manifest_version: "v0.6.1"
+  license: "CC-BY-4.0"
+  attribution: "SF Bay Urban Flood Map (Peter Modracee). Includes data © OpenStreetMap contributors (ODbL); see ATTRIBUTION.md."
   web_data_url_prefix: "/data"
