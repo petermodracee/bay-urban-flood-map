@@ -3413,11 +3413,443 @@ def evaluate_nfip_crosscheck(
     return compute_nfip_spearman_correlation(tract_df)
 
 
+def load_benchmark_valid_land_mask(
+    benchmark_dir: Path,
+    project_crs: str,
+    expected_shape: tuple[int, int],
+) -> np.ndarray:
+    """Load the frozen valid_land_mask.tif from a benchmark snapshot."""
+    mask_path = benchmark_dir / "controls" / "valid_land_mask.tif"
+    if not mask_path.exists():
+        raise FileNotFoundError(f"Benchmark valid_land_mask.tif not found: {mask_path}")
+    with rasterio.open(mask_path) as src:
+        assert_crs_equals(src.crs, project_crs, str(mask_path))
+        arr = src.read(1)
+    if arr.shape != expected_shape:
+        raise ValueError(
+            f"Benchmark valid_land_mask shape {arr.shape} != DEM shape {expected_shape}"
+        )
+    return arr.astype(bool)
+
+
+def load_benchmark_controls(
+    benchmark_dir: Path,
+    project_crs: str,
+) -> tuple[tuple[np.ndarray, np.ndarray], tuple[np.ndarray, np.ndarray]]:
+    """Load frozen Valid-Land and Right-of-Way control point coordinates in project_crs."""
+    ctrl_dir = benchmark_dir / "controls"
+    land_gdf = gpd.read_file(ctrl_dir / "control_points_valid_land.gpkg").to_crs(
+        project_crs
+    )
+    row_gdf = gpd.read_file(ctrl_dir / "control_points_row.gpkg").to_crs(project_crs)
+    return (
+        (land_gdf.geometry.x.to_numpy(), land_gdf.geometry.y.to_numpy()),
+        (row_gdf.geometry.x.to_numpy(), row_gdf.geometry.y.to_numpy()),
+    )
+
+
+def score_benchmark_suite(
+    benchmark_dir: Path,
+    cfg: Mapping[str, Any],
+    dem_m: np.ndarray,
+    dst_transform: Affine,
+    dem_nodata: float,
+    project_crs: str,
+    land_valid_mask: np.ndarray,
+    best_depth_m: np.ndarray,
+    event_depths: Mapping[str, np.ndarray],
+    event_map_ncs: Mapping[str, Path],
+) -> dict[str, Any]:
+    """Score modeled outputs against the frozen benchmark snapshot (zero network calls)."""
+    dem_shape = dem_m.shape
+    cell_area_m2 = abs(float(dst_transform.a) * float(dst_transform.e))
+    half_block_m2 = 5574.0
+
+    # Tier B: SFPUC 100-yr zone (raw + deep-and-contiguous across SLR 0/1/3/5 ft)
+    sfpuc_gdf = gpd.read_file(
+        benchmark_dir / "tier_b_sfpuc" / "sfpuc_100yr_flood_risk.gpkg"
+    ).to_crs(project_crs)
+    sfpuc_mask = rasterize_benchmark_polygons(sfpuc_gdf, dem_shape, dst_transform)
+
+    runs_dir = Path(cfg["paths"]["runs_dir"])
+    src_transform = from_origin(
+        float(cfg["domain"]["bbox_epsg26910"][0]),
+        float(cfg["domain"]["bbox_epsg26910"][3]),
+        float(cfg["domain"]["grid_resolution_m"]),
+        float(cfg["domain"]["grid_resolution_m"]),
+    )
+
+    tier_b_slr: dict[str, Any] = {}
+    for slr_ft, sc_id in (
+        ("0ft", "sf_citywide_100yr_slr0ft"),
+        ("1ft", "sf_citywide_100yr_slr1ft"),
+        ("3ft", "sf_citywide_100yr_slr3ft"),
+        ("5ft", "sf_citywide_100yr_slr5ft"),
+    ):
+        if slr_ft == "0ft":
+            d_slr = best_depth_m
+        else:
+            nc_path = runs_dir / sc_id / "sfincs_map.nc"
+            if not nc_path.exists():
+                continue
+            d_slr, _ = _evaluate_run(
+                map_nc_path=nc_path,
+                src_transform=src_transform,
+                project_crs=project_crs,
+                dem_m=dem_m,
+                dst_transform=dst_transform,
+                dem_nodata=dem_nodata,
+                obs_mask=sfpuc_mask,
+                land_valid_mask=land_valid_mask,
+                depth_threshold_m=0.1524,
+            )
+        raw_m = compute_flood_metrics(d_slr, sfpuc_mask, land_valid_mask, 0.1524)
+        filt_mask = filter_deep_and_contiguous_mask(
+            d_slr, land_valid_mask, cell_area_m2, 0.1524, half_block_m2
+        )
+        filt_m = compute_flood_metrics_from_mask(filt_mask, sfpuc_mask, land_valid_mask)
+        diag = compute_benchmark_depth_diagnostics(
+            d_slr, sfpuc_mask, land_valid_mask, dem_nodata
+        )
+        tier_b_slr[slr_ft] = {
+            "raw": raw_m,
+            "deep_and_contiguous_5574m2": filt_m,
+            "depth_diagnostics": diag,
+        }
+
+    # Tier B: SFPUC 2024 Flood Elevations (wppz-u2hi)
+    elev_path = benchmark_dir / "tier_b_sfpuc" / "sfpuc_flood_elevations_2024.gpkg"
+    sfpuc_elev_check: dict[str, Any] | None = None
+    if elev_path.exists():
+        elev_utm = gpd.read_file(elev_path).to_crs(project_crs)
+        cmin = elev_utm["contourmin"].astype(float)
+        cmax = elev_utm["contourmax"].astype(float)
+        offset_ft = (
+            float(elev_utm["sfcd_to_navd88_ft"].iloc[0])
+            if "sfcd_to_navd88_ft" in elev_utm.columns
+            else SFCD_TO_NAVD88_FT
+        )
+        elev_utm["wse_navd88_upper_m"] = (cmax + offset_ft) * FT_TO_M
+        elev_utm["wse_navd88_mid_m"] = (0.5 * (cmin + cmax) + offset_ft) * FT_TO_M
+
+        def _rasterize_wse(col_name: str) -> np.ndarray:
+            shapes = [
+                (geom, float(val))
+                for geom, val in zip(elev_utm.geometry, elev_utm[col_name], strict=True)
+                if geom is not None and not geom.is_empty and np.isfinite(val)
+            ]
+            return rasterize(
+                shapes=shapes,
+                out_shape=dem_shape,
+                transform=dst_transform,
+                fill=np.nan,
+                dtype="float32",
+            )
+
+        elev_upper = compute_sfpuc_elevation_metrics(
+            model_depth_m=best_depth_m,
+            dem_m=dem_m,
+            sfpuc_wse_navd88_m=_rasterize_wse("wse_navd88_upper_m"),
+            valid_land_mask=land_valid_mask,
+            min_model_depth_m=0.05,
+            nodata_value=dem_nodata,
+        )
+        elev_mid = compute_sfpuc_elevation_metrics(
+            model_depth_m=best_depth_m,
+            dem_m=dem_m,
+            sfpuc_wse_navd88_m=_rasterize_wse("wse_navd88_mid_m"),
+            valid_land_mask=land_valid_mask,
+            min_model_depth_m=0.05,
+            nodata_value=dem_nodata,
+        )
+        sfpuc_elev_check = {
+            "status": "available",
+            "dataset_id": "wppz-u2hi",
+            "n_polygons": len(elev_utm),
+            "raw_rounded_up_contourmax": elev_upper,
+            "approx_rounding_corrected_midpoint": elev_mid,
+        }
+
+    # Controls
+    land_ctrl, row_ctrl = load_benchmark_controls(benchmark_dir, project_crs)
+
+    # Storm events table
+    events_df = pd.read_csv(benchmark_dir / "storm_events.csv")
+    radii = (0.0, 25.0, 50.0)
+    tier_d_land_events: list[dict[str, Any]] = []
+    tier_d_row_events: list[dict[str, Any]] = []
+    tier_c_land_events: list[dict[str, Any]] = []
+    tier_c_row_events: list[dict[str, Any]] = []
+    tier_d_row_samples: list[dict[str, Any]] = []
+    tier_a_qa: dict[str, Any] = {}
+
+    for _, row in events_df.iterrows():
+        ev_id = str(row["event_id"])
+        if ev_id not in event_depths:
+            continue
+        ar_depth = event_depths[ev_id]
+
+        # Tier D (311)
+        pts_311 = gpd.read_file(benchmark_dir / str(row["tier_d_file"])).to_crs(
+            project_crs
+        )
+        m_d_land = compute_point_capture_metrics(
+            pts_311,
+            ar_depth,
+            land_valid_mask,
+            dst_transform,
+            benchmark_mask=sfpuc_mask,
+            nodata_value=dem_nodata,
+            radii_m=radii,
+            thresholds_m=(0.05, 0.1524),
+            subtype_col="category",
+            group_col="event",
+            control_coords=land_ctrl,
+        )
+        m_d_row = compute_point_capture_metrics(
+            pts_311,
+            ar_depth,
+            land_valid_mask,
+            dst_transform,
+            benchmark_mask=sfpuc_mask,
+            nodata_value=dem_nodata,
+            radii_m=radii,
+            thresholds_m=(0.05, 0.1524),
+            subtype_col="category",
+            group_col="event",
+            control_coords=row_ctrl,
+        )
+        tier_d_land_events.append(
+            {
+                "id": ev_id,
+                "label": str(row["label"]),
+                "scenario": str(row["scenario_id"]),
+                **m_d_land,
+            }
+        )
+        tier_d_row_events.append(
+            {
+                "id": ev_id,
+                "label": str(row["label"]),
+                "scenario": str(row["scenario_id"]),
+                **m_d_row,
+            }
+        )
+
+        _, xs_p, ys_p = extract_valid_land_points(
+            pts_311, land_valid_mask, dst_transform
+        )
+        tier_d_row_samples.append(
+            {
+                "id": ev_id,
+                "xs_pts": xs_p,
+                "ys_pts": ys_p,
+                "xs_ctrl": row_ctrl[0],
+                "ys_ctrl": row_ctrl[1],
+                "ar_pts": sample_max_depth_within_buffers(
+                    ar_depth, dst_transform, dem_nodata, xs_p, ys_p, radii
+                ),
+                "ar_ctrl": sample_max_depth_within_buffers(
+                    ar_depth,
+                    dst_transform,
+                    dem_nodata,
+                    row_ctrl[0],
+                    row_ctrl[1],
+                    radii,
+                ),
+            }
+        )
+
+        # Tier C (already road-snapped & valid-land filtered in benchmark)
+        pts_c = gpd.read_file(benchmark_dir / str(row["tier_c_file"])).to_crs(
+            project_crs
+        )
+        m_c_land = compute_point_capture_metrics(
+            pts_c,
+            ar_depth,
+            land_valid_mask,
+            dst_transform,
+            benchmark_mask=None,
+            nodata_value=dem_nodata,
+            radii_m=radii,
+            thresholds_m=(0.05, 0.1524),
+            subtype_col="category",
+            group_col="event",
+            control_coords=land_ctrl,
+        )
+        m_c_row = compute_point_capture_metrics(
+            pts_c,
+            ar_depth,
+            land_valid_mask,
+            dst_transform,
+            benchmark_mask=None,
+            nodata_value=dem_nodata,
+            radii_m=radii,
+            thresholds_m=(0.05, 0.1524),
+            subtype_col="category",
+            group_col="event",
+            control_coords=row_ctrl,
+        )
+        tier_c_land_events.append(
+            {
+                "id": ev_id,
+                "label": str(row["label"]),
+                "scenario": str(row["scenario_id"]),
+                **m_c_land,
+            }
+        )
+        tier_c_row_events.append(
+            {
+                "id": ev_id,
+                "label": str(row["label"]),
+                "scenario": str(row["scenario_id"]),
+                **m_c_row,
+            }
+        )
+
+        # Tier A Presidio QA
+        tide_csv = benchmark_dir / "tier_a_gauges" / f"tide_obs_{ev_id}.csv"
+        if tide_csv.exists() and ev_id in event_map_ncs:
+            tier_a_qa[ev_id] = evaluate_event_gauges(
+                gauges_file=tide_csv,
+                map_nc_path=event_map_ncs[ev_id],
+                tide_gauges_cfg=cfg["project"].get("tide_gauges", ()),
+                zsmax_m=ar_depth + dem_m,
+                transform=dst_transform,
+                nodata_value=dem_nodata,
+            )
+
+    # ACS income terciles
+    nfip_path = benchmark_dir / "tier_e_nfip" / "nfip_claims_tracts.gpkg"
+    tracts_utm = gpd.read_file(nfip_path).to_crs(project_crs)
+    acs_df = pd.read_csv(
+        benchmark_dir / "tier_e_nfip" / "acs_tract_income.csv",
+        dtype={"census_tract": str},
+    )
+    income_map = dict(
+        zip(
+            acs_df["census_tract"].astype(str),
+            acs_df["median_income_usd"].astype(float),
+            strict=True,
+        )
+    )
+    tracts_utm["median_income_usd"] = (
+        tracts_utm["census_tract"].astype(str).map(income_map)
+    )
+    income_strat = compute_income_stratified_point_metrics(
+        tier_d_row_samples,
+        tracts_utm,
+        income_col="median_income_usd",
+        n_quantiles=3,
+        radii_m=radii,
+    )
+
+    # Tier E NFIP
+    buildings_raw = cfg["domain"].get("buildings_source")
+    nfip_res = evaluate_nfip_crosscheck(
+        nfip_claims_file=nfip_path,
+        modeled_depth_m=best_depth_m,
+        valid_land_mask=land_valid_mask,
+        transform=dst_transform,
+        buildings_file=Path(buildings_raw)
+        if buildings_raw and Path(buildings_raw).exists()
+        else None,
+        project_crs=project_crs,
+        depth_threshold_m=0.05,
+        nodata_value=dem_nodata,
+    )
+
+    # Groundsource
+    gs_path = benchmark_dir / "groundsource" / "groundsource_storm_catalog.gpkg"
+    gs_res = evaluate_groundsource_crosscheck(
+        groundsource_file=gs_path,
+        modeled_depth_m=best_depth_m,
+        valid_land_mask=land_valid_mask,
+        transform=dst_transform,
+        domain_bbox_utm=cfg["domain"]["bbox_epsg26910"],
+        project_crs=project_crs,
+        depth_threshold_m=0.05,
+        nodata_value=dem_nodata,
+        event_windows=cfg["validation"].get("hindcast_ensemble"),
+    )
+
+    return {
+        "benchmark_dir": str(benchmark_dir),
+        "tier_b_sfpuc": {
+            "slr_comparison": tier_b_slr,
+            "flood_elevations_2024": sfpuc_elev_check,
+        },
+        "groundsource": gs_res,
+        "tier_d_311": {
+            "n_events": len(tier_d_row_events),
+            "valid_land_controls": {
+                "events": tier_d_land_events,
+                "unweighted_mean": aggregate_ensemble_311_metrics(tier_d_land_events)[
+                    "ensemble_mean"
+                ]
+                if tier_d_land_events
+                else {},
+                "pooled": compute_pooled_ensemble_point_metrics(
+                    tier_d_land_events, radii_m=radii
+                )
+                if tier_d_land_events
+                else {},
+            },
+            "right_of_way_controls": {
+                "events": tier_d_row_events,
+                "unweighted_mean": aggregate_ensemble_311_metrics(tier_d_row_events)[
+                    "ensemble_mean"
+                ]
+                if tier_d_row_events
+                else {},
+                "pooled": compute_pooled_ensemble_point_metrics(
+                    tier_d_row_events, radii_m=radii
+                )
+                if tier_d_row_events
+                else {},
+            },
+            "income_terciles_row_controls": income_strat,
+        },
+        "tier_c_dispatches": {
+            "n_events": len(tier_c_row_events),
+            "valid_land_controls": {
+                "events": tier_c_land_events,
+                "unweighted_mean": aggregate_ensemble_311_metrics(tier_c_land_events)[
+                    "ensemble_mean"
+                ]
+                if tier_c_land_events
+                else {},
+                "pooled": compute_pooled_ensemble_point_metrics(
+                    tier_c_land_events, radii_m=radii
+                )
+                if tier_c_land_events
+                else {},
+            },
+            "right_of_way_controls": {
+                "events": tier_c_row_events,
+                "unweighted_mean": aggregate_ensemble_311_metrics(tier_c_row_events)[
+                    "ensemble_mean"
+                ]
+                if tier_c_row_events
+                else {},
+                "pooled": compute_pooled_ensemble_point_metrics(
+                    tier_c_row_events, radii_m=radii
+                )
+                if tier_c_row_events
+                else {},
+            },
+        },
+        "tier_a_presidio_qa": tier_a_qa,
+        "tier_e_nfip": nfip_res,
+    }
+
+
 def validate_region(
     config_path: Path,
     scenario_id: str | None = None,
     sweep: bool = False,
     force: bool = False,
+    benchmark_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Downscale SFINCS water levels, score against Tier B/D references, and write JSON."""
     with config_path.open("r", encoding="utf-8") as f:
@@ -3447,7 +3879,19 @@ def validate_region(
     primary_benchmark: BenchmarkSpec | None = (
         benchmark_specs[0] if has_design_benchmark else None
     )
-    if primary_benchmark is not None:
+    if benchmark_dir is not None:
+        sfpuc_b_path = benchmark_dir / "tier_b_sfpuc" / "sfpuc_100yr_flood_risk.gpkg"
+        if sfpuc_b_path.exists():
+            sfpuc_gdf = gpd.read_file(sfpuc_b_path)
+            obs_mask = rasterize_benchmark_polygons(
+                gdf_utm=sfpuc_gdf.to_crs(project_crs),
+                out_shape=dem_m.shape,
+                transform=dst_transform,
+            )
+            has_design_benchmark = True
+        else:
+            obs_mask = np.zeros(dem_m.shape, dtype=bool)
+    elif primary_benchmark is not None:
         if not primary_benchmark.vector_path.exists():
             raise FileNotFoundError(
                 f"Validation reference vector not found: {primary_benchmark.vector_path}"
@@ -3477,27 +3921,34 @@ def validate_region(
     )
     valid_dem = (dem_m != dem_nodata) & np.isfinite(dem_m)
     exclude_open_water = bool(val_cfg.get("exclude_open_water", True))
-    nlcd_arr: np.ndarray | None = None
-    nlcd_src_raw = domain.get("nlcd_landcover_source")
-    if exclude_open_water and nlcd_src_raw and Path(nlcd_src_raw).exists():
-        nlcd_arr = np.zeros(dem_m.shape, dtype=np.uint8)
-        with rasterio.open(Path(nlcd_src_raw)) as nlcd_ds:
-            reproject(
-                source=nlcd_ds.read(1),
-                destination=nlcd_arr,
-                src_transform=nlcd_ds.transform,
-                src_crs=nlcd_ds.crs,
-                dst_transform=dst_transform,
-                dst_crs=project_crs,
-                resampling=Resampling.nearest,
-            )
-    land_valid_mask = compute_land_valid_mask(
-        dem_m=dem_m,
-        dem_nodata=dem_nodata,
-        min_land_elevation_m=min_land_elev_m,
-        nlcd_landcover=nlcd_arr,
-        exclude_open_water=exclude_open_water,
-    )
+    if benchmark_dir is not None:
+        land_valid_mask = load_benchmark_valid_land_mask(
+            benchmark_dir=benchmark_dir,
+            project_crs=project_crs,
+            expected_shape=dem_m.shape,
+        )
+    else:
+        nlcd_arr: np.ndarray | None = None
+        nlcd_src_raw = domain.get("nlcd_landcover_source")
+        if exclude_open_water and nlcd_src_raw and Path(nlcd_src_raw).exists():
+            nlcd_arr = np.zeros(dem_m.shape, dtype=np.uint8)
+            with rasterio.open(Path(nlcd_src_raw)) as nlcd_ds:
+                reproject(
+                    source=nlcd_ds.read(1),
+                    destination=nlcd_arr,
+                    src_transform=nlcd_ds.transform,
+                    src_crs=nlcd_ds.crs,
+                    dst_transform=dst_transform,
+                    dst_crs=project_crs,
+                    resampling=Resampling.nearest,
+                )
+        land_valid_mask = compute_land_valid_mask(
+            dem_m=dem_m,
+            dem_nodata=dem_nodata,
+            min_land_elevation_m=min_land_elev_m,
+            nlcd_landcover=nlcd_arr,
+            exclude_open_water=exclude_open_water,
+        )
 
     bbox_utm = domain["bbox_epsg26910"]
     grid_res_m = float(domain["grid_resolution_m"])
@@ -3723,6 +4174,48 @@ def validate_region(
         print(f"[03_validate_sf] Wrote validation report -> {report_path}")
 
     ensemble_cfg = list(val_cfg.get("hindcast_ensemble") or [])
+    if benchmark_dir is not None:
+        event_depths_map: dict[str, np.ndarray] = {}
+        event_ncs_map: dict[str, Path] = {}
+        events_df = pd.read_csv(benchmark_dir / "storm_events.csv")
+        for _, row in events_df.iterrows():
+            ev_id = str(row["event_id"])
+            ev_scenario = str(row["scenario_id"])
+            ev_map_nc = Path(cfg["paths"]["runs_dir"]) / ev_scenario / "sfincs_map.nc"
+            if not ev_map_nc.exists():
+                continue
+            ev_depth_m, _ = _evaluate_run(
+                map_nc_path=ev_map_nc,
+                src_transform=src_transform,
+                project_crs=project_crs,
+                dem_m=dem_m,
+                dst_transform=dst_transform,
+                dem_nodata=dem_nodata,
+                obs_mask=obs_mask,
+                land_valid_mask=land_valid_mask,
+                depth_threshold_m=depth_threshold_m,
+            )
+            event_depths_map[ev_id] = ev_depth_m
+            event_ncs_map[ev_id] = ev_map_nc
+
+        bm_payload = score_benchmark_suite(
+            benchmark_dir=benchmark_dir,
+            cfg=cfg,
+            dem_m=dem_m,
+            dst_transform=dst_transform,
+            dem_nodata=dem_nodata,
+            project_crs=project_crs,
+            land_valid_mask=land_valid_mask,
+            best_depth_m=best_depth_m,
+            event_depths=event_depths_map,
+            event_map_ncs=event_ncs_map,
+        )
+        bm_out = summary_path.parent / "validation_benchmark_metrics.json"
+        bm_out.write_text(json.dumps(bm_payload, indent=2) + "\n", encoding="utf-8")
+        print(f"[03_validate_sf] Wrote benchmark validation suite -> {bm_out}")
+        summary["benchmark_metrics_file"] = str(bm_out)
+        return summary
+
     if ensemble_cfg:
         event_results: list[dict[str, Any]] = []
         for ev in ensemble_cfg:
@@ -3911,12 +4404,25 @@ def main() -> None:
         action="store_true",
         help="Re-run cached Docker sweep simulations.",
     )
+    parser.add_argument(
+        "--benchmark",
+        type=Path,
+        default=Path("benchmark/sf_v1"),
+        help="Path to frozen benchmark snapshot directory (default: benchmark/sf_v1).",
+    )
+    parser.add_argument(
+        "--live-data",
+        action="store_true",
+        help="Score against live/cache config paths instead of the frozen benchmark snapshot.",
+    )
     args = parser.parse_args()
+    benchmark_dir = None if args.live_data else args.benchmark
     validate_sf(
         config_path=args.config,
         scenario_id=args.scenario,
         sweep=args.sweep,
         force=args.force,
+        benchmark_dir=benchmark_dir,
     )
 
 
