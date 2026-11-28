@@ -1,9 +1,10 @@
 export const STORM_LABELS = {
-	"100yr": "100-Yr Design Storm",
-	"10yr": "10-Yr Design Storm",
+	"100yr": "100-Yr Rain + High Tide (Stress Scenario)",
+	"10yr": "10-Yr Rain + High Tide (Stress Scenario)",
 	ar_20211024: "Oct 24, 2021 Atmospheric River",
 	ar_20221231: "Dec 31, 2022 Atmospheric River",
 	ar_20230109: "Jan 9, 2023 Atmospheric River",
+	ar_20241122: "Nov 22, 2024 Atmospheric River",
 };
 
 export const HOTSPOTS = [
@@ -44,7 +45,12 @@ export function groupAvailableStorms(scenarios) {
 }
 
 export function formatManifestSubtitle(manifest) {
-	const version = manifest?.version ? `v${manifest.version}` : "v0.6";
+	const rawVersion = String(manifest?.version ?? "").trim();
+	const version = rawVersion
+		? rawVersion.startsWith("v")
+			? rawVersion
+			: `v${rawVersion}`
+		: "v0.6";
 	const parts = ["2 m Subgrid"];
 	if (manifest?.drainage_tier) {
 		parts.push(manifest.drainage_tier);

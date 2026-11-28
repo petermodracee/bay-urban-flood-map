@@ -156,6 +156,19 @@ rain_events:
     hyetograph_file: "data/raw/sf_citywide/sf_hyetograph_ar_20240204_48hr.csv"
     mrms_product: "MultiSensor_QPE_01H_Pass2"
     mrms_qpe_file: "data/raw/sf_citywide/sf_mrms_qpe_20240204_48hr.nc"
+  rain_ar_20241122:
+    label: "Nov 22, 2024 Atmospheric River"
+    return_period_yr: null
+    duration_hr: 48
+    source: "open_meteo_archive"
+    lat: 37.76
+    lon: -122.43
+    start_date: "2024-11-22"
+    end_date: "2024-11-23"
+    timestep_min: 60
+    hyetograph_file: "data/raw/sf_citywide/sf_hyetograph_ar_20241122_48hr.csv"
+    mrms_product: "MultiSensor_QPE_01H_Pass2"
+    mrms_qpe_file: "data/raw/sf_citywide/sf_mrms_qpe_20241122_48hr.nc"
 
 slr_increments:
   slr_0ft:
@@ -213,7 +226,7 @@ slr_increments:
   tide_ar_20221231:
     slr_ft: 0.0
     slr_m: 0.0
-    opc_2024_pathway: "Observed Hindcast (NOAA 9414290)"
+    opc_2024_pathway: "Observed Hindcast (NOAA Multi-Gauge)"
     opc_2024_horizon: "2022-12-31"
     tide_method: "noaa_coops"
     begin_date: "20221231"
@@ -250,6 +263,16 @@ slr_increments:
     end_date: "20240205"
     reference_time_utc: "2024-02-04T00:00:00"
     tidal_hydrograph_file: "data/raw/sf_citywide/sf_tide_obs_20240204.csv"
+  tide_ar_20241122:
+    slr_ft: 0.0
+    slr_m: 0.0
+    opc_2024_pathway: "Observed Hindcast (NOAA Multi-Gauge)"
+    opc_2024_horizon: "2024-11-22"
+    tide_method: "noaa_coops"
+    begin_date: "20241122"
+    end_date: "20241123"
+    reference_time_utc: "2024-11-22T00:00:00"
+    tidal_hydrograph_file: "data/raw/sf_citywide/sf_tide_obs_20241122.csv"
 
 scenarios:
   - id: sf_citywide_100yr_slr0ft
@@ -267,6 +290,9 @@ scenarios:
   - id: sf_citywide_ar_20240204
     rain: rain_ar_20240204
     slr: tide_ar_20240204
+  - id: sf_citywide_ar_20241122
+    rain: rain_ar_20241122
+    slr: tide_ar_20241122
   - id: sf_citywide_100yr_slr1ft
     rain: rain_100yr
     slr: slr_1ft
@@ -315,11 +341,22 @@ terrain_prep:
   nodata_value: -9999.0
   shoreline_crest_half_width_m: 2.0
   shoreline_elevation_col: "Z_Mean"
+  # Reproducible Phase 2A terrain QA controls (never hand-edit .tifs)
+  # - Winston Dr / Stonestown Galleria (37.7270, -122.4775): covered mall deck / skybridge
+  # - Embarcadero / Howard St Muni Metro portal (37.7914, -122.3909): sunken rail portal retaining wall (verified; no cut)
+  # - Shoreline perimeter (~37.757, -122.509 Ocean Beach / Bayshore): 20m/30m stair-stepped water edge (tracked for export smoothing)
+  # - Cayuga Ave (37.7168, -122.4458): 20m zsmax downscale artifact on sloped street (grid resolution, not DEM)
+  carve_exclude_osm_ids:
+    - 35156816
+    - 35156817
+  manual_underpass_cuts: []
 
 sfincs_model:
   docker_image: "deltares/sfincs-cpu:latest"
   reference_time_utc: "2020-01-01T00:00:00"
   rain_source: "mrms"  # "mrms" applies NOAA MRMS 1 km QPE where mrms_qpe_file is set (AR hindcasts); design storms use Atlas 14 CSVs
+  antecedent_5day_file: "data/raw/sf_citywide/sf_mrms_antecedent_5day.json"
+  antecedent_amc3_threshold_mm: 28.0
   drainage_tier: "tier0"  # Kept at tier0 after v0.4 Phase 2 ablation; tier1a/1b/2 available via config or --drainage-tier
   drainage_rate_mm_hr: 5.0
   drainage_grid_res_m: 40.0
@@ -393,6 +430,16 @@ validation:
       road_closures_provider: "datasf_emergency"
       road_closures_file: "data/raw/sf_citywide/sf_tier_c_20240204_disruptions.gpkg"
       gauges_file: "data/raw/sf_citywide/sf_tide_obs_20240204.csv"
+    - id: "ar_20241122"
+      label: "Nov 22, 2024 Atmospheric River"
+      scenario: "sf_citywide_ar_20241122"
+      depth_file: "data/processed/sf_citywide/sf_citywide_ar_20241122_depth_2m.tif"
+      validation_311_reference: "data/raw/sf_citywide/sf_311_20241122_floods.gpkg"
+      validation_311_start_utc: "2024-11-22T00:00:00"
+      validation_311_end_utc: "2024-11-24T00:00:00"
+      road_closures_provider: "datasf_emergency"
+      road_closures_file: "data/raw/sf_citywide/sf_tier_c_20241122_disruptions.gpkg"
+      gauges_file: "data/raw/sf_citywide/sf_tide_obs_20241122.csv"
   sources:
     groundsource_file: "data/raw/sf_citywide/sf_groundsource_floods.parquet"
     groundsource_url: "https://zenodo.org/records/18647054/files/groundsource_2026.parquet?download=1"
@@ -416,5 +463,7 @@ export:
   dem_cog_file: "data/web_outputs/sf_hydro_dem_3857.tif"
   holdout_storms: ["ar_20240204"]
   manifest_file: "data/web_outputs/manifest.json"
-  manifest_version: "0.6"
+  manifest_version: "v0.6.1"
+  license: "CC-BY-4.0"
+  attribution: "SF Bay Urban Flood Map (Peter Modracee). Includes data © OpenStreetMap contributors (ODbL); see ATTRIBUTION.md."
   web_data_url_prefix: "/data"

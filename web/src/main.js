@@ -5,7 +5,7 @@ import {
 	locationValues,
 	setColorFunction,
 } from "@geomatico/maplibre-cog-protocol";
-import { resolveDataAssetUrl } from "./dataUrls.js";
+import { resolveDataAssetUrl, resolveManifestUrl } from "./dataUrls.js";
 import {
 	createFloodColorRamp,
 	formatDepth,
@@ -32,11 +32,7 @@ const BASEMAP_STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 const TERRARIUM_TILE_URL =
 	"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
 const DATA_BASE_URL = import.meta.env.VITE_DATA_BASE_URL;
-const MANIFEST_URL = resolveDataAssetUrl(
-	"manifest.json",
-	DATA_BASE_URL,
-	window.location.origin,
-);
+const DATA_VERSION = import.meta.env.VITE_DATA_VERSION;
 
 const TERRAIN_SOURCE_ID = "aws-terrarium";
 const TERRAIN_HILLSHADE_LAYER_ID = "basemap-terrain-hillshade";
@@ -1249,7 +1245,12 @@ function initSearch() {
 }
 
 async function loadManifest() {
-	const response = await fetch(MANIFEST_URL, { cache: "no-store" });
+	const manifestUrl = await resolveManifestUrl({
+		rawBaseUrl: DATA_BASE_URL,
+		rawDataVersion: DATA_VERSION,
+		origin: window.location.origin,
+	});
+	const response = await fetch(manifestUrl, { cache: "no-store" });
 	if (!response.ok) {
 		throw new Error(`HTTP ${response.status} loading manifest.json`);
 	}
@@ -1272,7 +1273,8 @@ async function loadManifest() {
 
 	if (design.length > 0) {
 		const designGroup = document.createElement("optgroup");
-		designGroup.label = "Design Storms (NOAA Atlas 14 + OPC SLR)";
+		designGroup.label =
+			"Coincident Stress Scenarios (Atlas 14 Rain + High Tide/SLR)";
 		for (const st of design) {
 			const option = document.createElement("option");
 			option.value = st.id;
@@ -1546,15 +1548,14 @@ map.on("click", async (e) => {
 		if (hit311.length > 0) {
 			const props = hit311[0].properties ?? {};
 			const title = escapeHtml(props.service_subtype || "311 Flood Report");
-			const details = escapeHtml(props.service_details || "");
-			const addr = escapeHtml(props.address || "Address unavailable");
+			const rawDt = String(props.requested_datetime || "").trim();
+			const dateLabel = escapeHtml(rawDt ? rawDt.slice(0, 10) : "");
 			const nbhd = escapeHtml(props.neighborhood || "");
+			const meta = [dateLabel, nbhd].filter(Boolean).join(" · ");
 			popup
 				.setLngLat(e.lngLat)
 				.setHTML(
-					`<strong>311 Report: ${title}</strong>` +
-						`${details ? ` (${details})` : ""}<br/>` +
-						`${addr}${nbhd ? ` — ${nbhd}` : ""}`,
+					`<strong>311 Report: ${title}</strong>${meta ? `<br/>${meta}` : ""}`,
 				)
 				.addTo(map);
 			return;

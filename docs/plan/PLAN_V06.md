@@ -38,31 +38,37 @@ From [`docs/reports/sf_v05_multitier_validation.md`](../reports/sf_v05_multitier
 ---
 
 ## Phase 2A: Reproducible Terrain QA Fixes & Re-Baselining (`pipeline/01_prep_terrain.py` / `configs/sf_citywide.yml`)
-- [ ] Log Phase 1 3D visual QA findings (`lat, lon`, symptom) and v0.5 Tier C corridor/underpass misses into reproducible YAML controls in `configs/sf_citywide.yml` and `pipeline/01_prep_terrain.py` (`manual_underpass_cuts`, `carve_exclude_osm_ids`, `shoreline_crest_half_width_m`; never hand-edit `.tif`s).
-- [ ] Re-run `100yr_slr0ft` + the 4 baseline ARs (`ar_20211024`, `ar_20221231`, `ar_20230109`, `ar_20240204`) under unchanged v0.4 physics on the fixed terrain, recording the clean **Phase 2A terrain control** across Tiers A–E (confirming zero regression before Phase 2B).
+- [x] Log Phase 1 3D visual QA findings (`lat, lon`, symptom) and v0.5 Tier C corridor/underpass misses into reproducible YAML controls in `configs/sf_citywide.yml` and `pipeline/01_prep_terrain.py` (`manual_underpass_cuts`, `carve_exclude_osm_ids`, `shoreline_crest_half_width_m`; never hand-edit `.tif`s).
+- [x] Re-run `100yr_slr0ft` + the 4 baseline ARs (`ar_20211024`, `ar_20221231`, `ar_20230109`, `ar_20240204`) under unchanged v0.4 physics on the fixed terrain, recording the clean **Phase 2A terrain control** across Tiers A–E (confirming zero regression before Phase 2B).
+  - **Phase 2A Terrain Control (Zero Regression vs. v0.5):**
+    - **Tier A (`9414290`, 4 ARs):** `RMSE = 0.0013–0.0019 m`, `MAE = 0.0010–0.0015 m`, `NSE = 1.0`, `0.0 min` peak timing error.
+    - **Tier B (SFPUC 100-Yr):** `HR = 0.3901`, `FAR = 0.7188`, `CSI = 0.1953`.
+    - **Tier C (DEM + SFFD, 25 m):** `ar_20211024` `51.56% / 1.360x / 0.5733`; `ar_20221231` `56.06% / 1.568x / 0.6362`; `ar_20230109` `24.24% / 1.087x / 0.5171`; `ar_20240204` `1.03% / 0.543x / 0.4950`.
+    - **Tier D (311 + Groundsource):** 4-AR `25 m` mean `36.95%` cap / `1.251x` lift / `0.5888` AUC (`50 m`: `57.30%` / `1.077x` / `0.5796`); Groundsource `37/37` sub-basins matched (`1.000` HR, `0.9024` accuracy).
+    - **Tier E (NFIP, 259 tracts):** `claim_count` vs. `flooded_land_area_m2` $\rho = 0.2289$ ($p = 0.0002$); vs. `exposed_buildings` $\rho = 0.0956$ ($p = 0.1248$).
 
 ---
 
 ## Phase 2B: Anti-Overfitting Physics Calibration (`pipeline/02_build_sfincs.py`)
-- [ ] Fetch the second untouched holdout storm (`ar_20241122` — Nov 22–23, 2024 AR) via MRMS QPE, NOAA CO-OPS `9414290`–`9414523`, DataSF 311, and Tier C emergency dispatches.
-- [ ] Run **one-factor-at-a-time** ablations on top of the Phase 2A terrain control, evaluating the **3 calibration ARs + `100yr_slr0ft` first**:
+- [x] Fetch the second untouched holdout storm (`ar_20241122` — Nov 22–23, 2024 AR) via MRMS QPE, NOAA CO-OPS `9414290`–`9414523`, DataSF 311, and Tier C emergency dispatches.
+- [x] Run **one-factor-at-a-time** ablations on top of the Phase 2A terrain control, evaluating the **3 calibration ARs + `100yr_slr0ft` first**:
   - **Candidate 1 — Antecedent Soil Moisture (`AMC-II -> AMC-III`, Diagnostic #1):** Fetch 5-day prior MRMS rainfall before each storm start; when 5-day prior rainfall exceeds the standard USDA NRCS dormant-season wet threshold (`> 28 mm`), apply $\text{CN}_{\text{III}} = \frac{23\,\text{CN}_{\text{II}}}{10 + 0.13\,\text{CN}_{\text{II}}}$ (NEH-630) while keeping `Tier 0` `5.0 mm/hr` unchanged.
   - **Candidate 2 — Mean-Rate-Matched `Tier 1a/1b` 2D Drainage (Diagnostic #2):** Scale 2D urban drainage by NLCD imperviousness (and optional `(DEM - tide)` attenuation for `Tier 1b`) while normalizing the domain-mean urban land abstraction rate to exactly `5.0 mm/hr` (fixing v0.4 Phase 2's `~8–9 mm/hr` over-abstraction).
-- [ ] **Holdout & Retention Gate:** Evaluate only candidates that pass the 3-AR calibration gate (`>= 2` tiers improved, SFPUC `CSI >= 0.1998`, parsimony `>= +0.01` `ROC-AUC` or `>= +0.005` `CSI`) **once** on the untouched 2-AR holdout set (`ar_20240204` + `ar_20241122`). If both candidates pass individually, test their combination once; if neither clears the gate, retain Phase 2A terrain fixes + v0.4 physics as the frozen v0.6 defaults.
-- [ ] Score all 5 tiers (tracking both NFIP `flooded_land_area_m2` and `exposed_buildings` per v0.5 Tier E findings); freeze winning v0.6 SF defaults and publish `docs/reports/sf_v06_calibration_report.md`.
+- [x] **Holdout & Retention Gate:** Evaluate only candidates that pass the 3-AR calibration gate (`>= 2` tiers improved, SFPUC `CSI >= 0.1998`, parsimony `>= +0.01` `ROC-AUC` or `>= +0.005` `CSI`) **once** on the untouched 2-AR holdout set (`ar_20240204` + `ar_20241122`). If both candidates pass individually, test their combination once; if neither clears the gate, retain Phase 2A terrain fixes + v0.4 physics as the frozen v0.6 defaults.
+- [x] Score all 5 tiers (tracking both NFIP `flooded_land_area_m2` and `exposed_buildings` per v0.5 Tier E findings); freeze winning v0.6 SF defaults and publish `docs/reports/sf_v06_calibration_report.md`.
 
 ---
 
 ## Phase 3: Final Full-Matrix Export (`pipeline/04_export_cog.py`)
-- [ ] Run the full `10-yr` / `100-yr` × `+0/+1/+3/+5 ft` SLR matrix + derived deltas and well-validated historical AR hindcasts (`ar_20211024` Bomb Cyclone, `ar_20221231` NYE AR, `ar_20230109` AR; include `ar_20240204` / `ar_20241122` only if Phase 2B validates them) once on the frozen Phase 2A/2B terrain & physics.
-- [ ] Re-export `EPSG:3857` COGs (`gdalinfo` verified), refreshed Tier A gauge peak WSE GeoJSON, and `manifest.json` (`"version": "0.6"`), then run a quick local 3D sanity-check on the final exports.
+- [x] Run the full `10-yr` / `100-yr` × `+0/+1/+3/+5 ft` SLR matrix + derived deltas and well-validated historical AR hindcasts (`ar_20211024` Bomb Cyclone, `ar_20221231` NYE AR, `ar_20230109` AR; include `ar_20240204` / `ar_20241122` only if Phase 2B validates them) once on the frozen Phase 2A/2B terrain & physics.
+- [x] Re-export `EPSG:3857` COGs (`gdalinfo` verified), refreshed Tier A gauge peak WSE GeoJSON, and `manifest.json` (`"version": "0.6"`), then run a quick local 3D sanity-check on the final exports.
 
 ---
 
 ## Phase 4: Public & Technical Methodology Pages (`web/` + `docs/`)
-- [ ] Add a plain-English **Public Methodology** modal/page linked from `web/` populated with final v0.6 metrics (visual workflow diagram, screening-level disclaimers, and Bay Area validation highlights).
-- [ ] Add a **Technical Methodology** page/view synthesizing [`docs/METHODS.md`](../METHODS.md), [`docs/VALIDATION_SPEC.md`](../VALIDATION_SPEC.md), [`docs/DECISIONS.md`](../DECISIONS.md), and [`docs/DATA_SOURCES.md`](../DATA_SOURCES.md) (governing equations, peer-reviewed DOIs, and v0.2–v0.6 ablation/calibration tables).
-- [ ] Verify `web/` with `cd web && node --test src/*.test.js && npm run lint && npm run build`.
+- [x] Add a plain-English **Public Methodology** modal/page linked from `web/` populated with final v0.6 metrics (visual workflow diagram, screening-level disclaimers, and Bay Area validation highlights).
+- [x] Add a **Technical Methodology** page/view synthesizing [`docs/METHODS.md`](../METHODS.md), [`docs/VALIDATION_SPEC.md`](../VALIDATION_SPEC.md), [`docs/DECISIONS.md`](../DECISIONS.md), and [`docs/DATA_SOURCES.md`](../DATA_SOURCES.md) (governing equations, peer-reviewed DOIs, and v0.2–v0.6 ablation/calibration tables).
+- [x] Verify `web/` with `cd web && node --test src/*.test.js && npm run lint && npm run build`.
 
 ---
 
@@ -79,3 +85,13 @@ From [`docs/reports/sf_v05_multitier_validation.md`](../reports/sf_v05_multitier
 - Anti-overfitting guardrails and frozen v0.5 holdout split verified in `docs/reports/sf_v06_calibration_report.md`.
 - `pytest`, `gdalinfo`, and `web/` (`node --test`, `npm run lint`, `npm run build`) all pass.
 - Public & technical methodology pages verified, upgraded SF COGs + validation overlays live on Cloudflare R2/Pages, tagged `v0.6.0` (`--prerelease`), and archived with Zenodo Code + `CC BY 4.0` Dataset DOIs.
+
+---
+
+## Amendments (v0.6.1, Nov 2026)
+
+Added after the external methodology review; the plan above is kept as originally written.
+
+- **Retention gate:** The Phase 2B gate above included a holdout-neutrality condition. In v0.6.1 the protocol was revised so holdout storms are excluded from model selection and evaluated only afterward (see `web/methodology.html`, Validation Protocol). v0.6 selection was unaffected because no candidate passed the calibration criteria.
+- **Scenario count:** The Goal's "12-scenario" export became an 18-scenario export in Phase 3.
+- **Phase 5 release:** `v0.6.0` is skipped as a DOI release. Phase 5 is tracked in #64 (5a, pre-release and `v0.6.1` minting) and its post-release follow-up issue (5b); those issues supersede the Phase 5 checklist above.
