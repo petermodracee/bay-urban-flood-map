@@ -14,6 +14,7 @@ Because no single observational dataset captures every urban flood mechanism—g
 - **Downscaling Standard:** Bilinearly interpolate coarse SFINCS peak water-surface elevation (`zsmax`) onto the `2 m` (or `1 m` benchmark) hydro-enforced DEM:
   $$d_{\text{2m}} = \max(0,\; \text{zsmax}_{\text{2m}} - \text{dem}_{\text{2m}})$$
 - **Offline Testability:** All scoring primitives in `pipeline/03_validate_sf.py` (and future regional validators) must remain pure functions separated from file I/O and covered by fast, offline `pytest` fixtures—never triggering live downloads or SFINCS Docker runs inside tests.
+- **Frozen Benchmark Default (`benchmark/sf_v1`):** `pipeline/03_validate_sf.py` defaults to `--benchmark benchmark/sf_v1`, scoring purely from the frozen, checksummed observation and forcing snapshot (`SHA256SUMS`, zero network calls) built by `pipeline/05_freeze_benchmark.py`. Live/cache scoring from raw config paths is opt-in via `--live-data`.
 
 ### Peer-Reviewed Literature Contribution Map
 Each validation tier and scoring rule in this specification is derived from specific peer-reviewed studies, while clearly distinguishing established literature from project-specific engineering extensions:
