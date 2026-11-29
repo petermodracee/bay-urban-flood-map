@@ -13,7 +13,7 @@
 3. **Coast-Only Forcing (`rain: null`, 8 design runs across `0 / +1 / +3 / +5 ft` SLR):**
    - **Winter Storm Tide (`MHHW + 0.35 m` surge + SLR):** Matches the coastal forcing inside existing `10yr`/`100yr` compound scenarios 1:1 so rain-only, coast-only, and compound decompose cleanly.
    - **100-Yr Extreme Coastal Surge (NOAA CO-OPS 1% AEP stillwater per gauge, ~`MHHW + 0.87 m` at Presidio + SLR):** Directly gauges historic king-tide + major storm-surge coastal impacts.
-4. **Derived Metrics:**
+4. **Derived Metrics (following *Grimley et al., 2025*, `doi:10.1029/2023WR036727`, & *Eilander et al., 2023*):**
    - **SLR Delta (`delta`):** $\max(0,\; d(\text{Scenario} + \text{SLR}) - d(\text{Scenario} + 0\,\text{ft}))$ — exported for **both** Coast-Only (both tidal tiers) and Compound runs.
    - **Compound Interaction Synergy (`synergy`):** $\max(0,\; d_{\text{compound}} - \max(d_{\text{rain}}, d_{\text{coast}}))$ — isolates nonlinear extra depth where rain and coastal surge collide.
 5. **Web Viewer Toggle:** Add a 3-way Hazard Mode segmented toggle in the order **`Rain Only` | `Compound` | `Coast Only`**, with **`Compound`** centered and selected by default so the UI visually communicates that Compound combines the two.
@@ -36,7 +36,7 @@
 - [ ] Update [`docs/DATA_CONTRACTS.md`](../DATA_CONTRACTS.md) first with the `v0.7` contract extensions:
   - Add `"mode"` (`"rain"` | `"compound"` | `"coast"`), optional `"coastal_tier"` (`"winter_tide"` | `"surge_100yr"` | `"observed"`), `"metric"` (`"depth"` | `"delta"` | `"synergy"`), and lightweight per-scenario summary stats (`"wet_area_km2"`, `"max_depth_m"`) to `manifest.json` scenario entries.
   - Define canonical COG filenames for rain-only (`{region}_{storm}_rain_depth_3857.tif`), coast-only (`{region}_coast_{coastal_tier}_{slr}_{metric}_3857.tif` and `{region}_{ar_storm}_coast_depth_3857.tif`), and compound synergy (`{region}_{storm}_{slr}_synergy_3857.tif` / `{region}_{ar_storm}_synergy_3857.tif`).
-- [ ] Add NOAA CO-OPS `msl_m` and 1% AEP (`100-yr` Extreme Water Level) `surge_100yr_m` per anchor gauge (`9414290`, `9414750`, `9414863`, `9414523`) to `configs/sf_citywide.yml` — using published NOAA EWL tables where available (`9414290` Presidio, `9414750` Alameda) and FEMA San Francisco Bay Area Coastal Study / tidal-amplification scaling for secondary gauges (`9414863` Richmond, `9414523` Redwood City), documenting exact provenance in [`docs/DATA_SOURCES.md`](../DATA_SOURCES.md).
+- [ ] Add NOAA CO-OPS `msl_m` and 1% AEP (`100-yr` Extreme Water Level) `surge_100yr_m` per anchor gauge (`9414290`, `9414750`, `9414863`, `9414523`) to `configs/sf_citywide.yml` — using published NOAA CO-OPS EWL tables (*Zervas, 2013*, NOAA Tech. Rep. NOS CO-OPS 067) where available (`9414290` Presidio, `9414750` Alameda) and FEMA San Francisco Bay Area Coastal Study / tidal-amplification scaling (*Nederhoff et al., 2021*) for secondary gauges (`9414863` Richmond, `9414523` Redwood City), documenting exact provenance in [`docs/DATA_SOURCES.md`](../DATA_SOURCES.md).
 - [ ] Extend `pipeline/00_fetch_data.py` to generate `constant_msl` and `surge_100yr` synthetic tidal hydrographs alongside existing `MHHW + 0.35 m` design tides.
 - [ ] Extend `pipeline/02_build_sfincs.py` to support:
   - **Coast-only runs (`rain: null`):** Skip precipitation forcing (`sfincs.prp` / `netamprfile`), fall back to `slr_cfg` for `duration_hr` / `reference_time_utc`, and initialize `zsini` cleanly (at `t = 0` tide level or `MSL`) to prevent startup bore waves in dry coastal bathymetry.
@@ -68,7 +68,7 @@
   - **Empty-scenario notice:** Display a clear non-error badge (e.g., *"No compound synergy $\ge$ 2 in for this scenario"*) when `wet_area_km2 === 0`, alongside per-scenario summary stats.
 - [ ] Enhance **Click-to-Query Popup** in **Compound** mode to query the matching `rain` and `coast` COGs via `locationValues` and display the inline hazard attribution (`Compound`, `Rain only`, `Coast only`, `Synergy`).
 - [ ] Add a distinct color ramp and legend entry for **Compound Synergy (`synergy`)** in `web/src/floodLayer.js` (clearly distinguishable from `depth` and `delta`) and update [`docs/WEB_SPEC.md`](../WEB_SPEC.md).
-- [ ] Update [`docs/METHODS.md`](../METHODS.md), [`docs/DECISIONS.md`](../DECISIONS.md), `web/about.html`, and `web/methodology.html` (maintaining version number, date byline, equations, 100-yr coastal surge citations, and `v0.7` decomposition tables).
+- [ ] Update [`docs/METHODS.md`](../METHODS.md), [`docs/DECISIONS.md`](../DECISIONS.md), `web/about.html`, and `web/methodology.html` (maintaining version number, date byline, equations, promoting *Grimley et al. (2025)* and adding *Zervas (2013)* / NOAA CO-OPS EWL & FEMA SF Bay Area Coastal Study citations, and updating `v0.7` decomposition tables).
 - [ ] Verify `web/` with `cd web && node --test src/*.test.js && npm run lint && npm run build`.
 
 ---
