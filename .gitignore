@@ -19,6 +19,7 @@ dist/
 data/*
 !data/.gitkeep
 benchmark/*/*/
+!benchmark/*/scores/
 *.tif
 *.tiff
 *.nc
