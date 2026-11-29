@@ -13,7 +13,7 @@
 `id, timestamp, category, lon, lat, event, split` (free-text `service_details`, `address`, and `neighborhood` stripped; filtered to `valid_land_mask`).
 
 ### `tier_c_dispatches/sf_tier_c_*.gpkg` & `sf_tier_c_all_events.csv`
-`id, timestamp, category, lon, lat, event, split` (snapped to OSM right-of-way within 50 m and filtered to `valid_land_mask`).
+`id, timestamp, category, lon, lat, orig_lon, orig_lat, event, split` (`lon, lat` and geometry are snapped to OSM right-of-way within 50 m; `orig_lon, orig_lat` preserve the original un-snapped observation coordinates; filtered to `valid_land_mask`).
 
 ### `tier_b_sfpuc/`
 - `sfpuc_100yr_flood_risk.gpkg` (`jzu3-4yxp`): SFPUC 100-yr storm flood risk polygon (`EPSG:4326`).
