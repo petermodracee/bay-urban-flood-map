@@ -187,17 +187,87 @@ def build_precip_series(
 
 def resolve_reference_time_utc(
     sfincs_cfg: Mapping[str, Any],
-    rain_cfg: Mapping[str, Any],
-    slr_cfg: Mapping[str, Any],
+    rain_cfg: Mapping[str, Any] | None,
+    slr_cfg: Mapping[str, Any] | None,
 ) -> datetime:
     """Resolve naive UTC reference timestamp giving priority to event-specific overrides."""
     raw_ref = (
-        slr_cfg.get("reference_time_utc")
-        or rain_cfg.get("reference_time_utc")
+        (slr_cfg or {}).get("reference_time_utc")
+        or (rain_cfg or {}).get("reference_time_utc")
         or sfincs_cfg["reference_time_utc"]
     )
     tref = datetime.fromisoformat(str(raw_ref)) if isinstance(raw_ref, str) else raw_ref
     return tref.replace(tzinfo=None)
+
+
+def has_coastal_tidal_forcing(
+    project_cfg: Mapping[str, Any],
+    slr_cfg: Mapping[str, Any] | None,
+) -> bool:
+    """Return True when the scenario uses coastal water-level (msk=2) forcing."""
+    if slr_cfg is None:
+        return False
+    if "tide_gauges" in project_cfg and len(project_cfg.get("tide_gauges") or []) == 0:
+        return False
+    return bool(slr_cfg.get("tidal_hydrograph_file"))
+
+
+def resolve_duration_hr(
+    rain_cfg: Mapping[str, Any] | None,
+    slr_cfg: Mapping[str, Any] | None,
+    tidal_rows: Sequence[Mapping[str, Any]] | None = None,
+) -> float:
+    """Resolve simulation duration (hours) from rain_cfg, falling back to slr_cfg or tidal rows."""
+    if rain_cfg is not None and rain_cfg.get("duration_hr") is not None:
+        duration_hr = float(rain_cfg["duration_hr"])
+    elif slr_cfg is not None and slr_cfg.get("duration_hr") is not None:
+        duration_hr = float(slr_cfg["duration_hr"])
+    elif tidal_rows:
+        duration_hr = max(float(r["time_min"]) for r in tidal_rows) / 60.0
+    else:
+        raise ValueError(
+            "Cannot determine simulation duration_hr from rain_cfg, slr_cfg, or tidal_rows."
+        )
+    if duration_hr <= 0:
+        raise ValueError(f"Resolved duration_hr must be positive, got {duration_hr}")
+    return duration_hr
+
+
+def compute_initial_waterlevel_m(
+    tidal_rows: Sequence[Mapping[str, Any]],
+    stations: Sequence[Mapping[str, Any]],
+    slr_cfg: Mapping[str, Any] | None = None,
+) -> float:
+    """Compute initial water level zsini (m NAVD88) for coast-only runs without startup bores.
+
+    Uses explicit slr_cfg['zsini_m'] if provided; otherwise starts at the t=0 boundary tide
+    capped at mean MSL across gauges so offshore bathymetry starts filled without pre-flooding
+    dry low-lying land behind seawalls under high-tide or SLR scenarios.
+    """
+    if slr_cfg is not None and slr_cfg.get("zsini_m") is not None:
+        return float(slr_cfg["zsini_m"])
+    if not tidal_rows:
+        raise ValueError("tidal_rows must not be empty when computing zsini.")
+
+    first_row = min(tidal_rows, key=lambda r: float(r["time_min"]))
+    if stations and all(f"wl_{st['id']}_m" in first_row for st in stations):
+        t0_wl_m = float(
+            np.mean([float(first_row[f"wl_{st['id']}_m"]) for st in stations])
+        )
+    else:
+        t0_wl_m = float(first_row["water_level_m"])
+
+    msl_values = [float(st["msl_m"]) for st in stations if st.get("msl_m") is not None]
+    if msl_values:
+        msl_cap_m: float | None = float(np.mean(msl_values))
+    elif slr_cfg is not None and slr_cfg.get("msl_m") is not None:
+        msl_cap_m = float(slr_cfg["msl_m"])
+    else:
+        msl_cap_m = None
+
+    if msl_cap_m is not None:
+        return min(t0_wl_m, msl_cap_m)
+    return t0_wl_m
 
 
 def build_waterlevel_forcing_inputs(
@@ -795,8 +865,14 @@ def _build_and_run_single_scenario(
     runs_dir_override: Path | None = None,
 ) -> None:
     scenario_id = str(scenario["id"])
-    rain_key = str(scenario["rain"])
-    slr_key = str(scenario["slr"])
+    raw_rain = scenario.get("rain")
+    raw_slr = scenario.get("slr")
+    rain_key = str(raw_rain) if raw_rain is not None else None
+    slr_key = str(raw_slr) if raw_slr is not None else None
+    if rain_key is None and slr_key is None:
+        raise ValueError(
+            f"Scenario '{scenario_id}' must specify at least one of 'rain' or 'slr'."
+        )
 
     project = cfg["project"]
     domain = cfg["domain"]
@@ -828,14 +904,32 @@ def _build_and_run_single_scenario(
     for raster_path in (hydro_dem_path, manning_n_path, curve_number_path):
         _verify_processed_raster(raster_path, project_crs)
 
-    rain_cfg = cfg["rain_events"][rain_key]
-    slr_cfg = cfg["slr_increments"][slr_key]
-    tidal_file = slr_cfg.get("tidal_hydrograph_file")
-    if float(slr_cfg.get("slr_m", 0.0)) > 0.0 and not tidal_file:
+    rain_cfg = cfg["rain_events"][rain_key] if rain_key is not None else None
+    slr_cfg = cfg["slr_increments"][slr_key] if slr_key is not None else None
+    use_coastal_bounds = has_coastal_tidal_forcing(project, slr_cfg)
+    tidal_file = (
+        slr_cfg.get("tidal_hydrograph_file")
+        if (use_coastal_bounds and slr_cfg is not None)
+        else None
+    )
+    if (
+        slr_cfg is not None
+        and float(slr_cfg.get("slr_m", 0.0)) > 0.0
+        and not tidal_file
+    ):
         print(
             f"[02_build_sfincs] Note: {scenario_id} has slr_m={slr_cfg['slr_m']} "
             "without tidal_hydrograph_file; building pluvial baseline boundary setup."
         )
+    if rain_cfg is None and not tidal_file:
+        raise ValueError(
+            f"Coast-only scenario '{scenario_id}' (rain=None) requires coastal tidal forcing."
+        )
+
+    tidal_rows: list[dict[str, float]] | None = (
+        _read_tidal_hydrograph_csv(Path(tidal_file)) if tidal_file else None
+    )
+    tide_gauges = list(project.get("tide_gauges") or [])
 
     grid_spec = compute_sfincs_grid_spec(
         bbox_utm=domain["bbox_epsg26910"],
@@ -850,19 +944,21 @@ def _build_and_run_single_scenario(
     if drainage_tier not in {"tier0", "tier1a", "tier1b", "tier2"}:
         raise ValueError(f"Unsupported drainage_tier: {drainage_tier}")
 
-    hyetograph_rows = _read_hyetograph_csv(Path(rain_cfg["hyetograph_file"]))
-    duration_hr = float(rain_cfg["duration_hr"])
+    duration_hr = resolve_duration_hr(rain_cfg, slr_cfg, tidal_rows=tidal_rows)
     tref = resolve_reference_time_utc(sfincs_cfg, rain_cfg, slr_cfg)
     tstop = tref + timedelta(hours=duration_hr)
     dtmaxout_s = max(float(sfincs_cfg.get("dtmaxout_s", 86400.0)), duration_hr * 3600.0)
 
-    precip_drainage = drainage_rate_mm_hr if drainage_tier == "tier0" else 0.0
-    precip_series = build_precip_series(
-        hyetograph_rows=hyetograph_rows,
-        reference_time_utc=tref,
-        duration_hr=duration_hr,
-        drainage_rate_mm_hr=precip_drainage,
-    )
+    precip_series: pd.Series | None = None
+    if rain_cfg is not None:
+        hyetograph_rows = _read_hyetograph_csv(Path(rain_cfg["hyetograph_file"]))
+        precip_drainage = drainage_rate_mm_hr if drainage_tier == "tier0" else 0.0
+        precip_series = build_precip_series(
+            hyetograph_rows=hyetograph_rows,
+            reference_time_utc=tref,
+            duration_hr=duration_hr,
+            drainage_rate_mm_hr=precip_drainage,
+        )
 
     quadtree_cfg = dict(sfincs_cfg.get("quadtree") or {})
     quadtree_enabled = (
@@ -885,7 +981,11 @@ def _build_and_run_single_scenario(
         antecedent_file = sfincs_cfg.get("antecedent_5day_file")
         threshold_mm = float(sfincs_cfg.get("antecedent_amc3_threshold_mm", 28.0))
         antecedent_mm: float | None = None
-        if antecedent_file and Path(str(antecedent_file)).exists():
+        if (
+            rain_key is not None
+            and antecedent_file
+            and Path(str(antecedent_file)).exists()
+        ):
             antecedent_data = json.loads(
                 Path(str(antecedent_file)).read_text(encoding="utf-8")
             )
@@ -1095,23 +1195,32 @@ def _build_and_run_single_scenario(
     rain_source = str(
         rain_source_override or sfincs_cfg.get("rain_source", "default")
     ).lower()
-    mrms_file = rain_cfg.get("mrms_qpe_file")
-    use_mrms = rain_source == "mrms" and bool(mrms_file)
-    if rain_source_override == "mrms" and not mrms_file:
+    mrms_file = rain_cfg.get("mrms_qpe_file") if rain_cfg is not None else None
+    use_mrms = rain_cfg is not None and rain_source == "mrms" and bool(mrms_file)
+    if rain_cfg is not None and rain_source_override == "mrms" and not mrms_file:
         raise ValueError(
             f"rain_source='mrms' requested for {scenario_id}, but mrms_qpe_file is not configured."
         )
 
-    if drainage_tier == "tier0" and not use_mrms:
-        config_kwargs["precipfile"] = "sfincs.prp"
-    else:
-        config_kwargs["netamprfile"] = "sfincs_netampr.nc"
+    if rain_cfg is not None:
+        if drainage_tier == "tier0" and not use_mrms:
+            config_kwargs["precipfile"] = "sfincs.prp"
+        else:
+            config_kwargs["netamprfile"] = "sfincs_netampr.nc"
     if tidal_file:
         config_kwargs["bndfile"] = "sfincs.bnd"
         config_kwargs["bzsfile"] = "sfincs.bzs"
+        if rain_cfg is None and tidal_rows is not None:
+            config_kwargs["zsini"] = compute_initial_waterlevel_m(
+                tidal_rows=tidal_rows,
+                stations=tide_gauges,
+                slr_cfg=slr_cfg,
+            )
 
     sf.config.update(config_kwargs)
-    if use_mrms:
+    if rain_cfg is None:
+        pass
+    elif use_mrms:
         mrms_path = Path(str(mrms_file))
         if not mrms_path.exists():
             raise FileNotFoundError(f"MRMS QPE NetCDF not found: {mrms_path}")
@@ -1237,9 +1346,7 @@ def _build_and_run_single_scenario(
 
     sf.write()
 
-    if tidal_file:
-        tidal_rows = _read_tidal_hydrograph_csv(Path(tidal_file))
-        tide_gauges = list(cfg.get("project", {}).get("tide_gauges") or [])
+    if tidal_file and tidal_rows is not None:
         if (
             tide_gauges
             and tidal_rows
@@ -1269,13 +1376,16 @@ def _build_and_run_single_scenario(
         )
 
     inp_path = run_dir / "sfincs.inp"
-    expected_precip = (
-        run_dir / "sfincs.prp"
-        if (drainage_tier == "tier0" and not use_mrms)
-        else run_dir / "sfincs_netampr.nc"
-    )
-    if not inp_path.exists() or not expected_precip.exists():
+    if not inp_path.exists():
         raise RuntimeError(f"Expected SFINCS build files missing in {run_dir}")
+    if rain_cfg is not None:
+        expected_precip = (
+            run_dir / "sfincs.prp"
+            if (drainage_tier == "tier0" and not use_mrms)
+            else run_dir / "sfincs_netampr.nc"
+        )
+        if not expected_precip.exists():
+            raise RuntimeError(f"Expected SFINCS precip file missing in {run_dir}")
     if tidal_file and (
         not (run_dir / "sfincs.bnd").exists() or not (run_dir / "sfincs.bzs").exists()
     ):

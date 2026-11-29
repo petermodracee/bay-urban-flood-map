@@ -33,15 +33,15 @@
 ---
 
 ## Phase 1: Data Contracts & Pipeline Support (`docs/DATA_CONTRACTS.md`, `configs/`, `pipeline/`)
-- [ ] Update [`docs/DATA_CONTRACTS.md`](../DATA_CONTRACTS.md) first with the `v0.7` contract extensions:
+- [x] Update [`docs/DATA_CONTRACTS.md`](../DATA_CONTRACTS.md) first with the `v0.7` contract extensions:
   - Add `"mode"` (`"rain"` | `"compound"` | `"coast"`), optional `"coastal_tier"` (`"winter_tide"` | `"surge_100yr"` | `"observed"`), `"metric"` (`"depth"` | `"delta"` | `"synergy"`), and lightweight per-scenario summary stats (`"wet_area_km2"`, `"max_depth_m"`) to `manifest.json` scenario entries.
   - Define canonical COG filenames for rain-only (`{region}_{storm}_rain_depth_3857.tif`), coast-only (`{region}_coast_{coastal_tier}_{slr}_{metric}_3857.tif` and `{region}_{ar_storm}_coast_depth_3857.tif`), and compound synergy (`{region}_{storm}_{slr}_synergy_3857.tif` / `{region}_{ar_storm}_synergy_3857.tif`).
-- [ ] Add NOAA CO-OPS `msl_m` and 1% AEP (`100-yr` Extreme Water Level) `surge_100yr_m` per anchor gauge (`9414290`, `9414750`, `9414863`, `9414523`) to `configs/sf_citywide.yml` — using published NOAA CO-OPS EWL tables (*Zervas, 2013*, NOAA Tech. Rep. NOS CO-OPS 067) where available (`9414290` Presidio, `9414750` Alameda) and FEMA San Francisco Bay Area Coastal Study / tidal-amplification scaling (*Nederhoff et al., 2021*) for secondary gauges (`9414863` Richmond, `9414523` Redwood City), documenting exact provenance in [`docs/DATA_SOURCES.md`](../DATA_SOURCES.md).
-- [ ] Extend `pipeline/00_fetch_data.py` to generate `constant_msl` and `surge_100yr` synthetic tidal hydrographs alongside existing `MHHW + 0.35 m` design tides.
-- [ ] Extend `pipeline/02_build_sfincs.py` to support:
+- [x] Add NOAA CO-OPS `msl_m` and 1% AEP (`100-yr` Extreme Water Level) `surge_100yr_m` per anchor gauge (`9414290`, `9414750`, `9414863`, `9414523`) to `configs/sf_citywide.yml` — using published NOAA CO-OPS EWL tables (*Zervas, 2013*, NOAA Tech. Rep. NOS CO-OPS 067) where available (`9414290` Presidio, `9414750` Alameda, `9414863` Richmond) and FEMA San Francisco Bay Area Coastal Study / tidal-amplification scaling (*Nederhoff et al., 2021*) for secondary gauges (`9414523` Redwood City), documenting exact provenance in [`docs/DATA_SOURCES.md`](../DATA_SOURCES.md).
+- [x] Extend `pipeline/00_fetch_data.py` to generate `constant_msl` and `surge_100yr` synthetic tidal hydrographs alongside existing `MHHW + 0.35 m` design tides.
+- [x] Extend `pipeline/02_build_sfincs.py` to support:
   - **Coast-only runs (`rain: null`):** Skip precipitation forcing (`sfincs.prp` / `netamprfile`), fall back to `slr_cfg` for `duration_hr` / `reference_time_utc`, and initialize `zsini` cleanly (at `t = 0` tide level or `MSL`) to prevent startup bore waves in dry coastal bathymetry.
   - **Rain-only runs (`slr: constant_msl` for coastal domains; `slr: null` for inland non-tidal domains):** Enforce `msk = 2` at constant `MSL` when `tide_gauges` are configured, or `msk = 3` open outflow all around with zero `sfincs.bnd`/`sfincs.bzs` files when `tide_gauges` is empty / `slr: null`.
-- [ ] Add fast offline unit tests in `tests/` covering `rain: null` (including `slr_cfg` timing & `zsini`), `slr: constant_msl`, a synthetic **inland non-tidal domain** (`slr: null`, `tide_gauges: []`, verifying `msk = 3` on all 4 edges and zero `bnd`/`bzs` files), `surge_100yr` hydrograph generation, and compound-synergy raster math.
+- [x] Add fast offline unit tests in `tests/` covering `rain: null` (including `slr_cfg` timing & `zsini`), `slr: constant_msl`, a synthetic **inland non-tidal domain** (`slr: null`, `tide_gauges: []`, verifying `msk = 3` on all 4 edges and zero `bnd`/`bzs` files), `surge_100yr` hydrograph generation, and compound-synergy raster math.
 
 ---
 

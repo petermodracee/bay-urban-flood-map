@@ -114,6 +114,44 @@ def compute_slr_delta_m(
     ).astype(np.float32)
 
 
+def compute_compound_synergy_m(
+    depth_compound_m: np.ndarray,
+    depth_rain_m: np.ndarray,
+    depth_coast_m: np.ndarray,
+    nodata_value: float = -9999.0,
+) -> np.ndarray:
+    """Compute non-negative compound interaction synergy: max(0, d_compound - max(d_rain, d_coast))."""
+    if (
+        depth_compound_m.shape != depth_rain_m.shape
+        or depth_compound_m.shape != depth_coast_m.shape
+    ):
+        raise ValueError(
+            "Shape mismatch among compound "
+            f"{depth_compound_m.shape}, rain {depth_rain_m.shape}, and coast {depth_coast_m.shape}"
+        )
+    nd = np.float32(nodata_value)
+    comp_f32 = depth_compound_m.astype(np.float32, copy=False)
+    rain_f32 = depth_rain_m.astype(np.float32, copy=False)
+    coast_f32 = depth_coast_m.astype(np.float32, copy=False)
+
+    comp_valid = np.isfinite(comp_f32) & (comp_f32 != nd)
+    rain_valid = np.isfinite(rain_f32) & (rain_f32 != nd)
+    coast_valid = np.isfinite(coast_f32) & (coast_f32 != nd)
+
+    rain_clean = np.where(
+        rain_valid, np.maximum(np.float32(0.0), rain_f32), np.float32(0.0)
+    )
+    coast_clean = np.where(
+        coast_valid, np.maximum(np.float32(0.0), coast_f32), np.float32(0.0)
+    )
+    max_single_m = np.maximum(rain_clean, coast_clean)
+    return np.where(
+        comp_valid,
+        np.maximum(np.float32(0.0), comp_f32 - max_single_m),
+        nd,
+    ).astype(np.float32)
+
+
 def build_manifest_entry(
     scenario_cfg: Mapping[str, Any],
     rain_cfg: Mapping[str, Any],
