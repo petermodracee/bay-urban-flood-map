@@ -77,7 +77,7 @@
 - [x] Implement terrain-only depression-filling null baseline (`pipeline/07_null_baseline.py`, Wang & Liu 2006 `pyflwdir.dem.fill_depressions` on `sf_citywide_hydro_dem_2m.tif`), score across Tiers B (native `0.1524 m` and area-matched `0.396242 m`), C, D, and E, and record `benchmark/sf_v1/scores/null_fillsink_v0.7.0.json`.
 - [x] Implement spatial block bootstrap (`pipeline/08_bootstrap_ci.py`, 1,000 replicates, `seed=42`, `500 m` point blocks with `250 m`/`1,000 m` sensitivity, `1 km` Tier B tiles, tract-level Tier E bootstrap), paired SFINCS-vs.-null and `5.0` vs. `2.5 mm/hr` drainage deltas, and area-normalized / partial Spearman NFIP metrics in `benchmark/sf_v1/scores/model_v0.7.0_bootstrap.json`.
 - [x] Add offline `pytest` unit tests (`tests/test_v07_null_baseline_bootstrap.py`) for depression depth, area-matched threshold selection, bootstrap determinism, paired-delta sign convention, and partial Spearman correlation.
-- [ ] Update `web/methodology.html`, `docs/METHODS.md`, `docs/VALIDATION_SPEC.md`, and `pipeline/check_methodology_numbers.py` with the SFINCS-vs.-null table, 95% CIs on headline numbers, paired drainage result, and normalized/partial NFIP reporting.
+- [x] Update `web/methodology.html`, `docs/METHODS.md`, `docs/VALIDATION_SPEC.md`, and `pipeline/check_methodology_numbers.py` with the SFINCS-vs.-null table, 95% CIs on headline numbers, paired drainage result, and normalized/partial NFIP reporting.
 
 ---
 
