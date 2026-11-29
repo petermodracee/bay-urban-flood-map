@@ -7,6 +7,7 @@ import {
 	formatDepth,
 	getLegendBins,
 	isDryOrNoData,
+	SYNERGY_LEGEND_BINS,
 } from "./floodColors.js";
 
 describe("floodColors", () => {
@@ -47,12 +48,21 @@ describe("floodColors", () => {
 
 		deltaRamp(new Float32Array([2.5]), out, { noData: -9999 });
 		assert.deepEqual(Array.from(out), [127, 29, 29, 250]);
+
+		const synergyRamp = createFloodColorRamp("synergy");
+		synergyRamp(new Float32Array([0.05]), out, { noData: -9999 });
+		assert.deepEqual(Array.from(out), [245, 208, 254, 165]);
+
+		synergyRamp(new Float32Array([2.5]), out, { noData: -9999 });
+		assert.deepEqual(Array.from(out), [74, 4, 78, 250]);
 	});
 
-	it("returns 4 legend bins for depth and delta metrics", () => {
+	it("returns 4 legend bins for depth, delta, and synergy metrics", () => {
 		assert.equal(getLegendBins("depth"), DEPTH_LEGEND_BINS);
 		assert.equal(getLegendBins("delta"), DELTA_LEGEND_BINS);
+		assert.equal(getLegendBins("synergy"), SYNERGY_LEGEND_BINS);
 		assert.equal(DEPTH_LEGEND_BINS.length, 4);
 		assert.equal(DELTA_LEGEND_BINS.length, 4);
+		assert.equal(SYNERGY_LEGEND_BINS.length, 4);
 	});
 });

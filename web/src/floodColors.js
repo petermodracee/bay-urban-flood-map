@@ -17,9 +17,18 @@ const DELTA_STOPS = [
 	{ depth: 2.0, color: [127, 29, 29, 250] },
 ];
 
+const SYNERGY_STOPS = [
+	{ depth: 0.05, color: [245, 208, 254, 165] },
+	{ depth: 0.15, color: [232, 121, 249, 200] },
+	{ depth: 0.3, color: [192, 38, 211, 222] },
+	{ depth: 0.91, color: [134, 25, 143, 240] },
+	{ depth: 2.0, color: [74, 4, 78, 250] },
+];
+
 const COLOR_RAMPS = {
 	depth: DEPTH_STOPS,
 	delta: DELTA_STOPS,
+	synergy: SYNERGY_STOPS,
 };
 
 export const DEPTH_LEGEND_BINS = [
@@ -54,6 +63,29 @@ export const DELTA_LEGEND_BINS = [
 		color: "#ea580c",
 	},
 	{ label: "> 3 ft (> 0.91 m)", note: "Severe SLR delta", color: "#b91c1c" },
+];
+
+export const SYNERGY_LEGEND_BINS = [
+	{
+		label: "2–6 in (0.05–0.15 m)",
+		note: "Minor compound interaction",
+		color: "#f5d0fe",
+	},
+	{
+		label: "6–12 in (0.15–0.30 m)",
+		note: "Moderate nonlinear backup",
+		color: "#e879f9",
+	},
+	{
+		label: "1–3 ft (0.30–0.91 m)",
+		note: "Strong rain–tide synergy",
+		color: "#c026d3",
+	},
+	{
+		label: "> 3 ft (> 0.91 m)",
+		note: "Severe compound synergy",
+		color: "#86198f",
+	},
 ];
 
 export function isDryOrNoData(
@@ -110,5 +142,11 @@ export function createFloodColorRamp(metric = "depth") {
 }
 
 export function getLegendBins(metric = "depth") {
-	return metric === "delta" ? DELTA_LEGEND_BINS : DEPTH_LEGEND_BINS;
+	if (metric === "delta") {
+		return DELTA_LEGEND_BINS;
+	}
+	if (metric === "synergy") {
+		return SYNERGY_LEGEND_BINS;
+	}
+	return DEPTH_LEGEND_BINS;
 }
