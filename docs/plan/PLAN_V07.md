@@ -54,8 +54,8 @@
 ---
 
 ## Phase 3: Full COG Export & `manifest.json` (`pipeline/04_export_cog.py`)
-- [ ] Extend `pipeline/04_export_cog.py` to export all Rain-Only, Coast-Only, and Compound depth COGs, Coast-Only & Compound **SLR Delta** COGs, and Compound **Interaction Synergy** COGs (`EPSG:3857`, `LAYOUT=COG`, `Float32`, `< 0.05 m` NoData), computing per-scenario `wet_area_km2` / `max_depth_m` summary stats (gracefully handling 100%-NoData synergy rasters) and writing `v0.7.0`-prefixed paths into `manifest.json`.
-- [ ] Verify representative COGs across all three modes and metrics with `gdalinfo` and run a quick local visual QA pass in `web/` (especially checking Embarcadero, Mission Bay, Islais Creek, Ocean Beach, and inland bowls).
+- [x] Extend `pipeline/04_export_cog.py` to export all Rain-Only, Coast-Only, and Compound depth COGs, Coast-Only & Compound **SLR Delta** COGs, and Compound **Interaction Synergy** COGs (`EPSG:3857`, `LAYOUT=COG`, `Float32`, `< 0.05 m` NoData), computing per-scenario `wet_area_km2` / `max_depth_m` summary stats (gracefully handling 100%-NoData synergy rasters) and writing `v0.7.0`-prefixed paths into `manifest.json`.
+- [x] Verify representative COGs across all three modes and metrics with `gdalinfo` and run a quick local visual QA pass in `web/` (especially checking Embarcadero, Mission Bay, Islais Creek, Ocean Beach, and inland bowls).
 
 ---
 

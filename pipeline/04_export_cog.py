@@ -152,50 +152,244 @@ def compute_compound_synergy_m(
     ).astype(np.float32)
 
 
+def resolve_scenario_mode(
+    scenario_cfg: Mapping[str, Any],
+    rain_cfg: Mapping[str, Any] | None = None,
+    slr_cfg: Mapping[str, Any] | None = None,
+) -> str:
+    """Resolve scenario hazard mode ('rain', 'coast', or 'compound')."""
+    raw_mode = scenario_cfg.get("mode")
+    if raw_mode is not None:
+        mode = str(raw_mode).strip().lower()
+        if mode in {"rain", "coast", "compound"}:
+            return mode
+        raise ValueError(
+            f"Unsupported scenario mode '{raw_mode}' for scenario '{scenario_cfg.get('id')}'"
+        )
+    if "rain" in scenario_cfg and scenario_cfg["rain"] is None:
+        return "coast"
+    if "slr" in scenario_cfg and (
+        scenario_cfg["slr"] is None or str(scenario_cfg["slr"]) == "constant_msl"
+    ):
+        return "rain"
+    if rain_cfg is None and slr_cfg is not None:
+        return "coast"
+    if slr_cfg is None and rain_cfg is not None:
+        return "rain"
+    return "compound"
+
+
+def resolve_coastal_tier(
+    scenario_cfg: Mapping[str, Any],
+    slr_cfg: Mapping[str, Any] | None = None,
+) -> str | None:
+    """Resolve optional coastal tier ('winter_tide', 'surge_100yr', or 'observed')."""
+    raw = scenario_cfg.get("coastal_tier")
+    if raw is None and slr_cfg is not None:
+        raw = slr_cfg.get("coastal_tier")
+    return str(raw) if raw is not None else None
+
+
+def _resolve_scenario_storm_key(
+    scenario_cfg: Mapping[str, Any],
+    slr_cfg: Mapping[str, Any] | None = None,
+) -> str | None:
+    """Resolve the storm key (e.g. '100yr' or 'ar_20221231') or None for design coast-only."""
+    rain_key = scenario_cfg.get("rain")
+    if rain_key is not None:
+        return str(rain_key).removeprefix("rain_")
+    coastal_tier = resolve_coastal_tier(scenario_cfg, slr_cfg)
+    slr_key = scenario_cfg.get("slr")
+    if coastal_tier == "observed" and slr_key is not None:
+        return str(slr_key).removeprefix("tide_")
+    return None
+
+
+def compute_raster_summary_stats(
+    masked_depth_m: np.ndarray,
+    transform: Affine,
+    nodata_value: float = -9999.0,
+    crs: Any = "EPSG:26910",
+) -> dict[str, float]:
+    """Compute wet_area_km2 and max_depth_m from a masked depth raster.
+
+    Returns 0.0 / 0.0 for all-NoData rasters (e.g. zero-synergy scenarios).
+    Applies cos^2(center_lat) Web Mercator area correction when crs is EPSG:3857.
+    """
+    arr = masked_depth_m.astype(np.float32, copy=False)
+    nd = np.float32(nodata_value)
+    wet_mask = np.isfinite(arr) & (arr != nd) & (arr > np.float32(0.0))
+    wet_cells = int(np.sum(wet_mask))
+    if wet_cells == 0:
+        return {"wet_area_km2": 0.0, "max_depth_m": 0.0}
+
+    cell_area_m2 = abs(float(transform.a) * float(transform.e))
+    if crs is not None and CRS.from_user_input(crs) == CRS.from_epsg(3857):
+        center_y = float(transform.f) + (arr.shape[0] * 0.5) * float(transform.e)
+        mercator_r = 6378137.0
+        center_lat_rad = 2.0 * math.atan(math.exp(center_y / mercator_r)) - (
+            math.pi / 2.0
+        )
+        cell_area_m2 *= math.cos(center_lat_rad) ** 2
+
+    wet_area_km2 = round((wet_cells * cell_area_m2) / 1_000_000.0, 4)
+    max_depth_m = round(float(np.max(arr[wet_mask])), 3)
+    return {"wet_area_km2": wet_area_km2, "max_depth_m": max_depth_m}
+
+
+def compute_cog_summary_stats(cog_path: Path) -> dict[str, float]:
+    """Read an exported COG and compute wet_area_km2 and max_depth_m."""
+    with rasterio.open(cog_path) as ds:
+        arr = ds.read(1).astype(np.float32)
+        nodata = float(ds.nodata if ds.nodata is not None else -9999.0)
+        return compute_raster_summary_stats(
+            masked_depth_m=arr,
+            transform=ds.transform,
+            nodata_value=nodata,
+            crs=ds.crs,
+        )
+
+
+def _try_read_cog_summary_stats(cog_path: Path) -> dict[str, float] | None:
+    """Best-effort summary stats read for existing COGs (returns None for stub files)."""
+    if not cog_path.exists():
+        return None
+    try:
+        return compute_cog_summary_stats(cog_path)
+    except rasterio.errors.RasterioIOError:
+        return None
+
+
+COASTAL_TIER_LABELS: dict[str, str] = {
+    "winter_tide": "Winter Storm Tide",
+    "surge_100yr": "100-Yr Coastal Surge",
+}
+
+
 def build_manifest_entry(
     scenario_cfg: Mapping[str, Any],
-    rain_cfg: Mapping[str, Any],
-    slr_cfg: Mapping[str, Any],
+    rain_cfg: Mapping[str, Any] | None,
+    slr_cfg: Mapping[str, Any] | None,
     cog_filename: str,
     metric: str = "depth",
     url_prefix: str = "/data",
+    wet_area_km2: float | None = None,
+    max_depth_m: float | None = None,
+    ar_label: str | None = None,
 ) -> dict[str, Any]:
     """Build a scenario manifest entry matching docs/DATA_CONTRACTS.md Section 5."""
     scenario_id = str(scenario_cfg["id"])
-    raw_rp = rain_cfg.get("return_period_yr")
-    if raw_rp is not None:
-        return_period_yr = int(raw_rp)
-        storm = f"{return_period_yr}yr"
-        storm_label = f"{return_period_yr}-Yr Storm"
-    else:
-        storm = str(scenario_cfg["rain"]).removeprefix("rain_")
-        storm_label = str(rain_cfg.get("label", storm))
-
-    slr_ft_raw = float(slr_cfg["slr_ft"])
-    slr_ft: int | float = (
-        round(slr_ft_raw) if math.isclose(slr_ft_raw, round(slr_ft_raw)) else slr_ft_raw
+    mode = resolve_scenario_mode(scenario_cfg, rain_cfg=rain_cfg, slr_cfg=slr_cfg)
+    coastal_tier = resolve_coastal_tier(scenario_cfg, slr_cfg)
+    include_mode = (
+        scenario_cfg.get("mode") is not None
+        or rain_cfg is None
+        or slr_cfg is None
+        or coastal_tier is not None
+        or metric == "synergy"
     )
 
-    if metric == "delta":
-        label = f"{storm_label} — +{slr_ft} ft SLR (Added Depth)"
-    elif raw_rp is None:
-        label = storm_label
-    elif slr_ft == 0:
-        label = f"{storm_label} — Today (0 ft SLR)"
+    storm: str | None
+    slr_ft: int | float | None
+
+    if mode == "rain":
+        if rain_cfg is None:
+            raise ValueError(
+                f"Rain-only scenario '{scenario_id}' requires rain_cfg metadata."
+            )
+        raw_rp = rain_cfg.get("return_period_yr")
+        if raw_rp is not None:
+            return_period_yr = int(raw_rp)
+            storm = f"{return_period_yr}yr"
+            storm_label = f"{return_period_yr}-Yr Storm"
+        else:
+            storm = str(scenario_cfg["rain"]).removeprefix("rain_")
+            storm_label = str(rain_cfg.get("label", storm))
+        boundary_label = "Constant MSL" if slr_cfg is not None else "Free Outflow"
+        label = f"{storm_label} — Rain Only ({boundary_label})"
+        slr_ft = None
+    elif mode == "coast":
+        if slr_cfg is None:
+            raise ValueError(
+                f"Coast-only scenario '{scenario_id}' requires slr_cfg metadata."
+            )
+        slr_ft_raw = float(slr_cfg["slr_ft"])
+        slr_ft = (
+            round(slr_ft_raw)
+            if math.isclose(slr_ft_raw, round(slr_ft_raw))
+            else slr_ft_raw
+        )
+        if coastal_tier == "observed":
+            storm = _resolve_scenario_storm_key(scenario_cfg, slr_cfg)
+            base_label = ar_label or str(slr_cfg.get("label") or storm or "Observed")
+            label = f"{base_label} — Coast Only (Observed Tide)"
+        else:
+            storm = None
+            tier_label = COASTAL_TIER_LABELS.get(
+                coastal_tier or "", str(coastal_tier or "Coastal Tide")
+            )
+            if metric == "delta":
+                label = f"{tier_label} — +{slr_ft} ft SLR (Added Depth)"
+            elif slr_ft == 0:
+                label = f"{tier_label} — Today (0 ft SLR)"
+            else:
+                label = f"{tier_label} — +{slr_ft} ft SLR"
     else:
-        label = f"{storm_label} — +{slr_ft} ft SLR"
+        if rain_cfg is None or slr_cfg is None:
+            raise ValueError(
+                f"Compound scenario '{scenario_id}' requires both rain_cfg and slr_cfg."
+            )
+        raw_rp = rain_cfg.get("return_period_yr")
+        if raw_rp is not None:
+            return_period_yr = int(raw_rp)
+            storm = f"{return_period_yr}yr"
+            storm_label = f"{return_period_yr}-Yr Storm"
+        else:
+            storm = str(scenario_cfg["rain"]).removeprefix("rain_")
+            storm_label = str(rain_cfg.get("label", storm))
+
+        slr_ft_raw = float(slr_cfg["slr_ft"])
+        slr_ft = (
+            round(slr_ft_raw)
+            if math.isclose(slr_ft_raw, round(slr_ft_raw))
+            else slr_ft_raw
+        )
+
+        if metric == "delta":
+            label = f"{storm_label} — +{slr_ft} ft SLR (Added Depth)"
+        elif metric == "synergy":
+            if raw_rp is None:
+                label = f"{storm_label} (Compound Synergy)"
+            elif slr_ft == 0:
+                label = f"{storm_label} — Today (0 ft SLR) (Compound Synergy)"
+            else:
+                label = f"{storm_label} — +{slr_ft} ft SLR (Compound Synergy)"
+        elif raw_rp is None:
+            label = storm_label
+        elif slr_ft == 0:
+            label = f"{storm_label} — Today (0 ft SLR)"
+        else:
+            label = f"{storm_label} — +{slr_ft} ft SLR"
 
     entry: dict[str, Any] = {
         "id": f"{scenario_id}_{metric}",
         "label": label,
-        "storm": storm,
-        "slr_ft": slr_ft,
-        "metric": metric,
-        "url": f"{url_prefix.rstrip('/')}/{cog_filename}",
     }
-    if slr_cfg.get("opc_2024_pathway") is not None:
+    if include_mode:
+        entry["mode"] = mode
+    if coastal_tier is not None:
+        entry["coastal_tier"] = coastal_tier
+    entry["storm"] = storm
+    entry["slr_ft"] = slr_ft
+    entry["metric"] = metric
+    if wet_area_km2 is not None:
+        entry["wet_area_km2"] = float(wet_area_km2)
+    if max_depth_m is not None:
+        entry["max_depth_m"] = float(max_depth_m)
+    entry["url"] = f"{url_prefix.rstrip('/')}/{cog_filename}"
+    if slr_cfg is not None and slr_cfg.get("opc_2024_pathway") is not None:
         entry["opc_2024_pathway"] = str(slr_cfg["opc_2024_pathway"])
-    if slr_cfg.get("opc_2024_horizon") is not None:
+    if slr_cfg is not None and slr_cfg.get("opc_2024_horizon") is not None:
         entry["opc_2024_horizon"] = str(slr_cfg["opc_2024_horizon"])
     return entry
 
@@ -823,12 +1017,18 @@ def _export_masked_cog(
     min_depth_m: float,
     nodata_value: float,
     blocksize: int,
-) -> int:
+) -> dict[str, float]:
     masked = mask_dry_cells(
         depth_m=depth_grid,
         min_depth_m=min_depth_m,
         nodata_value=nodata_value,
         land_mask=land_mask,
+    )
+    stats = compute_raster_summary_stats(
+        masked_depth_m=masked,
+        transform=src_transform,
+        nodata_value=nodata_value,
+        crs=project_crs,
     )
     write_epsg3857_cog(
         masked_depth_m=masked,
@@ -841,9 +1041,10 @@ def _export_masked_cog(
     )
     wet_cells = int(np.sum(masked != np.float32(nodata_value)))
     print(
-        f"[04_export_cog] Wrote COG ({wet_cells} wet cells >= {min_depth_m} m) -> {cog_path}"
+        f"[04_export_cog] Wrote COG ({wet_cells} wet cells >= {min_depth_m} m, "
+        f"area={stats['wet_area_km2']:.4f} km^2, max={stats['max_depth_m']:.3f} m) -> {cog_path}"
     )
-    return wet_cells
+    return stats
 
 
 def export_cog(
@@ -874,22 +1075,41 @@ def export_cog(
     nodata_value = float(export_cfg.get("nodata_value", -9999.0))
     blocksize = int(export_cfg.get("cog_blocksize", 256))
     web_out_dir = Path(cfg["paths"]["web_output_dir"])
+    slr_increments = cfg.get("slr_increments", {})
 
     depth_cache: dict[str, tuple[np.ndarray, Affine]] = {}
-    baseline_by_rain: dict[str, np.ndarray] = {}
+    stats_by_cog: dict[str, dict[str, float]] = {}
+    baseline_by_key: dict[tuple[str, str | None, str | None], np.ndarray] = {}
+    rain_only_by_rain: dict[str, np.ndarray] = {}
+    coast_only_by_slr: dict[str, np.ndarray] = {}
     first_cog_path: Path | None = None
 
     for sc in target_scenarios:
         sc_id = str(sc["id"])
-        depth_m, src_transform = _load_or_downscale_depth_m(cfg, sc_id, project_crs)
-        depth_cache[sc_id] = (depth_m, src_transform)
+        mode = resolve_scenario_mode(sc)
+        rain_key = str(sc["rain"]) if sc.get("rain") is not None else None
+        slr_key = str(sc["slr"]) if sc.get("slr") is not None else None
+        slr_cfg = slr_increments[slr_key] if slr_key is not None else None
+        coastal_tier = resolve_coastal_tier(sc, slr_cfg)
 
-        slr_cfg = cfg["slr_increments"][sc["slr"]]
-        if math.isclose(float(slr_cfg["slr_ft"]), 0.0):
-            baseline_by_rain[str(sc["rain"])] = depth_m
+        depth_m, src_transform = _load_or_downscale_depth_m(cfg, sc_id, project_crs)
+        if export_all:
+            depth_cache[sc_id] = (depth_m, src_transform)
+
+        if (
+            mode in {"compound", "coast"}
+            and slr_cfg is not None
+            and math.isclose(float(slr_cfg["slr_ft"]), 0.0)
+        ):
+            baseline_by_key[(mode, rain_key, coastal_tier)] = depth_m
+
+        if mode == "rain" and rain_key is not None:
+            rain_only_by_rain[rain_key] = depth_m
+        elif mode == "coast" and slr_key is not None:
+            coast_only_by_slr[slr_key] = depth_m
 
         cog_path = web_out_dir / f"{sc_id}_depth_3857.tif"
-        _export_masked_cog(
+        stats_by_cog[cog_path.name] = _export_masked_cog(
             depth_grid=depth_m,
             src_transform=src_transform,
             project_crs=project_crs,
@@ -904,21 +1124,31 @@ def export_cog(
             first_cog_path = cog_path
 
     exported_deltas: set[str] = set()
+    exported_synergies: set[str] = set()
     if export_all:
+        # 1. SLR Delta COGs (Compound and Coast-Only with slr_ft > 0)
         for sc in target_scenarios:
             sc_id = str(sc["id"])
-            rain_key = str(sc["rain"])
-            slr_cfg = cfg["slr_increments"][sc["slr"]]
-            if float(slr_cfg["slr_ft"]) <= 0.0 or rain_key not in baseline_by_rain:
+            mode = resolve_scenario_mode(sc)
+            if mode not in {"compound", "coast"}:
+                continue
+            rain_key = str(sc["rain"]) if sc.get("rain") is not None else None
+            slr_key = str(sc["slr"]) if sc.get("slr") is not None else None
+            if slr_key is None:
+                continue
+            slr_cfg = slr_increments[slr_key]
+            coastal_tier = resolve_coastal_tier(sc, slr_cfg)
+            base_key = (mode, rain_key, coastal_tier)
+            if float(slr_cfg["slr_ft"]) <= 0.0 or base_key not in baseline_by_key:
                 continue
             depth_m, src_transform = depth_cache[sc_id]
             delta_m = compute_slr_delta_m(
                 depth_slr_m=depth_m,
-                depth_baseline_m=baseline_by_rain[rain_key],
+                depth_baseline_m=baseline_by_key[base_key],
                 nodata_value=nodata_value,
             )
             delta_cog_path = web_out_dir / f"{sc_id}_delta_3857.tif"
-            _export_masked_cog(
+            stats_by_cog[delta_cog_path.name] = _export_masked_cog(
                 depth_grid=delta_m,
                 src_transform=src_transform,
                 project_crs=project_crs,
@@ -931,11 +1161,48 @@ def export_cog(
             )
             exported_deltas.add(sc_id)
 
+        # 2. Compound Interaction Synergy COGs (where matching rain-only & coast-only exist)
+        for sc in target_scenarios:
+            sc_id = str(sc["id"])
+            if resolve_scenario_mode(sc) != "compound":
+                continue
+            rain_key = str(sc["rain"]) if sc.get("rain") is not None else None
+            slr_key = str(sc["slr"]) if sc.get("slr") is not None else None
+            if (
+                rain_key is None
+                or slr_key is None
+                or rain_key not in rain_only_by_rain
+                or slr_key not in coast_only_by_slr
+            ):
+                continue
+            depth_m, src_transform = depth_cache[sc_id]
+            synergy_m = compute_compound_synergy_m(
+                depth_compound_m=depth_m,
+                depth_rain_m=rain_only_by_rain[rain_key],
+                depth_coast_m=coast_only_by_slr[slr_key],
+                nodata_value=nodata_value,
+            )
+            synergy_cog_path = web_out_dir / f"{sc_id}_synergy_3857.tif"
+            stats_by_cog[synergy_cog_path.name] = _export_masked_cog(
+                depth_grid=synergy_m,
+                src_transform=src_transform,
+                project_crs=project_crs,
+                output_crs=output_crs,
+                cog_path=synergy_cog_path,
+                land_mask=land_mask,
+                min_depth_m=min_depth_m,
+                nodata_value=nodata_value,
+                blocksize=blocksize,
+            )
+            exported_synergies.add(sc_id)
+
     _export_overlays_and_manifest(
         cfg=cfg,
         project_crs=project_crs,
         target_ids=target_ids,
         exported_deltas=exported_deltas,
+        exported_synergies=exported_synergies,
+        stats_by_cog=stats_by_cog,
     )
     assert first_cog_path is not None
     return first_cog_path
@@ -946,6 +1213,8 @@ def _export_overlays_and_manifest(
     project_crs: str,
     target_ids: set[str] | None = None,
     exported_deltas: set[str] | None = None,
+    exported_synergies: set[str] | None = None,
+    stats_by_cog: Mapping[str, Mapping[str, float]] | None = None,
 ) -> Path:
     """Export validation GeoJSON overlays and manifest.json from config & existing COGs."""
     domain = cfg["domain"]
@@ -1152,40 +1421,63 @@ def _export_overlays_and_manifest(
 
     active_target_ids = target_ids or set()
     active_deltas = exported_deltas or set()
+    active_synergies = exported_synergies or set()
+    cached_stats = stats_by_cog or {}
+    rain_events = cfg.get("rain_events", {})
+    slr_increments = cfg.get("slr_increments", {})
+
+    def _get_stats(cog_name: str) -> tuple[float | None, float | None]:
+        st = cached_stats.get(cog_name)
+        if st is None:
+            st = _try_read_cog_summary_stats(web_out_dir / cog_name)
+        if st is None:
+            return None, None
+        return float(st["wet_area_km2"]), float(st["max_depth_m"])
+
     entries: list[dict[str, Any]] = []
-    for sc in cfg.get("scenarios", []):
-        sc_id = str(sc["id"])
-        rain_cfg = cfg["rain_events"][sc["rain"]]
-        storm_key = str(sc["rain"]).removeprefix("rain_")
-        if storm_key in holdout_storms:
-            continue
-        sc_cog = f"{sc_id}_depth_3857.tif"
-        if sc_id in active_target_ids or (web_out_dir / sc_cog).exists():
+    metric_specs: tuple[tuple[str, set[str]], ...] = (
+        ("depth", active_target_ids),
+        ("delta", active_deltas),
+        ("synergy", active_synergies),
+    )
+    for metric, active_set in metric_specs:
+        for sc in cfg.get("scenarios", []):
+            sc_id = str(sc["id"])
+            rain_key = str(sc["rain"]) if sc.get("rain") is not None else None
+            slr_key = str(sc["slr"]) if sc.get("slr") is not None else None
+            rain_cfg = rain_events[rain_key] if rain_key is not None else None
+            slr_cfg = slr_increments[slr_key] if slr_key is not None else None
+
+            storm_key = _resolve_scenario_storm_key(sc, slr_cfg)
+            if storm_key is not None and storm_key in holdout_storms:
+                continue
+
+            cog_filename = f"{sc_id}_{metric}_3857.tif"
+            if sc_id not in active_set and not (web_out_dir / cog_filename).exists():
+                continue
+
+            ar_label: str | None = None
+            if (
+                resolve_scenario_mode(sc) == "coast"
+                and resolve_coastal_tier(sc, slr_cfg) == "observed"
+                and storm_key is not None
+            ):
+                matched_rain = rain_events.get(f"rain_{storm_key}")
+                if isinstance(matched_rain, Mapping) and matched_rain.get("label"):
+                    ar_label = str(matched_rain["label"])
+
+            wet_area_km2, max_depth_m = _get_stats(cog_filename)
             entries.append(
                 build_manifest_entry(
                     scenario_cfg=sc,
                     rain_cfg=rain_cfg,
-                    slr_cfg=cfg["slr_increments"][sc["slr"]],
-                    cog_filename=sc_cog,
-                    metric="depth",
+                    slr_cfg=slr_cfg,
+                    cog_filename=cog_filename,
+                    metric=metric,
                     url_prefix=url_prefix,
-                )
-            )
-    for sc in cfg.get("scenarios", []):
-        sc_id = str(sc["id"])
-        storm_key = str(sc["rain"]).removeprefix("rain_")
-        if storm_key in holdout_storms:
-            continue
-        delta_cog = f"{sc_id}_delta_3857.tif"
-        if sc_id in active_deltas or (web_out_dir / delta_cog).exists():
-            entries.append(
-                build_manifest_entry(
-                    scenario_cfg=sc,
-                    rain_cfg=cfg["rain_events"][sc["rain"]],
-                    slr_cfg=cfg["slr_increments"][sc["slr"]],
-                    cog_filename=delta_cog,
-                    metric="delta",
-                    url_prefix=url_prefix,
+                    wet_area_km2=wet_area_km2,
+                    max_depth_m=max_depth_m,
+                    ar_label=ar_label,
                 )
             )
 
