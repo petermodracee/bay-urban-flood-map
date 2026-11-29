@@ -153,7 +153,7 @@
           </p>
 
           <div class="abstract-box">
-            <strong>Abstract.</strong> Existing San Francisco Bay Area flood maps treat coastal inundation and riverine floodplains separately, leaving localized urban stormwater ponding underrepresented, while fragmented storm-drain records across 101 municipalities preclude a uniform regional 1D&ndash;2D pipe model. This document describes the v0.7.0 formulation, hazard mode separation, and multi-tier validation of the SF Bay Urban Flood Map, an open-source 2D rain-on-grid screening model built on HydroMT-SFINCS. A 20 m local-inertial grid is paired with 2 m hydro-enforced USGS 3DEP LiDAR subgrid tables, four-gauge NOAA tidal boundaries, 1 km NOAA MRMS precipitation, and a uniform 5.0 mm/hr drainage abstraction alongside Soil Conservation Service (SCS) Curve Number infiltration. In v0.7.0, the model decomposes flood exposure into explicit <strong>Rain-Only</strong> (constant Mean Sea Level on coastal domains; free outflow on inland domains), <strong>Coast-Only</strong> (Winter Storm Tide and NOAA 1% AEP extreme coastal surge across 0 to +5 ft sea level rise), and <strong>Compound</strong> runs, isolating nonlinear compound interaction synergy. Evaluating the 100-year Rain-Only run apples-to-apples against SFPUC's pluvial benchmark lifts filtered CSI to 0.2626 (raw CSI 0.2139; mutually-wet depth <var>r</var> = 0.7310), and 4-AR decomposition shows 54%&ndash;83% of flooded land (&ge; 0.05 m) is rain-driven. On the two untouched holdout storms using right-of-way controls, 25 m capture reaches 57.09% (1.524&times; lift, 0.6125 ROC-AUC) on the heavy November 2024 AR (536 DataSF 311 reports) versus 0.71% (0.373&times; lift, 0.5057 ROC-AUC) on the moderate February 2024 AR (141 reports), with 0.0013&ndash;0.0019 m boundary-gauge RMSE.
+            <strong>Abstract.</strong> Existing San Francisco Bay Area flood maps treat coastal inundation and riverine floodplains separately, leaving localized urban stormwater ponding underrepresented, while fragmented storm-drain records across 101 municipalities preclude a uniform regional 1D&ndash;2D pipe model. This document describes the v0.7.0 formulation, hazard mode separation, and multi-tier validation of the SF Bay Urban Flood Map, an open-source 2D rain-on-grid screening model built on HydroMT-SFINCS. A 20 m local-inertial grid is paired with 2 m hydro-enforced USGS 3DEP LiDAR subgrid tables, four-gauge NOAA tidal boundaries, 1 km NOAA MRMS precipitation, and a uniform 5.0 mm/hr drainage abstraction alongside Soil Conservation Service (SCS) Curve Number infiltration. In v0.7.0, the model decomposes flood exposure into explicit <strong>Rain-Only</strong> (constant Mean Sea Level on coastal domains; free outflow on inland domains), <strong>Coast-Only</strong> (Winter Storm Tide and NOAA 1% AEP extreme coastal surge across 0 to +5 ft sea level rise), and <strong>Compound</strong> runs, isolating nonlinear compound interaction synergy. Evaluating the 100-year Rain-Only run as the closest like-for-like comparison to SFPUC's December 2024 storm-only benchmark lifts filtered CSI to 0.2626 (raw CSI 0.2139; mutually-wet depth <var>r</var> = 0.7310), and decomposition across the four major published ARs (excluding the sub-threshold February 2024 holdout, which produced negligible modeled ponding) shows 54%&ndash;83% of flooded land (&ge; 0.05 m) is rain-driven. On the two untouched holdout storms using right-of-way controls, 25 m capture reaches 57.09% (1.524&times; lift, 0.6125 ROC-AUC) on the heavy November 2024 AR (536 DataSF 311 reports) versus 0.71% (0.373&times; lift, 0.5057 ROC-AUC) on the moderate February 2024 AR (141 reports), with 0.0013&ndash;0.0019 m boundary-gauge RMSE.
           </div>
         </section>
 
@@ -213,13 +213,13 @@
                   <td>2D urban drainage proxy</td>
                   <td>Wing et al. (2017); Environment Agency (2021, 2025); NLCD extension</td>
                   <td>Design-standard 2D rainfall abstraction (Tier 0 = 5.0 mm/hr uniform default); project-specific NLCD imperviousness scaling (Tier 1a)</td>
-                  <td>Tier 0 retained; Tier 1a optional (v0.7 test)</td>
+                  <td>Tier 0 retained; Tier 1a optional (v0.8 MS4 test)</td>
                 </tr>
                 <tr>
                   <td>Tide-locked outfall attenuation</td>
                   <td><em>Experimental extension</em></td>
                   <td>Reducing NLCD-scaled 2D drainage capacity as elevation approaches tide level outside pumped polders (Tier 1b)</td>
-                  <td>Optional (v0.7 test)</td>
+                  <td>Optional (v0.8 MS4 test)</td>
                 </tr>
                 <tr>
                   <td>Estuarine tidal forcing</td>
@@ -311,7 +311,7 @@
               <span class="frac"><span>&part;(v q<sub>x</sub>)</span><span>&part;y</span></span>
               + g h <span class="frac"><span>&part;&zeta;</span><span>&part;x</span></span>
               + g <span class="frac"><span>n<sup>2</sup> |q| q<sub>x</sub></span><span>h<sup>7/3</sup></span></span>
-              &minus; &nu; h &nabla;<sup>2</sup> q<sub>x</sub> = 0
+              &minus; &nu; &nabla;<sup>2</sup> q<sub>x</sub> = 0
             </div>
             <span class="equation-num">(2)</span>
           </div>
@@ -353,7 +353,7 @@
           </p>
           <ul>
             <li>
-              <strong>Tier 0 (Uniform scalar abstraction; v0.6 default).</strong> Subtracts a constant 5.0 mm/hr from rainfall over land while retaining spatially distributed <code>scsfile</code> soil infiltration, following national surface-water screening practice (Environment Agency, 2021, 2025). Here, 5.0 mm/hr is an effective (calibrated) parameter rather than physical pipe capacity; the 2.5&ndash;20.0 mm/hr sensitivity sweep and comparisons with UK Environment Agency defaults and SFPUC's Level of Service storm are detailed in Sensitivity Analyses (Table 8).
+              <strong>Tier 0 (Uniform scalar abstraction; v0.6/v0.7 default).</strong> Subtracts a constant 5.0 mm/hr from rainfall over land while retaining spatially distributed <code>scsfile</code> soil infiltration, following national surface-water screening practice (Environment Agency, 2021, 2025). Here, 5.0 mm/hr is an effective (calibrated) parameter rather than physical pipe capacity; the 2.5&ndash;20.0 mm/hr sensitivity sweep and comparisons with UK Environment Agency defaults and SFPUC's Level of Service storm are detailed in Sensitivity Analyses (Table 8).
             </li>
             <li>
               <strong>Tier 1a (Imperviousness-scaled 2D drainage).</strong> Extends the design-standard drainage concept of Wing et al. (2017), who scaled drainage capacity from night-time luminosity, by parameterizing spatially varying drainage from NLCD imperviousness via SFINCS <code>netamprfile</code>, tested both un-matched (2&ndash;10 mm/hr in v0.4) and mean-rate-matched (scaled so the urban-land mean equals 5.0 mm/hr in v0.6).
@@ -362,7 +362,7 @@
               <strong>Tier 1b (Tide-attenuated 2D drainage).</strong> Extends Tier 1a by linearly attenuating gravity-outfall capacity as (<var>z</var> &minus; tide(<var>t</var>)) / 1.5 m approaches zero outside levee-protected pumped polders.
             </li>
             <li>
-              <strong>Tier 2 (Municipal GIS enrichment; planned v0.7+).</strong> Incorporates open municipal storm-drain, culvert, and pump-station GIS where available in separate-MS4 watersheds.
+              <strong>Tier 2 (Municipal GIS enrichment; planned v0.8+).</strong> Incorporates open municipal storm-drain, culvert, and pump-station GIS where available in separate-MS4 watersheds.
             </li>
           </ul>
           <p>
@@ -384,7 +384,7 @@
           </p>
           <ul>
             <li>
-              <strong>Tier A (Boundary-condition QA check).</strong> NOAA CO-OPS tide gauges scored with root-mean-square error (RMSE), mean absolute error (MAE), peak timing error, and Nash&ndash;Sutcliffe Efficiency (NSE; Grimley et al., 2025). Presidio (9414290) is one of the four forcing gauges and the only gauge inside the San Francisco domain (<code>[542600..555600, 4173000..4185400]</code>); Alameda, Richmond, and Redwood City lie 6&ndash;26 km outside. Tier A therefore checks boundary-condition application rather than independent skill, and leave-one-gauge-out validation is deferred to a multi-gauge domain (v0.7+/v1.0).
+              <strong>Tier A (Boundary-condition QA check).</strong> NOAA CO-OPS tide gauges scored with root-mean-square error (RMSE), mean absolute error (MAE), peak timing error, and Nash&ndash;Sutcliffe Efficiency (NSE; Grimley et al., 2025). Presidio (9414290) is one of the four forcing gauges and the only gauge inside the San Francisco domain (<code>[542600..555600, 4173000..4185400]</code>); Alameda, Richmond, and Redwood City lie 6&ndash;26 km outside. Tier A therefore checks boundary-condition application rather than independent skill, and leave-one-gauge-out validation is deferred to a multi-gauge domain (v0.8+/v1.0).
             </li>
             <li>
               <strong>Tier B (Authoritative hydraulic benchmark).</strong> San Francisco Public Utilities Commission (SFPUC) 100-Year Storm Flood Risk Map evaluated at &ge; 0.1524 m (6 in) via Hit Rate (HR), False Alarm Ratio (FAR), and Critical Success Index (CSI), following local California benchmark comparisons in Sanders et al. (2023) and Schubert et al. (2024). Because CSI is sensitive to event size and biased toward overprediction and low-gradient terrain (Stephens et al., 2014), the evaluation applies a like-for-like "deep and contiguous" connected-area filter (&ge; 0.1524 m over &ge; 5,574 m<sup>2</sup>, half an average SF city block; SFPUC, 2024), scores across 0/+1/+3/+5 ft SLR, and reports continuous depth diagnostics.
@@ -433,7 +433,7 @@
                 <tr>
                   <td>Un-matched Tier 1a / 1b (2&ndash;10 mm/hr NLCD)</td>
                   <td>SFPUC CSI dropped from 0.1999 to 0.1137 / 0.1139; Dec 2022 25 m AUC dropped from 0.6715 to 0.6483 / 0.6487 (~8&ndash;9 mm/hr over-abstraction)</td>
-                  <td>Optional (v0.7 test)</td>
+                  <td>Optional (v0.8 MS4 test)</td>
                 </tr>
                 <tr>
                   <td>Quadtree mesh (40 m to 10 m, 454,906 cells)</td>
@@ -505,7 +505,7 @@
             </table>
           </div>
           <p class="table-note">
-            <strong>Notes:</strong> <strong>HR</strong> = Hit Rate (fraction of SFPUC benchmark-flooded cells also modeled as flooded at &ge; 0.1524 m); <strong>FAR</strong> = False Alarm Ratio (fraction of modeled-flooded cells outside the benchmark); <strong>CSI</strong> = Critical Success Index (overlap of modeled and benchmark extents, penalizing misses and false alarms); <strong>Cap</strong> = Capture rate (% of reports with modeled depth &ge; 0.05 m within 25 m); <strong>Lift</strong> = report capture rate divided by the flooded rate across 2,000 seeded valid-land controls (&gt; 1&times; outperforms chance; valid-land controls and unweighted 3-AR means are retained here to preserve the original v0.6 selection basis, whereas Tables 4&ndash;6 and 8 use right-of-way controls); <strong>AUC</strong> = Mann&ndash;Whitney ROC-AUC (0.50 = chance, 1.00 = perfect); <var>&rho;</var><sub>bldg</sub>, <var>&rho;</var><sub>area</sub> = Spearman rank correlation between tract-level NFIP claims and modeled exposed buildings or flooded land area; AMC-II / AMC-III = normal / wet SCS antecedent soil moisture.
+            <strong>Notes:</strong> <strong>HR</strong> = Hit Rate (fraction of SFPUC benchmark-flooded cells also modeled as flooded at &ge; 0.1524 m); <strong>FAR</strong> = False Alarm Ratio (fraction of modeled-flooded cells outside the benchmark); <strong>CSI</strong> = Critical Success Index (overlap of modeled and benchmark extents, penalizing misses and false alarms); <strong>Cap</strong> = Capture rate (% of reports with modeled depth &ge; 0.05 m within 25 m); <strong>Lift</strong> = report capture rate divided by the flooded rate across 2,000 seeded valid-land controls (&gt; 1&times; outperforms chance); <strong>AUC</strong> = Mann&ndash;Whitney ROC-AUC (0.50 = chance, 1.00 = perfect); <var>&rho;</var><sub>bldg</sub>, <var>&rho;</var><sub>area</sub> = Spearman rank correlation between tract-level NFIP claims and modeled exposed buildings or flooded land area; AMC-II / AMC-III = normal / wet SCS antecedent soil moisture. Table 3 preserves the original v0.6 calibration selection run (unweighted 3-AR means against the pre-v0.6.1 valid-land control draw), so baseline lift (1.573&times;) and AUC (0.6184) differ slightly from the 3-AR mean of the frozen v0.6.1 <code>benchmark/sf_v1</code> valid-land controls in Table 5 (~1.687&times; / ~0.633), whereas Tables 4&ndash;6 and 8 use the frozen v0.6.1 right-of-way controls.
           </p>
 
           <h3 id="sec-res-v06-holdout">Baseline Evaluation, Rescored Diagnostics &amp; Holdout Storms</h3>
@@ -884,7 +884,7 @@
 
           <h3 id="sec-res-v07-decomp">v0.7 Hazard Mode Decomposition &amp; Tier B Pluvial Benchmark</h3>
           <p>
-            Separating the frozen v0.6 physics into Rain-Only, Coast-Only, and Compound runs resolves two methodological ambiguities. First, because SFPUC's 100-Year Storm Flood Risk Map (<code>jzu3-4yxp</code>) and Flood Elevations (<code>wppz-u2hi</code>) model pluvial storm flooding without Bay tides, evaluating <code>100yr_rain</code> (constant MSL) provides the primary apples-to-apples Tier B benchmark (Table 10), cutting false alarms along the shoreline (filtered FAR drops from 0.5961 to 0.4996 and filtered CSI rises from 0.2344 to 0.2626) while preserving mutually-wet depth correlation (<var>r</var> = 0.7310, <var>&rho;</var> = 0.7620).
+            Separating the frozen v0.6/v0.7 physics into Rain-Only, Coast-Only, and Compound runs resolves two methodological ambiguities. First, although SFPUC's published disclaimers differ across revisions (Table 7), the December 2024 disclaimer describes storm-only flooding and excludes inundation from the Bay or Pacific (SFPUC, 2024); evaluating <code>100yr_rain</code> (constant MSL) therefore provides the closest like-for-like Tier B comparison (Table 10), cutting false alarms along the shoreline (filtered FAR drops from 0.5961 to 0.4996 and filtered CSI rises from 0.2344 to 0.2626) while preserving mutually-wet depth correlation (<var>r</var> = 0.7310, <var>&rho;</var> = 0.7620).
           </p>
           <p class="table-caption">
             <strong>Table 10.</strong> Tier B SFPUC 100-year benchmark comparison: v0.7 Rain-Only primary (<code>100yr_rain</code>) vs. Compound continuity (<code>100yr_slr0ft</code>).
@@ -920,10 +920,10 @@
           </div>
 
           <p>
-            Second, decomposing the four published historical AR hindcasts into mutually exclusive driver classes following Grimley et al. (2025) confirms that 54.1%&ndash;82.5% of flooded valid-land area (&ge; 0.05 m) was driven by rainfall alone, with nonlinear compound interaction synergy peaking during the Nov 22, 2024 AR (0.468 km<sup>2</sup> &ge; 0.05 m, max synergy 1.477 m; Table 11). Across the Coast-Only matrix, flooded valid-land area (&ge; 0.05 m) expands from 0.853 to 4.698 km<sup>2</sup> under Winter Storm Tide (0 to +5 ft SLR) and from 1.276 to 6.026 km<sup>2</sup> under the 100-Yr Extreme Coastal Surge (NOAA 1% AEP stillwater).
+            Second, decomposing the four major published historical AR hindcasts (excluding the sub-threshold February 2024 holdout, which produced negligible modeled ponding) into four mutually exclusive driver classes following Grimley et al. (2025) confirms that 54.1%&ndash;82.5% of flooded valid-land area (&ge; 0.05 m) was driven by rainfall alone (Table 11). Nonlinear compound interaction synergy (&Delta;d<sub>synergy</sub> &ge; 0.05 m, Eq. 5) is largest during the Nov 22, 2024 AR (0.468 km<sup>2</sup>); its localized 1.477 m peak occurs at the Mission Creek shoreline mouth (37.777&deg;N, 122.389&deg;W; DEM 1.60 m NAVD88), reflecting shoreline/creek-mouth backwater and boundary interaction rather than widespread inland street synergy. Across the Coast-Only matrix, flooded valid-land area (&ge; 0.05 m) expands from 0.853 to 4.698 km<sup>2</sup> under Winter Storm Tide (0 to +5 ft SLR) and from 1.276 to 6.026 km<sup>2</sup> under the 100-Yr Extreme Coastal Surge (NOAA 1% AEP stillwater).
           </p>
           <p class="table-caption">
-            <strong>Table 11.</strong> v0.7 four-AR historical hazard decomposition over valid land (&ge; 0.05 m / 2 in) into Rain-Only, Coast-Only, Both, and Synergy-Only driver classes (Grimley et al., 2025).
+            <strong>Table 11.</strong> v0.7 four-AR historical hazard decomposition over valid land (&ge; 0.05 m / 2 in) into four mutually exclusive driver classes (Rain Driver, Coast Driver, Both, and Synergy-Only New) plus total Eq. 5 synergy extent (Grimley et al., 2025).
           </p>
           <div class="table-wrap">
             <table>
@@ -936,7 +936,8 @@
                   <th class="num">Rain Driver</th>
                   <th class="num">Coast Driver</th>
                   <th class="num">Both</th>
-                  <th class="num">Synergy &ge; 0.05 m (km<sup>2</sup>)</th>
+                  <th class="num">Synergy-Only New</th>
+                  <th class="num">Eq. 5 Synergy &ge; 0.05 m (km<sup>2</sup>)</th>
                 </tr>
               </thead>
               <tbody>
@@ -948,6 +949,7 @@
                   <td class="num">2.314 (81.7%)</td>
                   <td class="num">0.257 (9.1%)</td>
                   <td class="num">0.250 (8.8%)</td>
+                  <td class="num">0.012 (0.4%)</td>
                   <td class="num">0.043</td>
                 </tr>
                 <tr>
@@ -958,6 +960,7 @@
                   <td class="num">1.827 (77.8%)</td>
                   <td class="num">0.293 (12.5%)</td>
                   <td class="num">0.209 (8.9%)</td>
+                  <td class="num">0.020 (0.8%)</td>
                   <td class="num">0.082</td>
                 </tr>
                 <tr>
@@ -968,6 +971,7 @@
                   <td class="num">0.607 (54.1%)</td>
                   <td class="num">0.306 (27.3%)</td>
                   <td class="num">0.200 (17.9%)</td>
+                  <td class="num">0.008 (0.7%)</td>
                   <td class="num">0.029</td>
                 </tr>
                 <tr>
@@ -978,11 +982,15 @@
                   <td class="num">2.610 (82.5%)</td>
                   <td class="num">0.193 (6.1%)</td>
                   <td class="num">0.211 (6.7%)</td>
+                  <td class="num">0.149 (4.7%)</td>
                   <td class="num">0.468</td>
                 </tr>
               </tbody>
             </table>
           </div>
+          <p class="table-note">
+            <strong>Notes:</strong> The four mutually exclusive driver classes (<strong>Rain Driver</strong> + <strong>Coast Driver</strong> + <strong>Both</strong> + <strong>Synergy-Only New</strong>) partition the <strong>Compound</strong> flooded footprint and sum to 100% (percentages are computed from unrounded cell counts). <strong>Synergy-Only New</strong> cells are dry in both Rain-Only and Coast-Only runs but reach &ge; 0.05 m in Compound; <strong>Eq. 5 Synergy &ge; 0.05 m</strong> is a separate area measure covering all cells where &Delta;d<sub>synergy</sub> = max(0, d<sub>compound</sub> &minus; max(d<sub>rain</sub>, d<sub>coast</sub>)) &ge; 0.05 m, including cells already flooded by rain or coast alone.
+          </p>
         </section>
 
         <!-- DISCUSSION -->
@@ -1002,7 +1010,7 @@
             Two forcing and parameter-transfer uncertainties directly affect the synthetic stress scenarios. First, the 5.0 mm/hr effective drainage rate was evaluated on hourly (60-minute) MRMS hindcasts but is applied to 15-minute alternating-block design storms, so design-storm flood extents may be biased wet relative to the hindcast evaluation. Second, modeled extents are highly sensitive to assumed storm shape (Table 9): replacing the 15-minute alternating block with the NOAA Atlas 14 Vol. 6 50% median temporal distribution cuts the 100-year 0 ft SLR flooded area (&ge; 0.05 m) by ~44% (7.373 to 4.160 km<sup>2</sup>) and roughly halves SFPUC filtered CSI (0.2344 to 0.1184). Because the Atlas 14 median curve smooths individual storm peaks, it represents a low-intensity bound rather than the "correct" storm shape, and design-storm depths should be interpreted accordingly.
           </p>
           <p>
-            Flat-street nuisance ponding under uniform Tier 0 in separate-MS4 flatlands will be re-tested in v0.7 using mean-rate-matched Tier 1a/1b drainage and optional Tier 2 municipal GIS inputs. Pumped coastal polders (such as East Palo Alto, Foster City, and Bay Farm Island) will incorporate explicit <code>polder_mask_source</code> exclusions and SFINCS pump structures, and open-coast Pacific wave setup and runup at Ocean Beach can be coupled through SFINCS SnapWave (Leijnse et al., 2021).
+            Flat-street nuisance ponding under uniform Tier 0 in separate-MS4 flatlands will be re-tested in v0.8 using mean-rate-matched Tier 1a/1b drainage and optional Tier 2 municipal GIS inputs. Pumped coastal polders (such as East Palo Alto, Foster City, and Bay Farm Island) will incorporate explicit <code>polder_mask_source</code> exclusions and SFINCS pump structures, and open-coast Pacific wave setup and runup at Ocean Beach can be coupled through SFINCS SnapWave (Leijnse et al., 2021).
           </p>
           <p>
             Without complete 1D pipe-invert elevations and hydraulic grade lines across 101 Bay Area jurisdictions, subsurface trunk surcharging, individual clogged catch basins, and uphill lateral backups cannot be explicitly resolved in a 2D-only model. Although simplified upwind advection is enabled, SFINCS's local-inertial formulation is not a shock-capturing full shallow-water solver. As shown by de Almeida &amp; Bates (2013), the local-inertial equations agree well with the full shallow-water equations for Froude numbers below roughly 0.5, with growing errors (milder depth gradients and slower wave propagation) as Froude number rises; consequently, supercritical sheetflow on steep hillsides (such as Twin Peaks or Bernal Heights) remains approximate (Leijnse et al., 2021; van Ormondt et al., 2025).
@@ -1048,7 +1056,7 @@
 
           <h3 id="sec-datasets">Core Upstream Datasets</h3>
           <p class="table-caption">
-            <strong>Table 10.</strong> Upstream geospatial, hydrometeorological, and validation datasets and software dependencies.
+            <strong>Table 12.</strong> Upstream geospatial, hydrometeorological, and validation datasets and software dependencies.
           </p>
           <div class="table-wrap">
             <table>
@@ -1086,7 +1094,7 @@
                   <td>Open Database License (ODbL 1.0)</td>
                 </tr>
                 <tr>
-                  <td>SF Buildings (ynuv-fyni), SFPUC 100-Yr (jzu3-4yxp, wppz-u2hi), 311 (vw6y-z8j6), DEM/SFFD</td>
+                  <td>SF Buildings (ynuv-fyni), SFPUC 100-Yr (jzu3-4yxp, wppz-u2hi), 311 (vw6y-z8j6), SF Dept. of Emergency Management / SFFD</td>
                   <td>City &amp; County of San Francisco / DataSF</td>
                   <td>Open Data Commons PDDL (Public Domain Dedication and License)</td>
                 </tr>
@@ -1113,7 +1121,7 @@
                 <tr>
                   <td>Deltares SFINCS (<code>deltares/sfincs-cpu</code>) &amp; MapLibre GL JS</td>
                   <td>Deltares / OpenFreeMap / MapLibre</td>
-                  <td>Deltares FreeWare / BSD-3 / MIT</td>
+                  <td>GNU GPL-3.0 (SFINCS) / MIT (HydroMT-SFINCS) / BSD-3</td>
                 </tr>
               </tbody>
             </table>
@@ -1254,10 +1262,10 @@
               <strong>Wing, O. E. J., Pinter, N., Bates, P. D., &amp; Kousky, C. (2020).</strong> New insights into US flood vulnerability revealed from flood insurance big data. <em>Nature Communications</em>, 11, 1444. <a href="https://doi.org/10.1038/s41467-020-15264-2" target="_blank" rel="noopener noreferrer">https://doi.org/10.1038/s41467-020-15264-2</a>
             </li>
             <li>
-              <strong>Zhang, J., Howard, K., Langston, C., Kaney, B., Qi, Y., et al. (2016).</strong> Multi-Radar Multi-Sensor (MRMS) Quantitative Precipitation Estimation: Initial Operating Capabilities. <em>Bulletin of the American Meteorological Society</em>, 97(4), 621&ndash;638. <a href="https://doi.org/10.1175/BAMS-D-14-00174.1" target="_blank" rel="noopener noreferrer">https://doi.org/10.1175/BAMS-D-14-00174.1</a>
+              <strong>Zervas, C. (2013).</strong> <em>Extreme Water Levels of the United States 1893&ndash;2010.</em> NOAA Technical Report NOS CO-OPS 067, Center for Operational Oceanographic Products and Services, Silver Spring, MD. <a href="https://tidesandcurrents.noaa.gov/publications/NOAA_Technical_Report_NOS_COOPS_067a.pdf" target="_blank" rel="noopener noreferrer">https://tidesandcurrents.noaa.gov/publications/NOAA_Technical_Report_NOS_COOPS_067a.pdf</a>
             </li>
             <li>
-              <strong>Zervas, C. (2013).</strong> <em>Extreme Water Levels of the United States 1893&ndash;2010.</em> NOAA Technical Report NOS CO-OPS 067, Center for Operational Oceanographic Products and Services, Silver Spring, MD. <a href="https://tidesandcurrents.noaa.gov/publications/NOAA_Technical_Report_NOS_COOPS_067a.pdf" target="_blank" rel="noopener noreferrer">https://tidesandcurrents.noaa.gov/publications/NOAA_Technical_Report_NOS_COOPS_067a.pdf</a>
+              <strong>Zhang, J., Howard, K., Langston, C., Kaney, B., Qi, Y., et al. (2016).</strong> Multi-Radar Multi-Sensor (MRMS) Quantitative Precipitation Estimation: Initial Operating Capabilities. <em>Bulletin of the American Meteorological Society</em>, 97(4), 621&ndash;638. <a href="https://doi.org/10.1175/BAMS-D-14-00174.1" target="_blank" rel="noopener noreferrer">https://doi.org/10.1175/BAMS-D-14-00174.1</a>
             </li>
           </ul>
         </section>
