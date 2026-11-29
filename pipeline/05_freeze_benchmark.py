@@ -12,6 +12,7 @@ import hashlib
 import importlib.util
 import json
 import shutil
+import tarfile
 from pathlib import Path
 from typing import Any
 
@@ -170,17 +171,46 @@ def build_nfip_tract_table(nfip_gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
 
 
 def write_sha256sums(root_dir: Path) -> Path:
-    """Write SHA256SUMS for every file under root_dir (excluding SHA256SUMS itself)."""
+    """Write SHA256SUMS for frozen data and top-level docs, excluding scores/."""
     out_path = root_dir / "SHA256SUMS"
     lines: list[str] = []
     for path in sorted(p for p in root_dir.rglob("*") if p.is_file()):
-        if path.name == "SHA256SUMS":
+        rel_parts = path.relative_to(root_dir).parts
+        if path.name == "SHA256SUMS" or (rel_parts and rel_parts[0] == "scores"):
             continue
         rel = path.relative_to(root_dir).as_posix()
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         lines.append(f"{digest}  {rel}")
     out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return out_path
+
+
+def package_benchmark_archive(
+    benchmark_dir: Path,
+    archive_path: Path,
+    *,
+    include_verification_scores: bool = False,
+    freeze_version: str = "0.6.1",
+) -> Path:
+    """Package a Zenodo-ready .tar.gz archive, excluding scores/ by default."""
+    if not benchmark_dir.exists():
+        raise FileNotFoundError(f"Benchmark directory not found: {benchmark_dir}")
+    archive_path.parent.mkdir(parents=True, exist_ok=True)
+    ver_tag = freeze_version if freeze_version.startswith("v") else f"v{freeze_version}"
+    ver_rel = f"scores/model_{ver_tag}.json"
+    root_name = benchmark_dir.name
+
+    with tarfile.open(archive_path, "w:gz") as tar:
+        for path in sorted(p for p in benchmark_dir.rglob("*") if p.is_file()):
+            rel = path.relative_to(benchmark_dir).as_posix()
+            if rel.startswith("scores/"):
+                if not (include_verification_scores and rel == ver_rel):
+                    continue
+                arcname = f"{root_name}/verification_scores_{ver_tag}.json"
+            else:
+                arcname = f"{root_name}/{rel}"
+            tar.add(path, arcname=arcname)
+    return archive_path
 
 
 def _write_metrics_spec(out_path: Path) -> None:
@@ -254,8 +284,16 @@ sets used to produce the published **v0.6.1** validation tables
 - `controls/` — Seeded (`seed=42`, `N=2000`) Valid-Land and Right-of-Way control point sets plus `valid_land_mask.tif`.
 - `forcing/` — Clipped 1 km NOAA MRMS `MultiSensor_QPE_01H_Pass2` NetCDFs and 4-gauge tide boundary CSVs per event.
 - `metrics_spec.md` — Exact mathematical definitions for all metrics.
-- `reference_scores_v0.6.1.json` — Published v0.6.1 reference scores (`Tables 4–8`).
+- `scores/` — Per-model-version results against this benchmark (tracked in git; excluded from `SHA256SUMS` and the benchmark archive).
 - `DATA_DICTIONARY.md`, `ATTRIBUTION.md`, `SHA256SUMS`.
+
+## Scores
+`scores/` holds per-model-version results against this benchmark (e.g., `scores/model_v0.6.1.json`). They are model results, not benchmark observation data, and are excluded from `SHA256SUMS` and the Zenodo benchmark archive.
+
+This snapshot was verified at freeze time to reproduce `scores/model_v0.6.1.json` exactly.
+
+## Versioning
+Frozen benchmark data never changes. New storms, observation corrections, or new observation types require creating a new benchmark (e.g., `sf_v2`); a new geographic area gets its own benchmark (e.g., `sfq_v1`). When switching benchmarks, score the current model against both once as a bridge. Scores are only comparable within the same benchmark.
 
 ## Usage with `bay-urban-flood-map`
 ```bash
@@ -326,16 +364,11 @@ def _write_attribution(out_path: Path) -> None:
 def freeze_benchmark(
     config_path: Path = REPO_ROOT / "configs" / "sf_citywide.yml",
     output_dir: Path = REPO_ROOT / "benchmark" / "sf_v1",
+    *,
+    freeze_version: str = "0.6.1",
 ) -> Path:
     """Build benchmark/sf_v1/ strictly from the existing local data/ cache."""
-    val_mod = _load_val_mod()
-    cfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
-    proj_crs = str(cfg["project"]["crs"])
-    dem_nodata = float(cfg["terrain_prep"]["nodata_value"])
-    min_land_m = float(cfg["validation"]["min_land_elevation_m"])
-
-    output_dir.mkdir(parents=True, exist_ok=True)
-    for sub in (
+    data_subdirs = (
         "tier_a_gauges",
         "tier_b_sfpuc",
         "tier_c_dispatches",
@@ -344,7 +377,23 @@ def freeze_benchmark(
         "groundsource",
         "controls",
         "forcing",
+    )
+    if (output_dir / "SHA256SUMS").exists() or any(
+        (output_dir / sub).exists() for sub in data_subdirs
     ):
+        raise FileExistsError(
+            f"Benchmark data directory already exists and is immutable: {output_dir}. "
+            "Create a new benchmark name (e.g. sf_v2) for updated data."
+        )
+
+    val_mod = _load_val_mod()
+    cfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    proj_crs = str(cfg["project"]["crs"])
+    dem_nodata = float(cfg["terrain_prep"]["nodata_value"])
+    min_land_m = float(cfg["validation"]["min_land_elevation_m"])
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    for sub in (*data_subdirs, "scores"):
         (output_dir / sub).mkdir(parents=True, exist_ok=True)
 
     # 1. Valid land mask
@@ -675,18 +724,19 @@ def freeze_benchmark(
         ev["id"]: ev.get("gauge_hwm_validation")
         for ev in ensemble_data.get("events", [])
     }
+    ver_tag = freeze_version if freeze_version.startswith("v") else f"v{freeze_version}"
     reference_payload = {
-        "benchmark_version": "sf_v1",
-        "model_version": "v0.6.1",
+        "benchmark_version": output_dir.name,
+        "model_version": ver_tag,
         "rescore_metrics": rescore_data,
         "tier_a_presidio_qa": tier_a_qa,
         "phase3_drainage_sweep": phase3_data.get("drainage_sweep", []),
     }
-    (output_dir / "reference_scores_v0.6.1.json").write_text(
+    (output_dir / "scores" / f"model_{ver_tag}.json").write_text(
         json.dumps(reference_payload, indent=2) + "\n", encoding="utf-8"
     )
 
-    # 7. Documentation & SHA256SUMS
+    # 7. Documentation & SHA256SUMS (excludes scores/)
     _write_metrics_spec(output_dir / "metrics_spec.md")
     _write_readme(output_dir / "README.md")
     _write_data_dictionary(output_dir / "DATA_DICTIONARY.md")
@@ -712,9 +762,38 @@ def main() -> None:
         default=REPO_ROOT / "benchmark" / "sf_v1",
         help="Output benchmark snapshot directory.",
     )
+    parser.add_argument(
+        "--freeze-version",
+        type=str,
+        default="0.6.1",
+        help="Model version for freeze-time verification scores (default: 0.6.1).",
+    )
+    parser.add_argument(
+        "--archive",
+        type=Path,
+        default=None,
+        help="Optional .tar.gz output path for Zenodo packaging (excludes scores/ by default).",
+    )
+    parser.add_argument(
+        "--include-verification-scores",
+        action="store_true",
+        help="Include scores/model_v<freeze-version>.json as verification_scores_v<freeze-version>.json in --archive.",
+    )
     args = parser.parse_args()
-    out = freeze_benchmark(config_path=args.config, output_dir=args.output_dir)
+    out = freeze_benchmark(
+        config_path=args.config,
+        output_dir=args.output_dir,
+        freeze_version=args.freeze_version,
+    )
     print(f"[05_freeze_benchmark] Froze benchmark snapshot -> {out}")
+    if args.archive is not None:
+        arc = package_benchmark_archive(
+            out,
+            args.archive,
+            include_verification_scores=args.include_verification_scores,
+            freeze_version=args.freeze_version,
+        )
+        print(f"[05_freeze_benchmark] Packaged Zenodo archive -> {arc}")
 
 
 if __name__ == "__main__":
