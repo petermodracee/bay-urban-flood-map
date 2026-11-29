@@ -18,6 +18,8 @@ dist/
 # Large geospatial & model files
 data/*
 !data/.gitkeep
+benchmark/*/*/
+!benchmark/*/scores/
 *.tif
 *.tiff
 *.nc
