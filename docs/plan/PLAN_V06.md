@@ -94,4 +94,4 @@ Added after the external methodology review; the plan above is kept as originall
 
 - **Retention gate:** The Phase 2B gate above included a holdout-neutrality condition. In v0.6.1 the protocol was revised so holdout storms are excluded from model selection and evaluated only afterward (see `web/methodology.html`, Validation Protocol). v0.6 selection was unaffected because no candidate passed the calibration criteria.
 - **Scenario count:** The Goal's "12-scenario" export became an 18-scenario export in Phase 3.
-- **Phase 5 release:** `v0.6.0` is skipped as a DOI release. Phase 5 is tracked in #64 (5a, pre-release and `v0.6.1` minting) and its post-release follow-up issue (5b); those issues supersede the Phase 5 checklist above.
+- **Phase 5 release:** `v0.6.0` is skipped as a DOI release. `v0.6.1` has been published live to Cloudflare R2 and Cloudflare Pages (without Zenodo); permanent Zenodo Code + Dataset DOI minting is deferred to **`v0.7.0`** ([`PLAN_V07.md`](./PLAN_V07.md)) so the first minted DOI includes the Rain-Only / Coast-Only / Compound hazard split.

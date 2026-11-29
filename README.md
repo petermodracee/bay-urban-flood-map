@@ -96,7 +96,7 @@ npm run build
 | [tests/](tests/) | Offline `pytest` unit and regression suites |
 | [CITATION.cff](CITATION.cff), [AGENTS.md](AGENTS.md) | Citation metadata and coding-agent invariants |
 
-Next up on the roadmap: publishing v0.6.1 to Cloudflare R2/Pages with Zenodo Code and Dataset DOIs, followed by the v0.7 San Francisquito Creek / East Palo Alto separate-MS4 pilot and v1.0 Urban Bay Core mosaic. See [docs/plan/ROADMAP.md](docs/plan/ROADMAP.md).
+`v0.6.1` is live on Cloudflare R2 and Cloudflare Pages; next up on the roadmap is **v0.7** Hazard Mode Separation (Rain-Only, Coast-Only & Compound) with the first permanent Zenodo Code and Dataset DOIs, followed by the **v0.8** San Francisquito Creek / East Palo Alto separate-MS4 & fluvial pilot and **v1.0** Urban Bay Core mosaic. See [docs/plan/ROADMAP.md](docs/plan/ROADMAP.md).
 
 ## Citation
 
