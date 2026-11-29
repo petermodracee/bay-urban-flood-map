@@ -194,6 +194,7 @@ def resolve_reference_time_utc(
     raw_ref = (
         (slr_cfg or {}).get("reference_time_utc")
         or (rain_cfg or {}).get("reference_time_utc")
+        or (rain_cfg or {}).get("start_date")
         or sfincs_cfg["reference_time_utc"]
     )
     tref = datetime.fromisoformat(str(raw_ref)) if isinstance(raw_ref, str) else raw_ref
