@@ -282,7 +282,18 @@ def parse_sda_hsg_response(payload: Mapping[str, Any]) -> gpd.GeoDataFrame:
 
 def parse_overpass_lines(payload: Mapping[str, Any]) -> gpd.GeoDataFrame:
     """Parse Overpass `out geom;` JSON road/rail ways into an EPSG:4326 LineString GeoDataFrame."""
-    columns = ["osm_id", "highway", "railway", "bridge", "tunnel", "layer", "name"]
+    columns = [
+        "osm_id",
+        "highway",
+        "railway",
+        "bridge",
+        "tunnel",
+        "covered",
+        "lanes",
+        "width",
+        "layer",
+        "name",
+    ]
     records: list[dict[str, Any]] = []
     geometries: list[LineString] = []
 
@@ -301,6 +312,9 @@ def parse_overpass_lines(payload: Mapping[str, Any]) -> gpd.GeoDataFrame:
                 "railway": tags.get("railway"),
                 "bridge": tags.get("bridge"),
                 "tunnel": tags.get("tunnel"),
+                "covered": tags.get("covered"),
+                "lanes": tags.get("lanes"),
+                "width": tags.get("width"),
                 "layer": tags.get("layer"),
                 "name": tags.get("name"),
             }
