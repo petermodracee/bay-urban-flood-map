@@ -16,11 +16,27 @@ data/
 
 Every flood raster exported by `04_export_cog.py` for the web frontend must meet these exact specs:
 
-- **Filename Pattern:** `{region}_{storm}_{slr}_{metric}_3857.tif` (design storms) or `{region}_{storm}_{metric}_3857.tif` (historical AR hindcasts with observed tides)
+- **Filename Pattern:**
+  - **Compound (`mode: "compound"`):**
+    - Design storms: `{region}_{storm}_{slr}_{metric}_3857.tif` (`metric` in `depth`, `delta`, `synergy`)
+    - Historical AR hindcasts (observed tides): `{region}_{ar_storm}_{metric}_3857.tif` (`metric` in `depth`, `synergy`)
+  - **Rain-Only (`mode: "rain"`, `v0.7+`):**
+    - Design storms & historical ARs: `{region}_{storm}_rain_depth_3857.tif`
+  - **Coast-Only (`mode: "coast"`, `v0.7+`):**
+    - Design coastal tiers (`winter_tide`, `surge_100yr`): `{region}_coast_{coastal_tier}_{slr}_{metric}_3857.tif` (`metric` in `depth`, `delta`)
+    - Historical AR observed tides (`coastal_tier: "observed"`): `{region}_{ar_storm}_coast_depth_3857.tif`
   - Examples:
     - `sf_citywide_100yr_slr0ft_depth_3857.tif`
     - `sf_citywide_100yr_slr3ft_delta_3857.tif`
+    - `sf_citywide_100yr_slr0ft_synergy_3857.tif`
     - `sf_citywide_ar_20221231_depth_3857.tif`
+    - `sf_citywide_ar_20221231_synergy_3857.tif`
+    - `sf_citywide_100yr_rain_depth_3857.tif`
+    - `sf_citywide_ar_20221231_rain_depth_3857.tif`
+    - `sf_citywide_coast_winter_tide_slr0ft_depth_3857.tif`
+    - `sf_citywide_coast_surge_100yr_slr3ft_delta_3857.tif`
+    - `sf_citywide_ar_20221231_coast_depth_3857.tif`
+- **All-NoData Derived Rasters (`v0.7+`):** A derived `delta` or `synergy` raster where no cell meets `>= 0.05 m` is still a valid `Float32` COG (all cells `-9999.0`) with `"wet_area_km2": 0.0` and `"max_depth_m": 0.0` in `manifest.json`.
 - **Auxiliary 3D Terrain DEM COG (`v0.6+`):** `sf_hydro_dem_3857.tif` (`EPSG:3857`, `4 m` resolution, `Float32` meters `NAVD88`, `BLOCKSIZE=256`, `COMPRESS=DEFLATE`, `PREDICTOR=3`), referenced by `overlays.dem_cog` for the viewer's `hybrid-dem://` 3D terrain mode.
 - **CRS:** `EPSG:3857` (Web Mercator) — required by `@geomatico/maplibre-cog-protocol`.
 - **Data Type:** `Float32` (single band).
@@ -134,6 +150,54 @@ The web frontend reads this file to populate dropdowns and resolve COG URLs with
       }
       ```
   - **Frontend Resolution (`web/src/dataUrls.js`):** When `VITE_DATA_VERSION` is set at build time, the viewer loads `<VITE_DATA_BASE_URL>/<version>/manifest.json` directly. Otherwise it fetches `<VITE_DATA_BASE_URL>/latest.json` (`cache: "no-store"`), follows its `"manifest"` path, and falls back to `<VITE_DATA_BASE_URL>/manifest.json` on `404` (for local dev or pre-versioned buckets).
+- **v0.7+ Hazard Mode Separation & Summary Stats:**
+  - Each scenario entry in `manifest.json` includes:
+    - `"mode"`: `"rain"` | `"compound"` | `"coast"` (consumers default missing `"mode"` to `"compound"` for backwards compatibility with pre-`v0.7` manifests).
+    - `"coastal_tier"` (optional): `"winter_tide"` | `"surge_100yr"` | `"observed"` — required for `"coast"` entries and optional on `"compound"` entries.
+    - `"metric"`: `"depth"` | `"delta"` | `"synergy"`, where `"synergy"` is $\max(0,\; d_{\text{compound}} - \max(d_{\text{rain}}, d_{\text{coast}}))$.
+    - `"wet_area_km2"`: non-negative float (total unmasked area in $\text{km}^2$ with value $\ge 0.05\text{ m}$; `0.0` for all-NoData rasters).
+    - `"max_depth_m"`: non-negative float (maximum unmasked raster value in meters; `0.0` for all-NoData rasters).
+  - For `"rain"` entries, `"slr_ft"` is `null` (coastal boundary held at constant `MSL`, or free outflow `msk = 3` for inland non-tidal domains). For design `"coast"` entries (`winter_tide`, `surge_100yr`), `"storm"` is `null`; for historical AR `"coast"` entries (`coastal_tier: "observed"`), `"storm"` matches the AR ID (e.g., `"ar_20221231"`) so the viewer can pair compound, rain-only, and coast-only layers.
+  - Example `v0.7+` scenario entries:
+    ```json
+    [
+      {
+        "id": "sf_citywide_100yr_rain_depth",
+        "label": "100-Year Design Storm — Rain Only (Constant MSL)",
+        "mode": "rain",
+        "storm": "100yr",
+        "slr_ft": null,
+        "metric": "depth",
+        "wet_area_km2": 14.25,
+        "max_depth_m": 2.41,
+        "url": "/data/v0.7.0/sf_citywide_100yr_rain_depth_3857.tif"
+      },
+      {
+        "id": "sf_citywide_coast_surge_100yr_slr3ft_delta",
+        "label": "100-Yr Coastal Surge — +3 ft SLR (Added Depth)",
+        "mode": "coast",
+        "coastal_tier": "surge_100yr",
+        "storm": null,
+        "slr_ft": 3,
+        "metric": "delta",
+        "wet_area_km2": 5.82,
+        "max_depth_m": 1.15,
+        "url": "/data/v0.7.0/sf_citywide_coast_surge_100yr_slr3ft_delta_3857.tif"
+      },
+      {
+        "id": "sf_citywide_100yr_slr0ft_synergy",
+        "label": "100-Year Design Storm — Today (0 ft SLR) (Compound Synergy)",
+        "mode": "compound",
+        "coastal_tier": "winter_tide",
+        "storm": "100yr",
+        "slr_ft": 0,
+        "metric": "synergy",
+        "wet_area_km2": 0.42,
+        "max_depth_m": 0.31,
+        "url": "/data/v0.7.0/sf_citywide_100yr_slr0ft_synergy_3857.tif"
+      }
+    ]
+    ```
 
 ## 6. Multi-Tier Ensemble Validation Contract (`validation_ensemble_metrics.json`)
 
