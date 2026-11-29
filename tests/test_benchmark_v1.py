@@ -163,3 +163,116 @@ def test_load_benchmark_mask_controls_and_cli_default(tmp_path: Path, monkeypatc
     monkeypatch.setattr(sys, "argv", ["03_validate_sf.py", "--live-data"])
     val_mod.main()
     assert captured["benchmark_dir"] is None
+
+
+def test_strip_non_reproducible_fields_and_extra_cols():
+    freeze_mod = _load_mod("05_freeze_benchmark.py", "freeze05")
+    payload = {
+        "a": 1,
+        "neighborhood_breakdown": [{"x": 1}],
+        "nested": {"top_missed_clusters": [1, 2], "keep": "ok"},
+    }
+    cleaned = freeze_mod.strip_non_reproducible_fields(payload)
+    assert cleaned == {"a": 1, "nested": {"keep": "ok"}}
+
+    gdf = gpd.GeoDataFrame(
+        {
+            "record_id": ["c1"],
+            "timestamp": ["2022-12-31T08:00:00"],
+            "category": ["TRAFFIC HAZARD"],
+            "orig_lon": [-122.4194],
+            "orig_lat": [37.7749],
+        },
+        geometry=[Point(552000.0, 4180000.0)],
+        crs="EPSG:26910",
+    )
+    trimmed = freeze_mod.trim_point_observations(
+        gdf,
+        id_col="record_id",
+        timestamp_col="timestamp",
+        category_col="category",
+        event_id="ar_20221231",
+        split="calibration",
+        extra_cols=("orig_lon", "orig_lat"),
+    )
+    assert list(trimmed.columns) == [
+        "id",
+        "timestamp",
+        "category",
+        "lon",
+        "lat",
+        "orig_lon",
+        "orig_lat",
+        "event",
+        "split",
+        "geometry",
+    ]
+
+
+def test_verify_benchmark_compare_detects_pass_and_diff():
+    verify_mod = _load_mod("06_verify_benchmark.py", "verify06")
+    bm = {
+        "tier_b_sfpuc": {
+            "slr_comparison": {
+                "0ft": {
+                    "raw": {
+                        "hit_rate": 0.3901,
+                        "false_alarm_ratio": 0.7188,
+                        "csi": 0.1953,
+                    },
+                    "deep_and_contiguous_5574m2": {
+                        "hit_rate": 0.3582,
+                        "false_alarm_ratio": 0.5961,
+                        "csi": 0.2344,
+                    },
+                    "depth_diagnostics": {
+                        "inside_benchmark": {"mean_m": 0.2817},
+                        "outside_benchmark": {"mean_m": 0.0219},
+                    },
+                    "area_sensitivity": {
+                        "4500m2": {
+                            "hit_rate": 0.36,
+                            "false_alarm_ratio": 0.60,
+                            "csi": 0.2303,
+                        }
+                    },
+                }
+            },
+            "flood_elevations_2024": {},
+        },
+        "tier_d_311": {
+            "valid_land_controls": {},
+            "right_of_way_controls": {},
+            "income_terciles_row_controls": {},
+        },
+        "tier_c_dispatches": {"valid_land_controls": {}, "right_of_way_controls": {}},
+        "tier_a_presidio_qa": {},
+        "tier_e_nfip": {
+            "n_tracts": 259,
+            "n_zero_claim_tracts": 215,
+            "spearman_rho": 0.0956,
+            "kendall_tau_b": 0.0923,
+            "binary_presence_mwu": {"auc": 0.6765},
+            "additional_correlations": {
+                "flooded_land_area_m2_vs_claims": {
+                    "spearman_rho": 0.2289,
+                    "kendall_tau_b": 0.1823,
+                }
+            },
+        },
+        "groundsource": {
+            "n_subbasins": 41,
+            "n_gs_present": 37,
+            "n_model_present": 41,
+            "n_both_present": 37,
+            "specificity": 0.0,
+        },
+    }
+    ref = {"rescore_metrics": bm, "tier_a_presidio_qa": {}}
+    assert verify_mod.compare_benchmark_to_reference(bm, ref) == []
+
+    bm_bad = json.loads(json.dumps(bm))
+    bm_bad["tier_b_sfpuc"]["slr_comparison"]["0ft"]["raw"]["csi"] = 0.2000
+    diffs = verify_mod.compare_benchmark_to_reference(bm_bad, ref)
+    assert len(diffs) == 1
+    assert "TierB.0ft.raw.csi" in diffs[0]
