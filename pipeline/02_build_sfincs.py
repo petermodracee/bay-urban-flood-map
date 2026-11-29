@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import importlib.util
 import json
 import math
 import subprocess
@@ -21,11 +22,11 @@ import pandas as pd
 import xarray as xr
 import yaml
 from hydromt_sfincs import SfincsModel
-from pyproj import CRS
+from pyproj import CRS, Transformer
 from rasterio.features import rasterize, shapes
-from rasterio.transform import from_origin
+from rasterio.transform import Affine, from_origin, rowcol
 from rasterio.warp import Resampling, reproject
-from shapely.geometry import Point, shape
+from shapely.geometry import LineString, Point, box, shape
 
 
 def assert_crs_equals(actual_crs: Any, expected_crs: str, label: str) -> None:
@@ -852,6 +853,298 @@ def _apply_dem_valid_mask_to_quadtree(
     sf.quadtree_grid.data[mask_var] = da_msk
 
 
+def _load_prep_terrain_module():
+    prep_path = Path(__file__).resolve().parent / "01_prep_terrain.py"
+    spec = importlib.util.spec_from_file_location("prep_terrain_helper", prep_path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Unable to load {prep_path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+GRAVITY_M_S2 = 9.81
+
+
+def compute_culvert_par1(area_m2: float, mu: float = 0.6) -> float:
+    """Compute SFINCS type-2 culvert capacity parameter par1 = mu * A * sqrt(2g)."""
+    return float(mu * area_m2 * math.sqrt(2.0 * GRAVITY_M_S2))
+
+
+def _cell_subgrid_min_bed_m(
+    m: int,
+    n: int,
+    xmin: float,
+    ymin: float,
+    grid_resolution_m: float,
+    dem_m: np.ndarray,
+    transform: Affine,
+    nodata_value: float,
+) -> float | None:
+    """Return the lowest valid 2 m subgrid DEM bed elevation inside SFINCS cell (m, n)."""
+    h, w = dem_m.shape
+    cx0 = xmin + m * grid_resolution_m
+    cx1 = cx0 + grid_resolution_m
+    cy0 = ymin + n * grid_resolution_m
+    cy1 = cy0 + grid_resolution_m
+    r_top, c_left = rowcol(transform, cx0, cy1)
+    r_bot, c_right = rowcol(transform, cx1, cy0)
+    r0 = max(0, min(r_top, r_bot))
+    r1 = min(h, max(r_top, r_bot))
+    c0 = max(0, min(c_left, c_right))
+    c1 = min(w, max(c_left, c_right))
+    if r0 >= r1 or c0 >= c1:
+        return None
+    patch = dem_m[r0:r1, c0:c1]
+    valid = (patch != nodata_value) & np.isfinite(patch)
+    if not np.any(valid):
+        return None
+    return float(np.min(patch[valid]))
+
+
+def _snap_portal_to_lowest_subgrid_cell(
+    pt: Point,
+    outward_vec: tuple[float, float] | None,
+    dem_m: np.ndarray,
+    transform: Affine,
+    nodata_value: float,
+    bbox_epsg26910: Sequence[float],
+    grid_resolution_m: float,
+) -> tuple[Point, float, tuple[int, int]] | None:
+    """Snap a culvert portal to the SFINCS cell with lowest subgrid bed elevation.
+
+    Searches the cell containing `pt` and its immediate 8 neighbors on the approach side
+    (outside the covered tunnel section when `outward_vec` is provided). Pure terrain rule.
+    """
+    xmin, ymin, xmax, ymax = (float(v) for v in bbox_epsg26910)
+    mmax = round((xmax - xmin) / grid_resolution_m)
+    nmax = round((ymax - ymin) / grid_resolution_m)
+
+    m_p = math.floor((pt.x - xmin) / grid_resolution_m)
+    n_p = math.floor((pt.y - ymin) / grid_resolution_m)
+
+    best: tuple[Point, float, tuple[int, int]] | None = None
+    for dm in (-1, 0, 1):
+        for dn in (-1, 0, 1):
+            m = m_p + dm
+            n = n_p + dn
+            # Keep strictly inside the active interior (avoid boundary perimeter cells).
+            if m <= 0 or m >= mmax - 1 or n <= 0 or n >= nmax - 1:
+                continue
+            cx = xmin + (m + 0.5) * grid_resolution_m
+            cy = ymin + (n + 0.5) * grid_resolution_m
+            if outward_vec is not None and (dm != 0 or dn != 0):
+                ux, uy = outward_vec
+                dot = (cx - pt.x) * ux + (cy - pt.y) * uy
+                if dot < -0.25 * grid_resolution_m:
+                    continue
+            z_bed = _cell_subgrid_min_bed_m(
+                m=m,
+                n=n,
+                xmin=xmin,
+                ymin=ymin,
+                grid_resolution_m=grid_resolution_m,
+                dem_m=dem_m,
+                transform=transform,
+                nodata_value=nodata_value,
+            )
+            if z_bed is None:
+                continue
+            if best is None or z_bed < best[1]:
+                best = (Point(cx, cy), z_bed, (m, n))
+    return best
+
+
+def build_culvert_structures_gdf(
+    roads_gdf_utm: gpd.GeoDataFrame | None,
+    dem_m: np.ndarray,
+    dem_transform: Affine,
+    dem_nodata: float,
+    bbox_epsg26910: Sequence[float],
+    grid_resolution_m: float,
+    culverts_cfg: Mapping[str, Any],
+    capacity_scale: float = 1.0,
+    exclude_osm_ids: Sequence[int | str] | None = None,
+    project_crs: str = "EPSG:26910",
+) -> gpd.GeoDataFrame:
+    """Build 2-point SFINCS type-2 bidirectional culverts for covered tunnels & manual entries.
+
+    Each endpoint snaps to the SFINCS cell with the lowest subgrid bed elevation among the
+    portal cell and its immediate approach-side neighbors (pure terrain rule), ordered
+    upstream -> downstream. Capacities use par1 = mu * A * sqrt(2g) with mu = 0.6.
+    """
+    assert_crs_equals(project_crs, "EPSG:26910", "project_crs")
+    xmin, ymin, xmax, ymax = (float(v) for v in bbox_epsg26910)
+    mu = float(culverts_cfg.get("mu", 0.6))
+    road_default_lanes = float(culverts_cfg.get("road_default_lanes", 2.0))
+    road_lane_width_m = float(culverts_cfg.get("road_lane_width_m", 3.7))
+    road_clearance_m = float(culverts_cfg.get("road_clearance_m", 4.5))
+    ped_area_m2 = (
+        float(culverts_cfg.get("pedestrian_width_m", 4.0))
+        * float(culverts_cfg.get("pedestrian_height_m", 3.0))
+        * float(culverts_cfg.get("pedestrian_arch_factor", math.pi / 4.0))
+    )
+
+    records: list[dict[str, Any]] = []
+    geoms: list[LineString] = []
+
+    if roads_gdf_utm is not None and not roads_gdf_utm.empty:
+        prep_mod = _load_prep_terrain_module()
+        study_poly = box(xmin, ymin, xmax, ymax).buffer(50.0)
+        roads_clip = roads_gdf_utm[roads_gdf_utm.intersects(study_poly)].copy()
+        portals = prep_mod.identify_tunnel_portals(
+            roads_gdf_utm=roads_clip,
+            exclude_osm_ids=exclude_osm_ids,
+        )
+        for item in portals:
+            s0 = _snap_portal_to_lowest_subgrid_cell(
+                pt=item["start_pt"],
+                outward_vec=item.get("start_outward"),
+                dem_m=dem_m,
+                transform=dem_transform,
+                nodata_value=dem_nodata,
+                bbox_epsg26910=bbox_epsg26910,
+                grid_resolution_m=grid_resolution_m,
+            )
+            s1 = _snap_portal_to_lowest_subgrid_cell(
+                pt=item["end_pt"],
+                outward_vec=item.get("end_outward"),
+                dem_m=dem_m,
+                transform=dem_transform,
+                nodata_value=dem_nodata,
+                bbox_epsg26910=bbox_epsg26910,
+                grid_resolution_m=grid_resolution_m,
+            )
+            if s0 is None or s1 is None:
+                continue
+            p0, z0, cell0 = s0
+            p1, z1, cell1 = s1
+            if cell0 == cell1:
+                continue
+            if z0 >= z1:
+                up_pt, up_z, up_cell = p0, z0, cell0
+                dn_pt, dn_z, dn_cell = p1, z1, cell1
+            else:
+                up_pt, up_z, up_cell = p1, z1, cell1
+                dn_pt, dn_z, dn_cell = p0, z0, cell0
+
+            if item["is_pedestrian"]:
+                area_m2 = ped_area_m2
+            elif item.get("width_m") is not None:
+                area_m2 = float(item["width_m"]) * road_clearance_m
+            elif item.get("lanes") is not None:
+                area_m2 = float(item["lanes"]) * road_lane_width_m * road_clearance_m
+            else:
+                area_m2 = road_default_lanes * road_lane_width_m * road_clearance_m
+
+            par1 = compute_culvert_par1(area_m2=area_m2, mu=mu) * capacity_scale
+            records.append(
+                {
+                    "name": f"tunnel:{item['name']}",
+                    "type": 2,
+                    "par1": round(par1, 3),
+                    "area_m2": round(area_m2, 3),
+                    "up_cell": f"{up_cell[0]},{up_cell[1]}",
+                    "up_z_m": round(up_z, 3),
+                    "dn_cell": f"{dn_cell[0]},{dn_cell[1]}",
+                    "dn_z_m": round(dn_z, 3),
+                }
+            )
+            geoms.append(LineString([up_pt, dn_pt]))
+
+    to_utm = Transformer.from_crs("EPSG:4326", project_crs, always_xy=True)
+    for idx, entry in enumerate(culverts_cfg.get("manual_culverts") or []):
+        name = str(entry.get("name") or f"manual_culvert_{idx}")
+        if entry.get("coords_epsg26910"):
+            raw_pts = [
+                Point(float(p[0]), float(p[1])) for p in entry["coords_epsg26910"]
+            ]
+        elif entry.get("coords_lonlat"):
+            raw_pts = [
+                Point(*to_utm.transform(float(p[0]), float(p[1])))
+                for p in entry["coords_lonlat"]
+            ]
+        else:
+            raise ValueError(
+                f"manual_culverts[{idx}] ('{name}') requires coords_epsg26910 or coords_lonlat"
+            )
+        if len(raw_pts) < 2:
+            raise ValueError(f"manual_culverts[{idx}] ('{name}') needs >= 2 points")
+        s0 = _snap_portal_to_lowest_subgrid_cell(
+            pt=raw_pts[0],
+            outward_vec=None,
+            dem_m=dem_m,
+            transform=dem_transform,
+            nodata_value=dem_nodata,
+            bbox_epsg26910=bbox_epsg26910,
+            grid_resolution_m=grid_resolution_m,
+        )
+        s1 = _snap_portal_to_lowest_subgrid_cell(
+            pt=raw_pts[-1],
+            outward_vec=None,
+            dem_m=dem_m,
+            transform=dem_transform,
+            nodata_value=dem_nodata,
+            bbox_epsg26910=bbox_epsg26910,
+            grid_resolution_m=grid_resolution_m,
+        )
+        if s0 is None or s1 is None:
+            continue
+        p0, z0, cell0 = s0
+        p1, z1, cell1 = s1
+        if cell0 == cell1:
+            continue
+        if z0 >= z1:
+            up_pt, up_z, up_cell = p0, z0, cell0
+            dn_pt, dn_z, dn_cell = p1, z1, cell1
+        else:
+            up_pt, up_z, up_cell = p1, z1, cell1
+            dn_pt, dn_z, dn_cell = p0, z0, cell0
+
+        if entry.get("diameter_m") is not None:
+            r_m = 0.5 * float(entry["diameter_m"])
+            area_m2 = math.pi * r_m * r_m
+            par1 = compute_culvert_par1(area_m2=area_m2, mu=mu) * capacity_scale
+        elif entry.get("area_m2") is not None:
+            area_m2 = float(entry["area_m2"])
+            par1 = compute_culvert_par1(area_m2=area_m2, mu=mu) * capacity_scale
+        else:
+            par1 = float(entry.get("discharge_m3s", 2.0)) * capacity_scale
+            area_m2 = par1 / (mu * math.sqrt(2.0 * GRAVITY_M_S2))
+
+        records.append(
+            {
+                "name": f"manual:{name}",
+                "type": 2,
+                "par1": round(par1, 3),
+                "area_m2": round(area_m2, 3),
+                "up_cell": f"{up_cell[0]},{up_cell[1]}",
+                "up_z_m": round(up_z, 3),
+                "dn_cell": f"{dn_cell[0]},{dn_cell[1]}",
+                "dn_z_m": round(dn_z, 3),
+            }
+        )
+        geoms.append(LineString([up_pt, dn_pt]))
+
+    if not records:
+        return gpd.GeoDataFrame(
+            columns=[
+                "name",
+                "type",
+                "par1",
+                "area_m2",
+                "up_cell",
+                "up_z_m",
+                "dn_cell",
+                "dn_z_m",
+                "geometry",
+            ],
+            geometry="geometry",
+            crs=project_crs,
+        )
+    return gpd.GeoDataFrame(records, geometry=geoms, crs=project_crs)
+
+
 def _build_and_run_single_scenario(
     cfg: Mapping[str, Any],
     scenario: Mapping[str, Any],
@@ -864,6 +1157,7 @@ def _build_and_run_single_scenario(
     amc_mode_override: str | None = None,
     mean_rate_matched_override: bool | None = None,
     runs_dir_override: Path | None = None,
+    culvert_capacity_scale_override: float | None = None,
 ) -> None:
     scenario_id = str(scenario["id"])
     raw_rain = scenario.get("rain")
@@ -1345,6 +1639,55 @@ def _build_and_run_single_scenario(
         )
         sf.precipitation.set(precip_2d_da, name="precip_2d")
 
+    culverts_cfg = sfincs_cfg.get("culverts") or {}
+    if bool(culverts_cfg.get("enabled", False)):
+        effective_culvert_scale = (
+            float(culvert_capacity_scale_override)
+            if culvert_capacity_scale_override is not None
+            else float(culverts_cfg.get("capacity_scale", 1.0))
+        )
+        roads_src = domain.get("roads_rail_source")
+        roads_utm = (
+            gpd.read_file(Path(roads_src)).to_crs(project_crs)
+            if roads_src and Path(roads_src).exists()
+            else None
+        )
+        with rasterio.open(hydro_dem_path) as dem_ds_c:
+            dem_c = dem_ds_c.read(1).astype(np.float32)
+            dem_c_tf = dem_ds_c.transform
+            dem_c_nodata = (
+                float(dem_ds_c.nodata) if dem_ds_c.nodata is not None else -9999.0
+            )
+        culverts_gdf = build_culvert_structures_gdf(
+            roads_gdf_utm=roads_utm,
+            dem_m=dem_c,
+            dem_transform=dem_c_tf,
+            dem_nodata=dem_c_nodata,
+            bbox_epsg26910=domain["bbox_epsg26910"],
+            grid_resolution_m=float(domain["grid_resolution_m"]),
+            culverts_cfg=culverts_cfg,
+            capacity_scale=effective_culvert_scale,
+            exclude_osm_ids=tprep.get("carve_exclude_osm_ids"),
+            project_crs=project_crs,
+        )
+        if not culverts_gdf.empty:
+            sf.drainage_structures.create(
+                locations=culverts_gdf,
+                stype="culvert",
+                merge=False,
+            )
+            print(
+                f"[02_build_sfincs] Added {len(culverts_gdf)} type-2 drainage culverts "
+                f"(capacity_scale={effective_culvert_scale:.2f}x):"
+            )
+            for _, crow in culverts_gdf.iterrows():
+                print(
+                    f"  - {crow['name']}: A={crow['area_m2']:.2f} m^2, "
+                    f"par1={crow['par1']:.2f} m^3/s, "
+                    f"up=cell({crow['up_cell']}) z={crow['up_z_m']:.2f} m -> "
+                    f"dn=cell({crow['dn_cell']}) z={crow['dn_z_m']:.2f} m"
+                )
+
     sf.write()
 
     if tidal_file and tidal_rows is not None:
@@ -1417,6 +1760,7 @@ def build_sfincs(
     amc_mode: str | None = None,
     mean_rate_matched: bool | None = None,
     runs_dir: Path | None = None,
+    culvert_capacity_scale: float | None = None,
     skip_run: bool = False,
     force: bool = False,
 ) -> None:
@@ -1444,6 +1788,7 @@ def build_sfincs(
             amc_mode_override=amc_mode,
             mean_rate_matched_override=mean_rate_matched,
             runs_dir_override=runs_dir,
+            culvert_capacity_scale_override=culvert_capacity_scale,
         )
 
 
@@ -1512,6 +1857,12 @@ def main() -> None:
         help="Optional override for SFINCS runs directory.",
     )
     parser.add_argument(
+        "--culvert-capacity-scale",
+        type=float,
+        default=None,
+        help="Optional multiplier for SFINCS culvert capacities (e.g., 0.5 or 2.0 for sensitivity).",
+    )
+    parser.add_argument(
         "--skip-run",
         action="store_true",
         help="Write SFINCS model files without executing the Docker solver.",
@@ -1533,6 +1884,7 @@ def main() -> None:
         amc_mode=args.amc_mode,
         mean_rate_matched=args.mean_rate_matched,
         runs_dir=args.runs_dir,
+        culvert_capacity_scale=args.culvert_capacity_scale,
         skip_run=args.skip_run,
         force=args.force,
     )

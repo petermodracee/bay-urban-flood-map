@@ -103,6 +103,23 @@ export function isDryOrNoData(
 	);
 }
 
+export function isValidElevation(value, noData = DEFAULT_NODATA) {
+	return (
+		value !== undefined &&
+		value !== null &&
+		!Number.isNaN(value) &&
+		Number.isFinite(value) &&
+		value !== noData &&
+		value !== DEFAULT_NODATA &&
+		value > -500 &&
+		value < 5000
+	);
+}
+
+export function formatElevationNavd88(elevM) {
+	return `${elevM.toFixed(2)} m NAVD88`;
+}
+
 export function formatDepth(depthM) {
 	const inches = depthM * 39.3701;
 	const imperial =

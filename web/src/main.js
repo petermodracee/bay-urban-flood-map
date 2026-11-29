@@ -9,8 +9,10 @@ import { resolveDataAssetUrl, resolveManifestUrl } from "./dataUrls.js";
 import {
 	createFloodColorRamp,
 	formatDepth,
+	formatElevationNavd88,
 	getLegendBins,
 	isDryOrNoData,
+	isValidElevation,
 } from "./floodColors.js";
 import {
 	buildGeocoderUrl,
@@ -1337,6 +1339,21 @@ function formatAttributionDepth(depthM) {
 	return depthM > 0 ? formatDepth(depthM) : "Dry (< 2 in)";
 }
 
+function formatElevationBlock(groundM, floodDepthM) {
+	if (!isValidElevation(groundM)) {
+		return "";
+	}
+	const lines = [
+		`<span class="popup-attr-label">Ground</span><span class="popup-attr-val">${formatElevationNavd88(groundM)}</span>`,
+	];
+	if (floodDepthM > 0) {
+		lines.push(
+			`<span class="popup-attr-label">Water surface</span><span class="popup-attr-val"><strong>${formatElevationNavd88(groundM + floodDepthM)}</strong></span>`,
+		);
+	}
+	return `<div class="popup-attribution">${lines.join("")}</div>`;
+}
+
 async function queryFloodDepthAt(lngLat) {
 	if (!activeCogUrl || !activeScenario) {
 		return;
@@ -1345,13 +1362,13 @@ async function queryFloodDepthAt(lngLat) {
 	const zoom = Math.round(map.getZoom());
 	const labelHtml = `<strong>${escapeHtml(activeScenario.label)}</strong>`;
 	const mode = getScenarioMode(activeScenario);
+	const demCogUrl = manifestOverlays?.dem_cog?.url ?? null;
 
 	try {
-		const values = await locationValues(
-			activeCogUrl,
-			{ latitude: lat, longitude: lng },
-			zoom,
-		);
+		const [values, groundVal] = await Promise.all([
+			locationValues(activeCogUrl, { latitude: lat, longitude: lng }, zoom),
+			sampleCogDepth(demCogUrl, lat, lng, zoom),
+		]);
 		const depth = values?.[0];
 
 		if (mode === "compound") {
@@ -1394,6 +1411,7 @@ async function queryFloodDepthAt(lngLat) {
 						`<span class="popup-attr-label">Coast only</span><span class="popup-attr-val">${formatAttributionDepth(attr.coastM)}</span>` +
 						`<span class="popup-attr-label">Synergy</span><span class="popup-attr-val${attr.synergyM > 0 ? " popup-attr-synergy" : ""}">${attr.synergyM > 0 ? `+${formatDepth(attr.synergyM)}` : "None (< 2 in)"}</span>` +
 						`</div>`;
+				const elevHtml = formatElevationBlock(groundVal, attr.compoundM);
 
 				const parts = [labelHtml];
 				if (headlineHtml) {
@@ -1401,7 +1419,7 @@ async function queryFloodDepthAt(lngLat) {
 				}
 				popup
 					.setLngLat(lngLat)
-					.setHTML(`${parts.join("<br/>")}${breakdownHtml}`)
+					.setHTML(`${parts.join("<br/>")}${breakdownHtml}${elevHtml}`)
 					.addTo(map);
 				return;
 			}
@@ -1413,11 +1431,17 @@ async function queryFloodDepthAt(lngLat) {
 				: activeScenario.metric === "synergy"
 					? "Compound synergy:"
 					: "Max flood depth:";
-		const bodyHtml = isDryOrNoData(depth)
+		const dry = isDryOrNoData(depth);
+		const bodyHtml = dry
 			? "Dry / below 2 in (0.05 m)"
 			: `${prefix} <strong>${formatDepth(depth)}</strong>`;
+		const wseDepth = !dry && activeScenario.metric === "depth" ? depth : 0;
+		const elevHtml = formatElevationBlock(groundVal, wseDepth);
 
-		popup.setLngLat(lngLat).setHTML(`${labelHtml}<br/>${bodyHtml}`).addTo(map);
+		popup
+			.setLngLat(lngLat)
+			.setHTML(`${labelHtml}<br/>${bodyHtml}${elevHtml}`)
+			.addTo(map);
 	} catch {
 		popup
 			.setLngLat(lngLat)

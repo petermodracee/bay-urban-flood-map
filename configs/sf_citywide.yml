@@ -573,6 +573,34 @@ sfincs_model:
   cn_reproj_method: "med"
   outflow_perimeter_bounds: true
   coastal_bound_zmax_m: 0.5
+  # Covered highway/footway tunnels and Lobos Creek culvert modeled as native SFINCS type-2
+  # bidirectional drainage structures (culverts) instead of DEM carving so tunnel roofs stay intact.
+  # Culvert capacity parameter par1 = mu * A * sqrt(2g) with mu = 0.6, g = 9.81 m/s^2 (SFINCS sfincs.drn).
+  # Pumped low points (I-280 Daly City sag, Cesar Chavez pit, Geary/Fillmore sag, Presidio Battery EB
+  # east-approach sag, BART/Muni/Caltrain portals) are out of scope (backlog v0.8).
+  culverts:
+    enabled: true
+    mu: 0.6
+    # Road tunnels: A from OSM width/lanes if tagged, else default 2 lanes x 3.7 m x 4.5 m = 33.3 m^2 (par1 = 88.5 m^3/s).
+    road_default_lanes: 2
+    road_lane_width_m: 3.7
+    road_clearance_m: 4.5
+    # Pedestrian/cycleway underpasses (e.g., Alvord Lake Bridge ~4 m x 3 m arch): A = pi/4 * 4 * 3 = 9.42 m^2 (par1 = 25.05 m^3/s).
+    pedestrian_width_m: 4.0
+    pedestrian_height_m: 3.0
+    pedestrian_arch_factor: 0.7853981634  # pi/4 for arched underpass cross-section
+    capacity_scale: 1.0
+    manual_culverts:
+      # Lobos Creek culvert under Lincoln Blvd embankment toward Baker Beach (FP cluster #9):
+      # ASSUMPTION: actual culvert dimensions unknown; assumed 2.0 m diameter circular pipe
+      # (A = pi * 1.0^2 = 3.14 m^2, par1 = 0.6 * A * sqrt(2g) = 8.35 m^3/s).
+      # Connects upstream pond bottom (z=13.10 m) north under Lincoln Blvd & downstream berm
+      # to the open Lobos Creek channel (z=9.83 m).
+      - name: "lobos_creek_lincoln_blvd"
+        diameter_m: 2.0  # ASSUMPTION: 2 m diameter circular culvert
+        coords_epsg26910:
+          - [545461.0, 4182355.0]  # Upstream pond bottom (37.78742, -122.48369, z=13.10 m)
+          - [545411.0, 4182577.0]  # Downstream Lobos Creek channel (37.78943, -122.48425, z=9.83 m)
   quadtree:
     enabled: false
     base_resolution_m: 40.0
@@ -653,6 +681,9 @@ export:
   min_depth_m: 0.05
   nodata_value: -9999.0
   mask_open_water: true
+  osm_water_pbf_source: "data/raw/sf_citywide/SanFrancisco.osm.pbf"
+  display_water_mask_file: "data/processed/sf_citywide/sf_citywide_display_water_mask_2m.tif"
+  wse_extend_cells: 2
   cog_blocksize: 256
   benchmark_geojson_file: "data/web_outputs/sf_sfpuc_100yr_benchmark.geojson"
   benchmark_simplify_tolerance_m: 1.0

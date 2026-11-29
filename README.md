@@ -34,10 +34,10 @@ Evaluated against four open-data validation tiers plus a tide-boundary check. Fu
 | Tier | Dataset | San Francisco Result (v0.7.0) |
 | :--- | :--- | :--- |
 | Boundary QA (Tier A) | NOAA CO-OPS `9414290` (Presidio, 5 ARs) | RMSE 0.0013–0.0019 m, 0.0 min peak timing error (forcing-gauge QA) |
-| Hydraulic Benchmark (Tier B) | SFPUC 100-Yr Risk Map (`jzu3-4yxp`) & Elevations (`wppz-u2hi`) | `100yr` Rain-Only primary: filtered (>= 5,574 m²) CSI 0.2626, FAR 0.4996 (raw CSI 0.2139; mutually wet depth r = 0.731); `100yr_slr0ft` compound: filtered CSI 0.2344 (raw 0.1953) |
-| Emergency Dispatches (Tier C) | SF Dept. of Emergency Management Traffic Hazards & SFFD Water Rescues (310 pts, 5 ARs) | Pooled 25 m right-of-way capture 32.90%, 1.346x lift, ROC-AUC 0.5567 |
-| Civic Flood Reports (Tier D) | DataSF 311 Flood/Sewer Logs (2,071 pts, 5 ARs) | Pooled 25 m right-of-way capture 48.29%, 1.516x lift, ROC-AUC 0.6004 (Nov 22, 2024 holdout: 57.09%, 1.524x, 0.6125); 4-AR decomposition attributes 54%–83% of flooded land (>= 0.05 m) to rain alone |
-| Insured Flood Losses (Tier E) | OpenFEMA NFIP Claims (259 tracts, 92 claims) | Flooded land area vs. claim count Spearman ρ = 0.2289 (p = 0.0002), Kendall τb = 0.1823, binary AUC 0.6765 |
+| Hydraulic Benchmark (Tier B) | SFPUC 100-Yr Risk Map (`jzu3-4yxp`) & Elevations (`wppz-u2hi`) | `100yr` Rain-Only primary: filtered (>= 5,574 m²) CSI 0.2635, FAR 0.4974 (raw CSI 0.2149; mutually wet depth r = 0.731); `100yr_slr0ft` compound: filtered CSI 0.2351 (raw 0.1961) |
+| Emergency Dispatches (Tier C) | SF Dept. of Emergency Management Traffic Hazards & SFFD Water Rescues (310 pts, 5 ARs) | Pooled 25 m right-of-way capture 32.90%, 1.341x lift, ROC-AUC 0.5560 |
+| Civic Flood Reports (Tier D) | DataSF 311 Flood/Sewer Logs (2,071 pts, 5 ARs) | Pooled 25 m right-of-way capture 48.24%, 1.509x lift, ROC-AUC 0.5996 (Nov 22, 2024 holdout: 56.90%, 1.517x, 0.6110); 4-AR decomposition attributes 54%–83% of flooded land (>= 0.05 m) to rain alone |
+| Insured Flood Losses (Tier E) | OpenFEMA NFIP Claims (259 tracts, 92 claims) | Flooded land area vs. claim count Spearman ρ = 0.2300 (p = 0.0002), Kendall τb = 0.1831, binary AUC 0.6774 |
 
 ## Quick Start
 

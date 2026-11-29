@@ -23,8 +23,10 @@ import xarray as xr
 import yaml
 from pyproj import CRS
 from rasterio.enums import Resampling
+from rasterio.features import rasterize
 from rasterio.transform import Affine, from_origin
 from rasterio.warp import reproject
+from scipy import ndimage
 from shapely.geometry import Point, box
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -914,6 +916,200 @@ def write_epsg3857_cog(
     return output_cog_path
 
 
+def extend_wse_outward(
+    zsmax_20m: np.ndarray,
+    iterations: int = 2,
+) -> np.ndarray:
+    """Extend finite WSE cells outward into adjacent NaN cells by 1..iterations rings.
+
+    Uses the mean of finite 8-neighbors per ring so that bilinear downscaling onto the
+    2 m DEM lets the wet/dry edge follow the 2 m terrain contour instead of 20 m cell edges.
+    """
+    out = zsmax_20m.astype(np.float32, copy=True)
+    if iterations <= 0:
+        return out
+    kernel = np.ones((3, 3), dtype=np.float32)
+    for _ in range(iterations):
+        finite = np.isfinite(out)
+        if np.all(finite) or not np.any(finite):
+            break
+        val_sum = ndimage.convolve(
+            np.where(finite, out, np.float32(0.0)), kernel, mode="constant", cval=0.0
+        )
+        cnt = ndimage.convolve(
+            finite.astype(np.float32), kernel, mode="constant", cval=0.0
+        )
+        fill_mask = (~finite) & (cnt > 0.0)
+        if not np.any(fill_mask):
+            break
+        out[fill_mask] = val_sum[fill_mask] / cnt[fill_mask]
+    return out
+
+
+def compute_local_mhhw_grid_m(
+    shape: tuple[int, int],
+    transform: Affine,
+    tide_gauges: Sequence[Mapping[str, Any]] | None,
+    default_mhhw_m: float = 1.798,
+) -> np.ndarray:
+    """Compute spatially interpolated local MHHW (m NAVD88) via IDW over NOAA tide gauges."""
+    h, w = shape
+    gauges = [
+        (float(g["x_epsg26910"]), float(g["y_epsg26910"]), float(g["mhhw_m"]))
+        for g in (tide_gauges or [])
+        if g.get("x_epsg26910") is not None
+        and g.get("y_epsg26910") is not None
+        and g.get("mhhw_m") is not None
+    ]
+    if not gauges:
+        return np.full((h, w), np.float32(default_mhhw_m), dtype=np.float32)
+    if len(gauges) == 1:
+        return np.full((h, w), np.float32(gauges[0][2]), dtype=np.float32)
+
+    # Evaluate on a coarse 64x64 grid then upsample cleanly (MHHW varies over km scales).
+    ch, cw = min(h, 64), min(w, 64)
+    rows = np.linspace(0, h - 1, ch, dtype=np.float64)
+    cols = np.linspace(0, w - 1, cw, dtype=np.float64)
+    xs = transform.c + (cols + 0.5) * transform.a
+    ys = transform.f + (rows + 0.5) * transform.e
+    xx, yy = np.meshgrid(xs, ys)
+
+    num = np.zeros((ch, cw), dtype=np.float64)
+    den = np.zeros((ch, cw), dtype=np.float64)
+    for gx, gy, gm in gauges:
+        d2 = (xx - gx) ** 2 + (yy - gy) ** 2 + 1.0
+        wt = 1.0 / d2
+        num += wt * gm
+        den += wt
+    coarse = (num / den).astype(np.float32)
+
+    zoom_y = h / ch
+    zoom_x = w / cw
+    return ndimage.zoom(coarse, (zoom_y, zoom_x), order=1).astype(np.float32)[:h, :w]
+
+
+def compute_ocean_below_mhhw_mask(
+    dem_m: np.ndarray,
+    nodata_value: float,
+    local_mhhw_m: np.ndarray | float,
+    ocean_seed_zmax_m: float = 0.0,
+) -> np.ndarray:
+    """Return boolean mask of pixels connected to the open ocean/Bay with DEM < local MHHW.
+
+    NOAA convention: normal sea below MHHW is not flooding. Inland low-lying land not
+    hydraulically connected to the ocean below MHHW is NOT masked.
+    """
+    valid = (dem_m != nodata_value) & np.isfinite(dem_m)
+    below_mhhw = (~valid) | (dem_m < local_mhhw_m)
+    ocean_seeds = (~valid) | (dem_m < ocean_seed_zmax_m)
+    if not np.any(ocean_seeds):
+        return np.zeros(dem_m.shape, dtype=bool)
+    structure = np.ones((3, 3), dtype=np.int8)
+    labels, _ = ndimage.label(below_mhhw, structure=structure)
+    seed_labels = np.unique(labels[ocean_seeds])
+    seed_labels = seed_labels[seed_labels > 0]
+    if seed_labels.size == 0:
+        return np.zeros(dem_m.shape, dtype=bool)
+    return np.isin(labels, seed_labels)
+
+
+def filter_disconnected_edge_fragments(
+    extended_depth_m: np.ndarray,
+    base_depth_m: np.ndarray,
+    min_depth_m: float = 0.05,
+    nodata_value: float = -9999.0,
+) -> tuple[np.ndarray, int]:
+    """Keep extended-WSE wet pixels only if 8-connected to originally-wet pixels.
+
+    Prevents outward WSE extension from wetting disconnected pockets behind seawalls or dunes,
+    and eliminates isolated subgrid sawtooth fragments along the 20 m active-cell edge.
+    """
+    nd = np.float32(nodata_value)
+    ext_wet = (
+        np.isfinite(extended_depth_m)
+        & (extended_depth_m != nd)
+        & (extended_depth_m >= min_depth_m)
+    )
+    base_wet = (
+        np.isfinite(base_depth_m) & (base_depth_m != nd) & (base_depth_m >= min_depth_m)
+    )
+    if not np.any(ext_wet):
+        return extended_depth_m, 0
+
+    structure = np.ones((3, 3), dtype=np.int8)
+    labels, _ = ndimage.label(ext_wet, structure=structure)
+    connected_labels = np.unique(labels[ext_wet & base_wet])
+    connected_labels = connected_labels[connected_labels > 0]
+    keep = (
+        np.isin(labels, connected_labels)
+        if connected_labels.size > 0
+        else np.zeros_like(ext_wet)
+    )
+    dropped = ext_wet & (~keep)
+    n_dropped = int(np.sum(dropped))
+    if n_dropped == 0:
+        return extended_depth_m, 0
+    out = extended_depth_m.astype(np.float32, copy=True)
+    out[dropped] = np.float32(0.0)
+    return out, n_dropped
+
+
+def build_osm_water_wetland_mask(
+    osm_pbf_path: Path,
+    target_shape: tuple[int, int],
+    target_transform: Affine,
+    project_crs: str,
+    bbox_epsg26910: Sequence[float],
+) -> np.ndarray:
+    """Rasterize OSM water/wetland polygons (natural=water|wetland, water=*, landuse=reservoir)."""
+    if not osm_pbf_path.exists():
+        return np.zeros(target_shape, dtype=bool)
+    gdf = gpd.read_file(osm_pbf_path, layer="multipolygons")
+    if gdf.empty:
+        return np.zeros(target_shape, dtype=bool)
+
+    nat = (
+        gdf["natural"].fillna("").astype(str).str.strip().str.lower()
+        if "natural" in gdf.columns
+        else ""
+    )
+    lu = (
+        gdf["landuse"].fillna("").astype(str).str.strip().str.lower()
+        if "landuse" in gdf.columns
+        else ""
+    )
+    ot = (
+        gdf["other_tags"].fillna("").astype(str).str.lower()
+        if "other_tags" in gdf.columns
+        else ""
+    )
+    is_water = (
+        nat.isin({"water", "wetland"})
+        | (lu == "reservoir")
+        | ot.str.contains(
+            '"water"=>|"natural"=>"wetland"|"landuse"=>"reservoir"', regex=True
+        )
+    )
+    water_gdf = gdf[is_water].to_crs(project_crs)
+    study_poly = box(*(float(v) for v in bbox_epsg26910))
+    water_gdf = water_gdf[water_gdf.intersects(study_poly)]
+    shapes_list = [
+        (geom, 1)
+        for geom in water_gdf.geometry
+        if geom is not None and not geom.is_empty
+    ]
+    if not shapes_list:
+        return np.zeros(target_shape, dtype=bool)
+    return rasterize(
+        shapes_list,
+        out_shape=target_shape,
+        transform=target_transform,
+        all_touched=True,
+        fill=0,
+        dtype=np.uint8,
+    ).astype(bool)
+
+
 def _load_or_downscale_depth_m(
     cfg: Mapping[str, Any],
     scenario_id: str,
@@ -923,15 +1119,23 @@ def _load_or_downscale_depth_m(
     domain = cfg["domain"]
     tprep = cfg["terrain_prep"]
     val_cfg = cfg["validation"]
-
-    downscaled_path = Path(val_cfg["downscaled_depth_file"])
-    if scenario_id == str(project["baseline_scenario"]) and downscaled_path.exists():
-        with rasterio.open(downscaled_path) as ds:
-            assert_crs_equals(ds.crs, project_crs, str(downscaled_path))
-            return ds.read(1).astype(np.float32), ds.transform
+    export_cfg = cfg.get("export", {})
+    wse_extend_cells = int(export_cfg.get("wse_extend_cells", 0))
+    min_depth_m = float(export_cfg.get("min_depth_m", 0.05))
 
     map_nc_path = Path(cfg["paths"]["runs_dir"]) / scenario_id / "sfincs_map.nc"
+    downscaled_path = Path(val_cfg["downscaled_depth_file"])
+
+    # When wse_extend_cells > 0 and sfincs_map.nc is present, downscale from zsmax with
+    # outward WSE extension + 2 m connectivity check so shoreline follows the 2 m terrain.
     if not map_nc_path.exists():
+        if (
+            scenario_id == str(project["baseline_scenario"])
+            and downscaled_path.exists()
+        ):
+            with rasterio.open(downscaled_path) as ds:
+                assert_crs_equals(ds.crs, project_crs, str(downscaled_path))
+                return ds.read(1).astype(np.float32), ds.transform
         raise FileNotFoundError(
             f"Neither {downscaled_path} nor {map_nc_path} exists for scenario '{scenario_id}'."
         )
@@ -956,7 +1160,7 @@ def _load_or_downscale_depth_m(
     )
 
     val_mod = _load_pipeline_module("03_validate_sf.py", "phase3_validate_sf")
-    depth_m = val_mod.downscale_zsmax_to_depth_m(
+    base_depth_m = val_mod.downscale_zsmax_to_depth_m(
         zsmax_south_up=zsmax_south_up,
         src_transform=src_transform,
         src_crs=project_crs,
@@ -965,7 +1169,26 @@ def _load_or_downscale_depth_m(
         dst_crs=project_crs,
         dem_nodata=dem_nodata,
     )
-    return depth_m, dst_transform
+    if wse_extend_cells <= 0:
+        return base_depth_m, dst_transform
+
+    zsmax_ext = extend_wse_outward(zsmax_south_up, iterations=wse_extend_cells)
+    ext_depth_m = val_mod.downscale_zsmax_to_depth_m(
+        zsmax_south_up=zsmax_ext,
+        src_transform=src_transform,
+        src_crs=project_crs,
+        dem_m=dem_m,
+        dst_transform=dst_transform,
+        dst_crs=project_crs,
+        dem_nodata=dem_nodata,
+    )
+    filtered_depth_m, _n_dropped = filter_disconnected_edge_fragments(
+        extended_depth_m=ext_depth_m,
+        base_depth_m=base_depth_m,
+        min_depth_m=min_depth_m,
+        nodata_value=dem_nodata,
+    )
+    return filtered_depth_m, dst_transform
 
 
 def _build_land_mask(
@@ -987,8 +1210,37 @@ def _build_land_mask(
         dem_nodata = float(dem_ds.nodata if dem_ds.nodata is not None else -9999.0)
 
     min_land_elev_m = float(val_cfg.get("min_land_elevation_m", 0.5))
-    land_mask = (dem_m != dem_nodata) & np.isfinite(dem_m) & (dem_m >= min_land_elev_m)
+    valid_dem = (dem_m != dem_nodata) & np.isfinite(dem_m)
 
+    # 1. Ocean-connected normal sea below local MHHW (NOAA convention: not flooding in any mode).
+    local_mhhw = compute_local_mhhw_grid_m(
+        shape=dem_m.shape,
+        transform=dst_transform,
+        tide_gauges=cfg.get("project", {}).get("tide_gauges"),
+    )
+    ocean_below_mhhw = compute_ocean_below_mhhw_mask(
+        dem_m=dem_m,
+        nodata_value=dem_nodata,
+        local_mhhw_m=local_mhhw,
+    )
+
+    # 2. OSM water/wetland mask (Crissy Marsh, Quartermaster Reach, Mountain Lake, Lake Merced,
+    # Spreckels, Chain of Lakes, Laguna Honda, Yosemite Slough, Heron's Head, Botanical Garden).
+    osm_pbf_raw = export_cfg.get("osm_water_pbf_source")
+    if osm_pbf_raw and Path(osm_pbf_raw).exists():
+        osm_water = build_osm_water_wetland_mask(
+            osm_pbf_path=Path(osm_pbf_raw),
+            target_shape=dem_m.shape,
+            target_transform=dst_transform,
+            project_crs=project_crs,
+            bbox_epsg26910=domain["bbox_epsg26910"],
+        )
+    else:
+        osm_water = np.zeros(dem_m.shape, dtype=bool)
+
+    # 3. Inland NLCD 11 open water (excluded within 60 m of ocean_below_mhhw so 30 m NLCD
+    # coastal stair-steps do not override the crisp 2 m DEM shoreline).
+    inland_nlcd_water = np.zeros(dem_m.shape, dtype=bool)
     nlcd_src_raw = domain.get("nlcd_landcover_source")
     if nlcd_src_raw and Path(nlcd_src_raw).exists():
         nlcd_arr = np.zeros(dem_m.shape, dtype=np.uint8)
@@ -1002,7 +1254,43 @@ def _build_land_mask(
                 dst_crs=project_crs,
                 resampling=Resampling.nearest,
             )
-        land_mask = land_mask & (nlcd_arr != 11)
+        near_coast = ndimage.binary_dilation(ocean_below_mhhw, iterations=30)
+        inland_nlcd_water = (nlcd_arr == 11) & (~near_coast)
+
+    # 1-pixel (2 m) safety guard on ocean_below_mhhw prevents gdalwarp bilinear resampling
+    # from bleeding a single wet pixel below local MHHW in EPSG:3857 COGs.
+    ocean_below_mhhw_guard = ndimage.binary_dilation(ocean_below_mhhw, iterations=1)
+    display_water = (
+        ocean_below_mhhw_guard
+        | osm_water
+        | inland_nlcd_water
+        | (dem_m < min_land_elev_m)
+    )
+    land_mask = valid_dem & (~display_water)
+
+    # Save derived display water/wetland mask as a candidate product for sf_v2 (display only).
+    mask_out_raw = export_cfg.get("display_water_mask_file")
+    if mask_out_raw:
+        mask_out_path = Path(mask_out_raw)
+        mask_out_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp_path = mask_out_path.with_suffix(".tmp.tif")
+        profile = {
+            "driver": "GTiff",
+            "height": dem_m.shape[0],
+            "width": dem_m.shape[1],
+            "count": 1,
+            "dtype": "uint8",
+            "crs": project_crs,
+            "transform": dst_transform,
+            "nodata": 255,
+            "compress": "DEFLATE",
+            "tiled": True,
+            "blockxsize": 256,
+            "blockysize": 256,
+        }
+        with rasterio.open(tmp_path, "w", **profile) as dst:
+            dst.write(display_water.astype(np.uint8), 1)
+        tmp_path.replace(mask_out_path)
 
     return land_mask
 
@@ -1407,17 +1695,31 @@ def _export_overlays_and_manifest(
         )
 
     dem_cog_raw = export_cfg.get("dem_cog_file")
-    if hydro_dem_raw and dem_cog_raw and Path(hydro_dem_raw).exists():
+    # Use the uncarved bare-earth topobathy DEM for viewer 3D terrain & elevation readouts
+    # so tunnel roofs and bridge approaches render cleanly without carving scars or building bumps.
+    display_dem_raw = domain.get("dem_source")
+    dem_for_viewer = (
+        Path(display_dem_raw)
+        if display_dem_raw and Path(display_dem_raw).exists()
+        else (
+            Path(hydro_dem_raw)
+            if hydro_dem_raw and Path(hydro_dem_raw).exists()
+            else None
+        )
+    )
+    if dem_for_viewer is not None and dem_cog_raw:
         dem_cog_path = export_dem_cog(
-            dem_path=Path(hydro_dem_raw),
+            dem_path=dem_for_viewer,
             output_cog_path=Path(dem_cog_raw),
             blocksize=int(export_cfg.get("cog_blocksize", 256)),
         )
         overlays["dem_cog"] = {
             "url": f"{url_prefix}/{dem_cog_path.name}",
-            "label": "Hydro-Enforced LiDAR DEM (NAVD88)",
+            "label": "Bare-Earth LiDAR DEM (NAVD88)",
         }
-        print(f"[04_export_cog] Wrote LiDAR DEM COG -> {dem_cog_path}")
+        print(
+            f"[04_export_cog] Wrote uncarved LiDAR DEM COG ({dem_for_viewer.name}) -> {dem_cog_path}"
+        )
 
     active_target_ids = target_ids or set()
     active_deltas = exported_deltas or set()
