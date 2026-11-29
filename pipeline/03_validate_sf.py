@@ -3856,12 +3856,76 @@ def score_benchmark_suite(
     }
 
 
+def resolve_model_version(
+    cfg: Mapping[str, Any],
+    cli_version: str | None = None,
+) -> str:
+    """Resolve v-prefixed model version from CLI, config, manifest.json, or CITATION.cff."""
+    raw: str | None = cli_version or cfg.get("project", {}).get("model_version")
+    if not raw:
+        web_dir = Path(cfg.get("paths", {}).get("web_output_dir", "data/web_outputs"))
+        for fname in ("latest.json", "manifest.json"):
+            p = web_dir / fname
+            if p.exists():
+                try:
+                    data = json.loads(p.read_text(encoding="utf-8"))
+                    if data.get("version"):
+                        raw = str(data["version"])
+                        break
+                except (OSError, ValueError):
+                    pass
+    if not raw:
+        cff_path = REPO_ROOT / "CITATION.cff"
+        if cff_path.exists():
+            cff = yaml.safe_load(cff_path.read_text(encoding="utf-8")) or {}
+            if cff.get("version"):
+                raw = str(cff["version"])
+    if not raw:
+        raw = "0.0.0"
+    raw = str(raw).strip()
+    return raw if raw.startswith("v") else f"v{raw}"
+
+
+def write_benchmark_scores_file(
+    benchmark_dir: Path,
+    model_version: str,
+    bm_payload: Mapping[str, Any],
+    *,
+    overwrite: bool = False,
+) -> Path:
+    """Write canonical benchmark/<name>/scores/model_<version>.json with no-overwrite guard."""
+    ver_tag = model_version if model_version.startswith("v") else f"v{model_version}"
+    scores_dir = benchmark_dir / "scores"
+    scores_dir.mkdir(parents=True, exist_ok=True)
+    out_path = scores_dir / f"model_{ver_tag}.json"
+    if out_path.exists() and not overwrite:
+        raise FileExistsError(
+            f"Benchmark scores file already exists: {out_path}. "
+            "Pass --overwrite-scores to replace it."
+        )
+    rescore_section = {
+        k: v
+        for k, v in bm_payload.items()
+        if k not in {"benchmark_dir", "tier_a_presidio_qa"}
+    }
+    canonical = {
+        "benchmark_version": benchmark_dir.name,
+        "model_version": ver_tag,
+        "rescore_metrics": rescore_section,
+        "tier_a_presidio_qa": bm_payload.get("tier_a_presidio_qa", {}),
+    }
+    out_path.write_text(json.dumps(canonical, indent=2) + "\n", encoding="utf-8")
+    return out_path
+
+
 def validate_region(
     config_path: Path,
     scenario_id: str | None = None,
     sweep: bool = False,
     force: bool = False,
     benchmark_dir: Path | None = None,
+    model_version: str | None = None,
+    overwrite_scores: bool = False,
 ) -> dict[str, Any]:
     """Downscale SFINCS water levels, score against Tier B/D references, and write JSON."""
     with config_path.open("r", encoding="utf-8") as f:
@@ -4225,7 +4289,16 @@ def validate_region(
         bm_out = summary_path.parent / "validation_benchmark_metrics.json"
         bm_out.write_text(json.dumps(bm_payload, indent=2) + "\n", encoding="utf-8")
         print(f"[03_validate_sf] Wrote benchmark validation suite -> {bm_out}")
+        resolved_ver = resolve_model_version(cfg, cli_version=model_version)
+        scores_out = write_benchmark_scores_file(
+            benchmark_dir=benchmark_dir,
+            model_version=resolved_ver,
+            bm_payload=bm_payload,
+            overwrite=overwrite_scores,
+        )
+        print(f"[03_validate_sf] Wrote canonical benchmark scores -> {scores_out}")
         summary["benchmark_metrics_file"] = str(bm_out)
+        summary["benchmark_scores_file"] = str(scores_out)
         return summary
 
     if ensemble_cfg:
@@ -4427,6 +4500,17 @@ def main() -> None:
         action="store_true",
         help="Score against live/cache config paths instead of the frozen benchmark snapshot.",
     )
+    parser.add_argument(
+        "--model-version",
+        type=str,
+        default=None,
+        help="Model version tag for benchmark/<name>/scores/model_<version>.json (e.g. v0.6.2).",
+    )
+    parser.add_argument(
+        "--overwrite-scores",
+        action="store_true",
+        help="Allow overwriting an existing benchmark/<name>/scores/model_<version>.json file.",
+    )
     args = parser.parse_args()
     benchmark_dir = None if args.live_data else args.benchmark
     validate_sf(
@@ -4435,6 +4519,8 @@ def main() -> None:
         sweep=args.sweep,
         force=args.force,
         benchmark_dir=benchmark_dir,
+        model_version=args.model_version,
+        overwrite_scores=args.overwrite_scores,
     )
 
 
