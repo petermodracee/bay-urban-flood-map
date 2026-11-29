@@ -293,7 +293,7 @@
 
           <h3 id="tuning">Checking and Tuning the Model</h3>
           <p>
-            Before publishing a map, we check the ground surface against past storms to catch mistakes, like a mall walkway accidentally cut like a highway bridge. Drain and soil changes are tested one at a time on real storms. We only keep a change if it improves multiple checks without hurting others. Then we test the finished settings on storms that were never used during setup.
+            Before publishing a map, we check the ground surface against past storms to catch mistakes, like a mall walkway accidentally cut like a highway bridge. Drain and soil changes are tested one at a time on real storms. We only keep a change if it improves multiple checks without hurting others. Then we test the finished settings on holdout storms (with November 2024 kept completely untouched from all setup decisions).
           </p>
         </section>
 
@@ -314,13 +314,13 @@
 
           <h3 id="validation">How Well Does It Match Real San Francisco Storms?</h3>
           <p>
-            We tested the map against five real San Francisco winter storms, including two storms held back during setup for a fair check:
+            We tested the map against five real San Francisco winter storms, including two holdout storms (November 2024 was completely untouched during setup; February 2024 was held out from final calibration but included in an earlier radar-rainfall check):
           </p>
           <ul>
             <li>Splitting rain from Bay tides shows that 54%&ndash;83% of the flooded area in San Francisco's four major storms came from rain pooling on streets. Comparing the 100-year <strong>Rain Only</strong> map against SFPUC's storm flood map also cuts out shoreline mismatches and makes the two maps line up better.</li>
             <li>During the three setup storms, the map caught 35%&ndash;59% of real <a href="https://data.sfgov.org/City-Infrastructure/311-Cases/vw6y-z8j6" target="_blank" rel="noopener noreferrer">SF 311 flood calls</a> within 80 feet (54%&ndash;59% in the two heaviest storms, and 35% in the lighter January 2023 storm). Within 165 feet, it caught 70%&ndash;83% of calls across all four major storms.</li>
             <li>In the untouched heavy November 22, 2024 storm (536 calls), the map caught 57% of calls within 80 feet. It was also 2.4 times more likely to show water right at a 311 call than at a random street spot.</li>
-            <li>In a lighter untouched February 2024 storm, rain fell mostly slower than the model's steady drain rate. The map missed small puddles caused by clogged drains or fallen trees.</li>
+            <li>In a lighter February 2024 holdout storm, hourly radar rainfall stayed mostly below the model's steady drain rate, leaving near-zero net rain so the model could not generate overland ponding; clogged drains or wind-downed trees are an untested hypothesis for the reports, as report categories were not filtered.</li>
             <li>The map lined up with 24%&ndash;56% of emergency traffic-hazard and water-rescue calls within 80 feet across the four major storms (46%&ndash;56% in the three heaviest). We also checked that the Bay water level at the Presidio stayed within a tenth of an inch of the <a href="https://tidesandcurrents.noaa.gov/stationhome.html?id=9414290" target="_blank" rel="noopener noreferrer">Presidio NOAA tide gauge</a>. Because that gauge feeds directly into the model, this only confirms the tide input worked right, not how well the model predicts.</li>
           </ul>
 
