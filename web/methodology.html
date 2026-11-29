@@ -432,7 +432,7 @@
             Table 2 summarizes one-factor-at-a-time structural ablations relative to the baseline Tier 0 configuration (uniform 20 m grid, Tier 0 uniform drainage, single-point archive rainfall; SFPUC CSI = 0.1999 and Dec 2022 AR 25 m ROC-AUC = 0.6715 with single-gauge tide), with the MRMS rainfall comparison holding four-gauge tides fixed in both arms, showing which structural upgrades generalize across San Francisco.
           </p>
           <p class="table-caption">
-            <strong>Table 2.</strong> Controlled structural ablation comparisons against the baseline configuration (computed in v0.6 on the pre-v0.7 configuration).
+            <strong>Table 2.</strong> Controlled structural ablation comparisons against the baseline configuration (computed on the earlier baseline configuration prior to the current terrain and culvert updates).
           </p>
           <div class="table-wrap">
             <table>
@@ -473,7 +473,7 @@
             Reproducible terrain QA overrides removed artificial trench artifacts at Winston Drive and Stonestown Galleria with zero regression across Tiers A&ndash;E. On the three calibration storms (Oct 2021, Dec 2022, and Jan 2023 ARs; 5-day antecedent MRMS totals of 36.76, 69.92, and 57.68 mm, all exceeding the 28.0 mm wet threshold), none of the calibration candidates met the model-selection criteria (Table 3).
           </p>
           <p class="table-caption">
-            <strong>Table 3.</strong> Calibration ablations on the three-storm calibration set (unweighted 3-AR means, valid-land controls) and 100-year 0 ft SLR coincident stress scenario (computed in v0.6 on the pre-v0.7 configuration).
+            <strong>Table 3.</strong> Calibration ablations on the three-storm calibration set (unweighted 3-AR means, valid-land controls) and 100-year 0 ft SLR coincident stress scenario (computed on the earlier baseline configuration prior to the current terrain and culvert updates).
           </p>
           <div class="table-wrap">
             <table>
@@ -1018,7 +1018,7 @@
 
           <h3 id="sec-disc-drainage">Why Uniform Tier 0 Outperformed Spatially Scaled Drainage</h3>
           <p>
-            Uniform Tier 0 drainage (5.0 mm/hr) outperformed NLCD-imperviousness-scaled Tier 1a and Tier 1b in San Francisco, even after removing un-matched over-abstraction through exact domain-mean rate matching. In San Francisco's combined-sewer core, the most flood-prone topographic bowls (SOMA, Alemany, and downtown) are also the most impervious cells (80&ndash;100% impervious). Scaling 2D drainage upward with imperviousness removes more than 5.0 mm/hr directly inside those bowls while lowering removal on pervious parks, starving street ponding (in the v0.6 ablation, dropping SFPUC CSI from 0.1953 to 0.1689; Table 3). Shifting to AMC-III uniformly increases runoff across pervious and semi-pervious soils, lifting 311 capture by 5.50 percentage points at the cost of broader false-positive road inundation (Tier C lift fell from 1.338&times; to 1.252&times;, and Tier C AUC fell by 0.0044). For the 2.5&ndash;20.0 mm/hr uniform drainage sensitivity sweep, see Table 8.
+            Uniform Tier 0 drainage (5.0 mm/hr) outperformed NLCD-imperviousness-scaled Tier 1a and Tier 1b in San Francisco, even after removing un-matched over-abstraction through exact domain-mean rate matching. In San Francisco's combined-sewer core, the most flood-prone topographic bowls (SOMA, Alemany, and downtown) are also the most impervious cells (80&ndash;100% impervious). Scaling 2D drainage upward with imperviousness removes more than 5.0 mm/hr directly inside those bowls while lowering removal on pervious parks, starving street ponding (in the calibration ablation, dropping SFPUC CSI from 0.1953 to 0.1689; Table 3). Shifting to AMC-III uniformly increases runoff across pervious and semi-pervious soils, lifting 311 capture by 5.50 percentage points at the cost of broader false-positive road inundation (Tier C lift fell from 1.338&times; to 1.252&times;, and Tier C AUC fell by 0.0044). For the 2.5&ndash;20.0 mm/hr uniform drainage sensitivity sweep, see Table 8.
           </p>
           <p>
             <strong>Field-checked model agreement example (Cayuga Ave).</strong> Along the Cayuga Avenue corridor in southern San Francisco, modeled pluvial ponding matches both the SFPUC 100-year flood-risk map and documented historical street flooding (Lagos, 2014).
@@ -1054,7 +1054,7 @@
               <strong>Open-coast Pacific wave setup and runup.</strong> Coastal scenarios are still-water (tide plus surge); open-coast Pacific wave setup and runup along Ocean Beach, Fort Funston, and Baker Beach are not modeled, so coastal flooding there is likely underestimated (see <a href="https://www.usgs.gov/centers/pcmsc/science/coastal-storm-modeling-system-cosmos" target="_blank" rel="noopener noreferrer">USGS CoSMoS</a> / <a href="https://ourcoastourfuture.org/" target="_blank" rel="noopener noreferrer">Our Coast, Our Future</a>; future coupling via SFINCS SnapWave, Leijnse et al., 2021).
             </li>
             <li>
-              <strong>Pumped basins and coastal polders.</strong> Mechanical pump stations&mdash;both in pumped coastal polders (such as East Palo Alto, Foster City, and Bay Farm Island) and in depressed urban sumps&mdash;are not modeled in v0.7 and are planned via <code>polder_mask_source</code> exclusions and SFINCS pump structures in v0.8.
+              <strong>Pumped basins and coastal polders.</strong> Mechanical pump stations&mdash;both in pumped coastal polders (such as East Palo Alto, Foster City, and Bay Farm Island) and in depressed urban sumps&mdash;are not modeled in the current release and are planned via <code>polder_mask_source</code> exclusions and SFINCS pump structures in a future update.
             </li>
           </ul>
 
@@ -1064,7 +1064,7 @@
           </p>
           <ul>
             <li>
-              <strong>Engineered &amp; pumped basins and depressed low points.</strong> Sunken facilities and depressed corridors that rely on mechanical pumps rather than gravity outflow&mdash;including the Oceanside WPCP / SF Zoo basin, Kezar Stadium, the SFSU athletic bowl, the I-280 Daly City BART sag, the Cesar Chavez / US-101 "Hairball" interchange pit, the Geary/Fillmore underpass (full sag), the Presidio Battery eastbound east-approach sag, and sunken BART/Muni/Caltrain rail portals&mdash;are not pumped in v0.7 and may show artificial ponding.
+              <strong>Engineered &amp; pumped basins and depressed low points.</strong> Sunken facilities and depressed corridors that rely on mechanical pumps rather than gravity outflow&mdash;including the Oceanside WPCP / SF Zoo basin, Kezar Stadium, the SFSU athletic bowl, the I-280 Daly City BART sag, the Cesar Chavez / US-101 "Hairball" interchange pit, the Geary/Fillmore underpass (full sag), the Presidio Battery eastbound east-approach sag, and sunken BART/Muni/Caltrain rail portals&mdash;are not pumped in the current release and may show artificial ponding.
             </li>
             <li>
               <strong>Local storm-drain upgrades vs. uniform 5 mm/hr Tier 0.</strong> Because storm-drain capacity is represented only by the uniform 5 mm/hr Tier 0 rate, areas with dedicated drainage upgrades can look worse than reality. At Mason Street / Crissy Field, historic flooding led to a proposed replacement and extension of the IJKL outfall as part of the Presidio Parkway project (<a href="https://parkplanning.nps.gov/projectHome.cfm?projectId=46130" target="_blank" rel="noopener noreferrer">NPS PEPC #46130</a>); beach outfalls also depend on tide and sand conditions not represented in the model.
@@ -1079,13 +1079,13 @@
               <strong>Southern domain edge effects.</strong> Low-lying areas near the southern San Mateo County boundary (such as Bayshore rail yard and the Daly City border) are subject to outflow-edge proximity effects until a future regional expansion.
             </li>
             <li>
-              <strong>20 m grid diagonal sawtooth.</strong> Isolated diagonal streaks such as the Cayuga Avenue diagonal sawtooth are a 20 m computational grid resolution limit (scheduled for a 10 m pass in v0.8).
+              <strong>20 m grid diagonal sawtooth.</strong> Isolated diagonal streaks such as the Cayuga Avenue diagonal sawtooth are a 20 m computational grid resolution limit (planned for finer grid refinement in a future update).
             </li>
           </ul>
 
           <h3 id="sec-disc-transfer">Future Work: Uncalibrated Spatial Transfer</h3>
           <p>
-            In the next development cycle (v0.8), the adopted configuration will be run unmodified as an uncalibrated spatial transfer baseline (a Kleme&scaron;, 1986 proxy-basin test) on the San Francisquito Creek and East Palo Alto separate-MS4 watershed, validating against USGS stream gauge 11164500 and county benchmarks before adding pumped-polder structures or separate-MS4 drainage tests. This establishes a watershed-based parameterization without county-line seams ahead of the nine-county v1.0 regional mosaic.
+            In the next development cycle, the adopted configuration will be run unmodified as an uncalibrated spatial transfer baseline (a Kleme&scaron;, 1986 proxy-basin test) on the San Francisquito Creek and East Palo Alto separate-MS4 watershed, validating against USGS stream gauge 11164500 and county benchmarks before adding pumped-polder structures or separate-MS4 drainage tests. This establishes a watershed-based parameterization without county-line seams ahead of a nine-county regional mosaic.
           </p>
         </section>
 
