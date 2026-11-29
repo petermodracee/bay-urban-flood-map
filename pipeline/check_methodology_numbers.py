@@ -21,6 +21,12 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_HTML = REPO_ROOT / "web" / "methodology.html"
 DEFAULT_SCORES_JSON = REPO_ROOT / "benchmark" / "sf_v1" / "scores" / "model_v0.7.0.json"
+DEFAULT_BOOTSTRAP_JSON = (
+    REPO_ROOT / "benchmark" / "sf_v1" / "scores" / "model_v0.7.0_bootstrap.json"
+)
+DEFAULT_NULL_JSON = (
+    REPO_ROOT / "benchmark" / "sf_v1" / "scores" / "null_fillsink_v0.7.0.json"
+)
 DEFAULT_DECOMP_MD = (
     REPO_ROOT / "docs" / "reports" / "sf_v07_hazard_decomposition_report.md"
 )
@@ -166,6 +172,8 @@ def verify_methodology_numbers(
     html_path: Path = DEFAULT_HTML,
     scores_path: Path = DEFAULT_SCORES_JSON,
     decomp_path: Path = DEFAULT_DECOMP_MD,
+    bootstrap_path: Path = DEFAULT_BOOTSTRAP_JSON,
+    null_path: Path = DEFAULT_NULL_JSON,
     tol: float = 1e-4,
 ) -> tuple[int, list[str]]:
     """Run all numerical consistency checks and return (n_checked, errors)."""
@@ -174,15 +182,17 @@ def verify_methodology_numbers(
     scores = json.loads(scores_path.read_text(encoding="utf-8"))
     decomp_text = decomp_path.read_text(encoding="utf-8")
     decomp = _parse_decomp_tables(decomp_text)
+    boot = json.loads(bootstrap_path.read_text(encoding="utf-8"))
+    null_scores = json.loads(null_path.read_text(encoding="utf-8"))
 
     extractor = _TableExtractor()
     extractor.feed(html_text)
     tables = extractor.tables
 
-    # Tables in methodology.html are 1-indexed (Table 1..12); verify count >= 11.
-    if len(tables) < 11:
+    # Tables in methodology.html are 1-indexed (Table 1..13); verify count >= 12.
+    if len(tables) < 12:
         return 0, [
-            f"Expected at least 11 HTML tables in {html_path}, found {len(tables)}"
+            f"Expected at least 12 HTML tables in {html_path}, found {len(tables)}"
         ]
 
     rm = scores["rescore_metrics"]
@@ -193,10 +203,13 @@ def verify_methodology_numbers(
     # 1. Abstract & key prose checks
     # ------------------------------------------------------------------
     rain_tb = decomp["tier_b"]["100yr_rain"]
+    rain_tb_ci = boot["tier_b_sfpuc"]["arms"]["sfincs_100yr_rain"][
+        "deep_and_contiguous_5574m2"
+    ]["csi"]
     # rain_tb layout: raw(hr,far,csi), filt(hr,far,csi), all(rmse,mae,bias,rho), mw(rmse,bias,r,rho)
     abs_m = re.search(
         r"100-year Rain-Only run yields a filtered CSI of (\d+\.\d+) "
-        r"\(raw CSI (\d+\.\d+); mutually-wet depth r = (\d+\.\d+)\)",
+        r"\(95% CI: (\d+\.\d+)-(\d+\.\d+); raw CSI (\d+\.\d+); mutually-wet depth r = (\d+\.\d+)\)",
         plain_text,
     )
     if not abs_m:
@@ -214,8 +227,26 @@ def verify_methodology_numbers(
         _check_val(
             errors,
             checked,
-            "Abstract Rain-Only raw CSI",
+            "Abstract Rain-Only filtered CSI CI low",
             float(abs_m.group(2)),
+            rain_tb_ci["ci_low"],
+            4,
+            tol,
+        )
+        _check_val(
+            errors,
+            checked,
+            "Abstract Rain-Only filtered CSI CI high",
+            float(abs_m.group(3)),
+            rain_tb_ci["ci_high"],
+            4,
+            tol,
+        )
+        _check_val(
+            errors,
+            checked,
+            "Abstract Rain-Only raw CSI",
+            float(abs_m.group(4)),
             rain_tb[2],
             4,
             tol,
@@ -224,7 +255,7 @@ def verify_methodology_numbers(
             errors,
             checked,
             "Abstract Rain-Only mutually-wet r",
-            float(abs_m.group(3)),
+            float(abs_m.group(5)),
             rain_tb[12],
             4,
             tol,
@@ -367,15 +398,66 @@ def verify_methodology_numbers(
                     3,
                     tol,
                 )
-                _check_val(
-                    errors,
-                    checked,
-                    f"Table4[{row_name} {rad_label}] auc",
-                    vals[3],
-                    auc,
-                    4,
-                    tol,
-                )
+                if len(vals) >= 8:
+                    # Pooled 25m row includes bracketed 95% CIs for lift and AUC
+                    p25_ci = boot["tier_d_311"]["right_of_way_controls"]["pooled"][
+                        "25m"
+                    ]["sfincs"]
+                    _check_val(
+                        errors,
+                        checked,
+                        f"Table4[{row_name} {rad_label}] lift CI low",
+                        vals[3],
+                        p25_ci["lift"]["ci_low"],
+                        3,
+                        tol,
+                    )
+                    _check_val(
+                        errors,
+                        checked,
+                        f"Table4[{row_name} {rad_label}] lift CI high",
+                        vals[4],
+                        p25_ci["lift"]["ci_high"],
+                        3,
+                        tol,
+                    )
+                    _check_val(
+                        errors,
+                        checked,
+                        f"Table4[{row_name} {rad_label}] auc",
+                        vals[5],
+                        auc,
+                        4,
+                        tol,
+                    )
+                    _check_val(
+                        errors,
+                        checked,
+                        f"Table4[{row_name} {rad_label}] auc CI low",
+                        vals[6],
+                        p25_ci["roc_auc"]["ci_low"],
+                        4,
+                        tol,
+                    )
+                    _check_val(
+                        errors,
+                        checked,
+                        f"Table4[{row_name} {rad_label}] auc CI high",
+                        vals[7],
+                        p25_ci["roc_auc"]["ci_high"],
+                        4,
+                        tol,
+                    )
+                else:
+                    _check_val(
+                        errors,
+                        checked,
+                        f"Table4[{row_name} {rad_label}] auc",
+                        vals[3],
+                        auc,
+                        4,
+                        tol,
+                    )
 
     # ------------------------------------------------------------------
     # 3. Table 5 (index 4): 311 VL 25m, 311 RoW 25m, Tier C RoW 25m
@@ -587,6 +669,29 @@ def verify_methodology_numbers(
             _check_val(
                 errors, checked, f"Table10[{key}] {nm}", filt_v[i], exp[3 + i], 4, tol
             )
+        if len(filt_v) >= 5:
+            arm_key = f"sfincs_{key}"
+            tb_ci = boot["tier_b_sfpuc"]["arms"][arm_key]["deep_and_contiguous_5574m2"][
+                "csi"
+            ]
+            _check_val(
+                errors,
+                checked,
+                f"Table10[{key}] filt_CSI CI low",
+                filt_v[3],
+                tb_ci["ci_low"],
+                4,
+                tol,
+            )
+            _check_val(
+                errors,
+                checked,
+                f"Table10[{key}] filt_CSI CI high",
+                filt_v[4],
+                tb_ci["ci_high"],
+                4,
+                tol,
+            )
         _check_val(
             errors, checked, f"Table10[{key}] all_RMSE", all_v[0], exp[6], 4, tol
         )
@@ -667,6 +772,238 @@ def verify_methodology_numbers(
             3,
             tol,
         )
+
+    # ------------------------------------------------------------------
+    # 8. Table 12 (index 11): SFINCS vs. Terrain-Only Null Baseline + CIs
+    # ------------------------------------------------------------------
+    t12 = tables[11][1:]
+    tb_b = boot["tier_b_sfpuc"]
+    td_p25 = boot["tier_d_311"]["right_of_way_controls"]["pooled"]["25m"]
+    tc_p25 = boot["tier_c_dispatches"]["right_of_way_controls"]["pooled"]["25m"]
+    nov_25 = next(
+        e
+        for e in boot["tier_d_311"]["right_of_way_controls"]["events"]
+        if e["id"] == "ar_20241122"
+    )["by_radius"]["25m"]
+    te_area = boot["tier_e_nfip"]["claim_count_vs_flooded_land_area_m2"]
+
+    t12_expected: list[tuple[str, dict, dict, dict, int]] = [
+        (
+            "TierB_raw_CSI",
+            tb_b["arms"]["sfincs_100yr_rain"]["raw"]["csi"],
+            tb_b["arms"]["null_area_matched"]["raw"]["csi"],
+            tb_b["paired_deltas"]["sfincs_100yr_rain_vs_null_area_matched"]["raw"][
+                "csi"
+            ],
+            4,
+        ),
+        (
+            "TierB_filt_CSI",
+            tb_b["arms"]["sfincs_100yr_rain"]["deep_and_contiguous_5574m2"]["csi"],
+            tb_b["arms"]["null_area_matched"]["deep_and_contiguous_5574m2"]["csi"],
+            tb_b["paired_deltas"]["sfincs_100yr_rain_vs_null_area_matched"][
+                "deep_and_contiguous_5574m2"
+            ]["csi"],
+            4,
+        ),
+        (
+            "TierD_5AR_lift",
+            td_p25["sfincs"]["lift"],
+            td_p25["null_fillsink"]["lift"],
+            td_p25["paired_delta"]["lift"],
+            3,
+        ),
+        (
+            "TierD_5AR_AUC",
+            td_p25["sfincs"]["roc_auc"],
+            td_p25["null_fillsink"]["roc_auc"],
+            td_p25["paired_delta"]["roc_auc"],
+            4,
+        ),
+        (
+            "TierC_5AR_lift",
+            tc_p25["sfincs"]["lift"],
+            tc_p25["null_fillsink"]["lift"],
+            tc_p25["paired_delta"]["lift"],
+            3,
+        ),
+        (
+            "TierC_5AR_AUC",
+            tc_p25["sfincs"]["roc_auc"],
+            tc_p25["null_fillsink"]["roc_auc"],
+            tc_p25["paired_delta"]["roc_auc"],
+            4,
+        ),
+        (
+            "Nov2024_lift",
+            nov_25["sfincs"]["lift"],
+            nov_25["null_fillsink"]["lift"],
+            nov_25["paired_delta"]["lift"],
+            3,
+        ),
+        (
+            "Nov2024_AUC",
+            nov_25["sfincs"]["roc_auc"],
+            nov_25["null_fillsink"]["roc_auc"],
+            nov_25["paired_delta"]["roc_auc"],
+            4,
+        ),
+        (
+            "TierE_area_tau_b",
+            te_area["sfincs"]["kendall_tau_b"],
+            te_area["null_fillsink"]["kendall_tau_b"],
+            te_area["paired_delta"]["kendall_tau_b"],
+            4,
+        ),
+    ]
+    for html_row, (label, exp_sf, exp_null, exp_delta, dec) in zip(
+        t12, t12_expected, strict=True
+    ):
+        for col_idx, (arm_lbl, exp_obj) in enumerate(
+            [("sfincs", exp_sf), ("null", exp_null), ("delta", exp_delta)], start=1
+        ):
+            cell_clean = html_row[col_idx].replace("\u2212", "-")
+            vals = _parse_floats(cell_clean)
+            if len(vals) < 3:
+                errors.append(
+                    f"Table12[{label} {arm_lbl}] expected 3 floats, got {vals}"
+                )
+                continue
+            _check_val(
+                errors,
+                checked,
+                f"Table12[{label} {arm_lbl}] point",
+                vals[0],
+                exp_obj["point"],
+                dec,
+                tol,
+            )
+            _check_val(
+                errors,
+                checked,
+                f"Table12[{label} {arm_lbl}] ci_low",
+                vals[1],
+                exp_obj["ci_low"],
+                dec,
+                tol,
+            )
+            _check_val(
+                errors,
+                checked,
+                f"Table12[{label} {arm_lbl}] ci_high",
+                vals[2],
+                exp_obj["ci_high"],
+                dec,
+                tol,
+            )
+
+    # Check Tier E normalized & partial Spearman prose
+    sf_norm = boot["tier_e_nfip"]["sfincs_normalized_and_partial"]
+    null_norm = null_scores["rescore_metrics"]["tier_e_nfip"]["normalized_and_partial"]
+    te_norm_m = re.search(
+        r"claims per km 2 vs\. flooded land fraction yields Spearman rho = (\d+\.\d+) "
+        r"\(\s*p = (\d+\.\d+); Kendall tau b = (\d+\.\d+), p = (\d+\.\d+)\), and partial Spearman "
+        r"correlation of claim count vs\. flooded area controlling for tract valid-land area "
+        r"yields rho = (\d+\.\d+) \(\s*p = (\d+\.\d+)\)",
+        plain_text,
+    )
+    if not te_norm_m:
+        errors.append("Tier E normalized/partial Spearman prose not found")
+    else:
+        _check_val(
+            errors,
+            checked,
+            "Prose Tier E SFINCS norm rho",
+            float(te_norm_m.group(1)),
+            sf_norm["claims_per_km2_vs_flooded_fraction"]["spearman_rho"],
+            4,
+            tol,
+        )
+        _check_val(
+            errors,
+            checked,
+            "Prose Tier E SFINCS norm tau_b",
+            float(te_norm_m.group(3)),
+            sf_norm["claims_per_km2_vs_flooded_fraction"]["kendall_tau_b"],
+            4,
+            tol,
+        )
+        _check_val(
+            errors,
+            checked,
+            "Prose Tier E SFINCS partial rho",
+            float(te_norm_m.group(5)),
+            sf_norm["partial_spearman_claims_vs_flooded_area_given_valid_land_area"][
+                "spearman_rho"
+            ],
+            4,
+            tol,
+        )
+
+    te_null_m = re.search(
+        r"terrain-only null baseline yields normalized rho = (\d+\.\d+) "
+        r"\(\s*p = (\d+\.\d+);\s*tau b = (\d+\.\d+), p = (\d+\.\d+)\) and partial Spearman rho = (\d+\.\d+)",
+        plain_text,
+    )
+    if not te_null_m:
+        errors.append("Tier E null normalized/partial Spearman prose not found")
+    else:
+        _check_val(
+            errors,
+            checked,
+            "Prose Tier E Null norm rho",
+            float(te_null_m.group(1)),
+            null_norm["claims_per_km2_vs_flooded_fraction"]["spearman_rho"],
+            4,
+            tol,
+        )
+        _check_val(
+            errors,
+            checked,
+            "Prose Tier E Null partial rho",
+            float(te_null_m.group(5)),
+            null_norm["partial_spearman_claims_vs_flooded_area_given_valid_land_area"][
+                "spearman_rho"
+            ],
+            4,
+            tol,
+        )
+
+    # Check paired 5.0 vs 2.5 mm/hr drainage prose
+    dr = boot["drainage_5p0_vs_2p5_paired"]
+    if dr.get("status") == "completed":
+        dr_m = re.search(
+            r"Tier B 100-yr 0 ft filtered &Delta;CSI = ([+-]?\d+\.\d+) "
+            r"\[95% CI: ([+-]?\d+\.\d+), ([+-]?\d+\.\d+)\], "
+            r"Tier D 3-AR pooled 25 m RoW &Delta;AUC = ([+-]?\d+\.\d+) "
+            r"\[([+-]?\d+\.\d+), ([+-]?\d+\.\d+)\]",
+            plain_text,
+        )
+        if not dr_m:
+            errors.append("Paired 5.0 vs 2.5 mm/hr drainage prose not found")
+        else:
+            tb_dr = dr["tier_b_100yr_slr0ft"]["deep_and_contiguous_5574m2"]["csi"]
+            td_dr = dr["tier_d_311_3ar_25m_row"]["pooled"]["25m"]["paired_delta"][
+                "roc_auc"
+            ]
+            _check_val(
+                errors,
+                checked,
+                "Prose Drainage 5v2.5 Tier B filt dCSI",
+                float(dr_m.group(1)),
+                tb_dr["point"],
+                4,
+                tol,
+            )
+            _check_val(
+                errors,
+                checked,
+                "Prose Drainage 5v2.5 Tier D dAUC",
+                float(dr_m.group(4)),
+                td_dr["point"],
+                4,
+                tol,
+            )
 
     return len(checked), errors
 
