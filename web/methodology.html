@@ -129,6 +129,7 @@
             <ul class="sidebar-subnav">
               <li><a href="#sec-disc-drainage">Tier 0 &amp; Holdouts</a></li>
               <li><a href="#sec-limitations">Limitations &amp; Boundaries</a></li>
+              <li><a href="#sec-local-artifacts">Known Local Artifacts</a></li>
               <li><a href="#sec-disc-transfer">Future Work: Uncalibrated Spatial Transfer</a></li>
             </ul>
           </li>
@@ -154,7 +155,7 @@
           </p>
 
           <div class="abstract-box">
-            <strong>Abstract.</strong> Existing San Francisco Bay Area flood maps treat coastal inundation and riverine floodplains separately, leaving urban stormwater ponding underrepresented, while fragmented storm-drain records across 101 municipalities preclude a uniform regional 1D&ndash;2D pipe model. This paper presents the formulation, hazard mode separation, and multi-tier validation of the SF Bay Urban Flood Map, an open-source 2D rain-on-grid screening model built on HydroMT-SFINCS. A 20 m local-inertial grid is coupled with 2 m hydro-enforced USGS 3DEP LiDAR subgrid tables, four-gauge NOAA tidal boundaries, 1 km NOAA MRMS precipitation, and a uniform 5.0 mm/hr drainage abstraction alongside SCS Curve Number infiltration. Flood exposure is decomposed into Rain-Only, Coast-Only (Winter Storm Tide and NOAA 1% AEP surge across 0 to +5 ft sea level rise), and Compound runs to quantify nonlinear compound interaction synergy. Against SFPUC's December 2024 storm-only benchmark, the 100-year Rain-Only run yields a filtered CSI of 0.2626 (raw CSI 0.2139; mutually-wet depth <var>r</var> = 0.7310), and decomposition across four major atmospheric rivers (excluding the sub-threshold February 2024 storm) attributes 54%&ndash;83% of flooded valid-land area (&ge; 0.05 m) to rainfall alone. On two untouched holdout storms using right-of-way controls, 25 m capture reaches 57.09% (1.524&times; lift, 0.6125 ROC-AUC) on the heavy November 2024 event versus 0.71% (0.373&times; lift, 0.5057 ROC-AUC) on the moderate February 2024 event.
+            <strong>Abstract.</strong> Existing San Francisco Bay Area flood maps treat coastal inundation and riverine floodplains separately, leaving urban stormwater ponding underrepresented, while fragmented storm-drain records across 101 municipalities preclude a uniform regional 1D&ndash;2D pipe model. This paper presents the formulation, hazard mode separation, and multi-tier validation of the SF Bay Urban Flood Map, an open-source 2D rain-on-grid screening model built on HydroMT-SFINCS. A 20 m local-inertial grid is coupled with 2 m hydro-enforced USGS 3DEP LiDAR subgrid tables, four-gauge NOAA tidal boundaries, 1 km NOAA MRMS precipitation, and a uniform 5.0 mm/hr drainage abstraction alongside SCS Curve Number infiltration. Flood exposure is decomposed into Rain-Only, Coast-Only (Winter Storm Tide and NOAA 1% AEP surge across 0 to +5 ft sea level rise), and Compound runs to quantify nonlinear compound interaction synergy. Against SFPUC's December 2024 storm-only benchmark, the 100-year Rain-Only run yields a filtered CSI of 0.2635 (raw CSI 0.2149; mutually-wet depth <var>r</var> = 0.7308), and decomposition across four major atmospheric rivers (excluding the sub-threshold February 2024 storm) attributes 54%&ndash;83% of flooded valid-land area (&ge; 0.05 m) to rainfall alone. On two untouched holdout storms using right-of-way controls, 25 m capture reaches 56.90% (1.517&times; lift, 0.6110 ROC-AUC) on the heavy November 2024 event versus 0.71% (0.373&times; lift, 0.5056 ROC-AUC) on the moderate February 2024 event.
           </div>
         </section>
 
@@ -269,7 +270,7 @@
 
           <h3 id="sec-terrain">Study Domain, Datums &amp; Terrain Hydro-Enforcement</h3>
           <p>
-            All terrain preprocessing, hydrodynamic simulations, and validation metrics operate strictly in metric units under EPSG:26910 (North American Datum of 1983 / Universal Transverse Mercator Zone 10N) and the North American Vertical Datum of 1988 (NAVD88). Outputs are reprojected to EPSG:3857 (Web Mercator) COGs only at final web export, with depths shallower than 0.05 m (2 in) masked as NoData. Starting from the U.S. Geological Survey (USGS) 3D Elevation Program (3DEP) 1 m LiDAR Digital Elevation Model (DEM; CA_SanFrancisco_B23) resampled to 2 m subgrid resolution, <code>pipeline/01_prep_terrain.py</code> applies four deterministic preprocessing steps:
+            All terrain preprocessing, hydrodynamic simulations, and validation metrics operate strictly in metric units under EPSG:26910 (North American Datum of 1983 / Universal Transverse Mercator Zone 10N) and the North American Vertical Datum of 1988 (NAVD88). Outputs are reprojected to EPSG:3857 (Web Mercator) COGs only at final web export, with depths shallower than 0.05 m (2 in) masked as NoData. Starting from the U.S. Geological Survey (USGS) 3D Elevation Program (3DEP) 1 m LiDAR Digital Elevation Model (DEM; CA_SanFrancisco_B23) resampled to 2 m subgrid resolution, <code>pipeline/01_prep_terrain.py</code> and <code>pipeline/04_export_cog.py</code> apply the following deterministic terrain and display steps:
           </p>
           <ol>
             <li>
@@ -279,7 +280,7 @@
               <strong>Open-bridge hydro-enforcement &amp; SFINCS drainage culverts.</strong> Open-sky underpasses (roads passing beneath elevated <code>bridge=yes</code> decks, including surface-street bridges over depressed freeways such as Halleck Street over Presidio Parkway) are linearly carved between minimum approach elevations (0&ndash;25 m approach search, <code>min_bump_m</code> = 0.15 m, <code>max_bump_m</code> = 6.0 m, <code>carve_half_width_m</code> = 5.0 m), with reproducible YAML overrides (<code>carve_exclude_osm_ids</code> for the Winston Drive / Stonestown Galleria skybridges). Covered highway tunnels and pedestrian underpasses (OSM <code>tunnel=yes</code> or <code>covered=yes</code> on any <code>highway=*</code>, including <code>footway</code>/<code>path</code>/<code>cycleway</code>) are <em>not</em> carved so tunnel roofs remain intact in both the simulation DEM and the uncarved bare-earth 3D display DEM; instead, each tunnel is represented as a native SFINCS bidirectional type-2 drainage culvert (<code>sfincs.drn</code>) snapped via a pure-terrain rule to the lowest subgrid bed elevation among the portal SFINCS cell and its immediate approach-side neighbors (ordered upstream &rarr; downstream). Culvert capacity parameters follow <var>par1</var> = <var>&mu;</var><var>A</var>&radic;(2<var>g</var>) with <var>&mu;</var> = 0.6 and <var>g</var> = 9.81 m/s<sup>2</sup>: vehicular tunnels use OSM <code>width</code>/<code>lanes</code> when tagged or default 2 lanes &times; 3.7 m &times; 4.5 m clearance (<var>A</var> = 33.3 m<sup>2</sup>, <var>par1</var> = 88.5 m<sup>3</sup>/s); pedestrian arches (e.g., Alvord Lake Bridge) assume a 4 m &times; 3 m arch (<var>A</var> = 9.42 m<sup>2</sup>, <var>par1</var> = 25.0 m<sup>3</sup>/s); and the Lobos Creek culvert under Lincoln Blvd assumes a 2.0 m diameter circular pipe (<var>A</var> = 3.14 m<sup>2</sup>, <var>par1</var> = 8.35 m<sup>3</sup>/s; screening assumption where exact pipe dimensions are unknown).
             </li>
             <li>
-              <strong>Export shoreline smoothing &amp; NOAA MHHW display masking.</strong> During web COG export (display only; frozen validation masks are unchanged), maximum water-surface elevations (<code>zsmax</code>) are extended two 20 m cells outward into adjacent dry/inactive cells before bilinear downscaling onto the 2 m DEM and filtered by an 8-connected 2 m wet/dry connectivity check, eliminating 20 m cell-edge sawtooth without wetting pockets behind seawalls. Following NOAA convention, normal sea connected to the open ocean or Bay on ground below local Mean Higher High Water (MHHW, IDW-interpolated from the four NOAA CO-OPS tide gauges in NAVD88: 1.798 m at Presidio 9414290 to 2.140 m at Redwood City 9414523) is hidden in every mode, alongside local OpenStreetMap water and wetland polygons (including Crissy Field Marsh, Quartermaster Reach Marsh, Mountain Lake, Lake Merced, Spreckels Lake, Chain of Lakes, Laguna Honda Reservoir, Yosemite Slough, Heron's Head / India Basin wetlands, and Botanical Garden ponds) and inland NLCD class 11 open water.
+              <strong>Export shoreline smoothing &amp; NOAA MHHW display masking.</strong> During web COG export (display only; frozen validation masks are unchanged), maximum water-surface elevations (<code>zsmax</code>) are extended two 20 m cells outward into adjacent dry/inactive cells before bilinear downscaling onto the 2 m DEM and filtered by an 8-connected 2 m wet/dry connectivity check, eliminating 20 m cell-edge sawtooth without wetting pockets behind seawalls. Following NOAA convention, normal sea connected to the open ocean or Bay on ground below local Mean Higher High Water (MHHW, IDW-interpolated from the four NOAA CO-OPS tide gauges in NAVD88: 1.798 m at Presidio 9414290 to 2.140 m at Redwood City 9414523) is hidden in every mode, alongside local OpenStreetMap water and wetland polygons (including Crissy Field Marsh, Quartermaster Reach Marsh, Mountain Lake, Lake Merced, Spreckels Lake, Chain of Lakes, Laguna Honda Reservoir, Yosemite Slough, Heron's Head / India Basin wetlands, and Botanical Garden ponds) and inland NLCD class 11 open water. In Compound and Coast-Only modes, shoreline inundation shown on ground above local MHHW (~1.80 m NAVD88 at Presidio) is expected physical inundation under the assumed winter storm tide, not a mask artifact.
             </li>
             <li>
               <strong>Upward-only shoreline crest enforcement.</strong> Engineered coastal defenses from the San Francisco Estuary Institute (SFEI) SF Bay Shore Inventory (levees, seawalls, floodwalls, and berms) are burned upward-only via <var>z</var> = max(<var>z</var>, <var>Z</var><sub>mean</sub>) across a &plusmn;2.0 m half-width so narrow shoreline crests survive subgrid aggregation.
@@ -431,7 +432,7 @@
             Table 2 summarizes one-factor-at-a-time structural ablations relative to the baseline Tier 0 configuration (uniform 20 m grid, Tier 0 uniform drainage, single-point archive rainfall; SFPUC CSI = 0.1999 and Dec 2022 AR 25 m ROC-AUC = 0.6715 with single-gauge tide), with the MRMS rainfall comparison holding four-gauge tides fixed in both arms, showing which structural upgrades generalize across San Francisco.
           </p>
           <p class="table-caption">
-            <strong>Table 2.</strong> Controlled structural ablation comparisons against the baseline configuration.
+            <strong>Table 2.</strong> Controlled structural ablation comparisons against the baseline configuration (computed in v0.6 on the pre-v0.7 configuration).
           </p>
           <div class="table-wrap">
             <table>
@@ -472,7 +473,7 @@
             Reproducible terrain QA overrides removed artificial trench artifacts at Winston Drive and Stonestown Galleria with zero regression across Tiers A&ndash;E. On the three calibration storms (Oct 2021, Dec 2022, and Jan 2023 ARs; 5-day antecedent MRMS totals of 36.76, 69.92, and 57.68 mm, all exceeding the 28.0 mm wet threshold), none of the calibration candidates met the model-selection criteria (Table 3).
           </p>
           <p class="table-caption">
-            <strong>Table 3.</strong> Calibration ablations on the three-storm calibration set (unweighted 3-AR means, valid-land controls) and 100-year 0 ft SLR coincident stress scenario.
+            <strong>Table 3.</strong> Calibration ablations on the three-storm calibration set (unweighted 3-AR means, valid-land controls) and 100-year 0 ft SLR coincident stress scenario (computed in v0.6 on the pre-v0.7 configuration).
           </p>
           <div class="table-wrap">
             <table>
@@ -528,7 +529,7 @@
 
           <h3 id="sec-res-v06-holdout">Validation on Calibration and Holdout Storms</h3>
           <p>
-            Across all five ARs (2,071 valid-land 311 points and 310 Tier C dispatches; Tables 4 and 5), the adopted configuration captures flooding well during the four heavy storms and scores near chance on the moderate February 2024 holdout. On the November 2024 holdout (70.3 mm mean MRMS rainfall, 536 311 reports), 0 m capture is 11.19% (3.928&times; valid-land lift; 2.573&times; right-of-way lift) and 25 m capture is 57.09% (1.749&times; valid-land lift, 0.6419 AUC; 1.524&times; right-of-way lift, 0.6125 AUC). On the February 2024 holdout (54.7 mm mean, 141 311 reports), 0 m capture is 0.00%, 25 m capture is 0.71% (0.268&times; valid-land lift, 0.4980 AUC; 0.373&times; right-of-way lift, 0.5057 AUC), and 25 m Tier C capture is 1.03%. Switching from valid-land controls to street and sidewalk right-of-way controls (Phillips et al., 2009) raises the pooled 25 m control flooded rate from 28.43% to 31.86% and lowers pooled 25 m 311 lift from 1.698&times; to 1.516&times; (AUC 0.6247 to 0.6004).
+            Across all five ARs (2,071 valid-land 311 points and 310 Tier C dispatches; Tables 4 and 5), the adopted configuration captures flooding well during the four heavy storms and scores near chance on the moderate February 2024 holdout. On the November 2024 holdout (70.3 mm mean MRMS rainfall, 536 311 reports), 0 m capture is 10.63% (3.731&times; valid-land lift; 2.417&times; right-of-way lift) and 25 m capture is 56.90% (1.745&times; valid-land lift, 0.6412 AUC; 1.517&times; right-of-way lift, 0.6110 AUC). On the February 2024 holdout (54.7 mm mean, 141 311 reports), 0 m capture is 0.00%, 25 m capture is 0.71% (0.268&times; valid-land lift, 0.4980 AUC; 0.373&times; right-of-way lift, 0.5056 AUC), and 25 m Tier C capture is 1.03%. Switching from valid-land controls to street and sidewalk right-of-way controls (Phillips et al., 2009) raises the pooled 25 m control flooded rate from 28.40% to 31.97% and lowers pooled 25 m 311 lift from 1.699&times; to 1.509&times; (AUC 0.6247 to 0.5996).
           </p>
           <p class="table-caption">
             <strong>Table 4.</strong> Tier D (311 reports) per-event, unweighted 5-AR mean, and point-weighted pooled 5-AR metrics across 0, 25, and 50 m buffers using right-of-way (RoW) controls at &ge; 0.05 m.
@@ -555,51 +556,51 @@
                 <tr>
                   <td>Oct 2021 AR <em>(cal)</em></td>
                   <td class="num">567</td>
-                  <td class="num">4.06% / 3.90%<br />1.040&times; / 0.5025</td>
-                  <td class="num">53.62% / 37.90%<br />1.415&times; / 0.5833</td>
-                  <td class="num">79.01% / 69.40%<br />1.139&times; / 0.5472</td>
+                  <td class="num">4.06% / 3.85%<br />1.054&times; / 0.5023</td>
+                  <td class="num">53.62% / 38.05%<br />1.409&times; / 0.5830</td>
+                  <td class="num">79.01% / 69.45%<br />1.138&times; / 0.5490</td>
                 </tr>
                 <tr>
                   <td>Dec 2022 AR <em>(cal)</em></td>
                   <td class="num">424</td>
-                  <td class="num">7.08% / 3.15%<br />2.246&times; / 0.5221</td>
-                  <td class="num">58.73% / 35.75%<br />1.643&times; / 0.6350</td>
-                  <td class="num">77.59% / 66.90%<br />1.160&times; / 0.5946</td>
+                  <td class="num">7.08% / 3.10%<br />2.282&times; / 0.5219</td>
+                  <td class="num">58.73% / 35.95%<br />1.634&times; / 0.6342</td>
+                  <td class="num">77.59% / 67.05%<br />1.157&times; / 0.5950</td>
                 </tr>
                 <tr>
                   <td>Jan 2023 AR <em>(cal)</em></td>
                   <td class="num">403</td>
-                  <td class="num">0.99% / 0.65%<br />1.527&times; / 0.5061</td>
-                  <td class="num">34.74% / 22.30%<br />1.558&times; / 0.6053</td>
-                  <td class="num">70.47% / 56.55%<br />1.246&times; / 0.5809</td>
+                  <td class="num">0.99% / 0.55%<br />1.805&times; / 0.5061</td>
+                  <td class="num">34.74% / 22.40%<br />1.551&times; / 0.6046</td>
+                  <td class="num">70.47% / 56.60%<br />1.245&times; / 0.5810</td>
                 </tr>
                 <tr>
                   <td>Feb 2024 AR <em>(holdout)</em></td>
                   <td class="num">141</td>
                   <td class="num">0.00% / 0.00%<br />n/a / 0.5000</td>
-                  <td class="num">0.71% / 1.90%<br />0.373&times; / 0.5057</td>
-                  <td class="num">2.13% / 4.15%<br />0.513&times; / 0.4901</td>
+                  <td class="num">0.71% / 1.90%<br />0.373&times; / 0.5056</td>
+                  <td class="num">2.13% / 4.15%<br />0.513&times; / 0.4896</td>
                 </tr>
                 <tr>
                   <td>Nov 2024 AR <em>(holdout)</em></td>
                   <td class="num">536</td>
-                  <td class="num">11.19% / 4.35%<br />2.573&times; / 0.5436</td>
-                  <td class="num">57.09% / 37.45%<br />1.524&times; / 0.6125</td>
-                  <td class="num">82.65% / 68.00%<br />1.215&times; / 0.5807</td>
+                  <td class="num">10.63% / 4.40%<br />2.417&times; / 0.5419</td>
+                  <td class="num">56.90% / 37.50%<br />1.517&times; / 0.6110</td>
+                  <td class="num">82.65% / 68.00%<br />1.215&times; / 0.5806</td>
                 </tr>
                 <tr>
                   <td>5-AR Unweighted Mean</td>
                   <td class="num">2,071</td>
-                  <td class="num">4.66% / 2.41%<br />1.846&times; / 0.5149</td>
-                  <td class="num">40.98% / 27.06%<br />1.303&times; / 0.5884</td>
-                  <td class="num">62.37% / 53.00%<br />1.055&times; / 0.5587</td>
+                  <td class="num">4.55% / 2.38%<br />1.889&times; / 0.5144</td>
+                  <td class="num">40.94% / 27.16%<br />1.297&times; / 0.5877</td>
+                  <td class="num">62.37% / 53.05%<br />1.054&times; / 0.5590</td>
                 </tr>
                 <tr class="row-summary">
                   <td>5-AR Pooled<br />(Point-Weighted)</td>
                   <td class="num">2,071</td>
-                  <td class="num">5.65% / 2.96%<br />1.905&times; / 0.5177</td>
-                  <td class="num">48.29% / 31.86%<br />1.516&times; / 0.6004</td>
-                  <td class="num">72.77% / 61.58%<br />1.182&times; / 0.5682</td>
+                  <td class="num">5.50% / 2.93%<br />1.876&times; / 0.5171</td>
+                  <td class="num">48.24% / 31.97%<br />1.509&times; / 0.5996</td>
+                  <td class="num">72.77% / 61.64%<br />1.181&times; / 0.5688</td>
                 </tr>
               </tbody>
             </table>
@@ -632,51 +633,51 @@
               <tbody>
                 <tr>
                   <td>Oct 2021 AR <em>(cal)</em></td>
-                  <td class="num">53.62% / 33.25%<br />1.612&times; / 0.6123</td>
-                  <td class="num">53.62% / 37.90%<br />1.415&times; / 0.5833</td>
-                  <td class="num">64: 51.56% / 37.90%<br />1.360&times; / 0.5733</td>
+                  <td class="num">53.62% / 33.15%<br />1.617&times; / 0.6133</td>
+                  <td class="num">53.62% / 38.05%<br />1.409&times; / 0.5830</td>
+                  <td class="num">64: 51.56% / 38.05%<br />1.355&times; / 0.5722</td>
                   <td class="num">0.0013 m / +0.0016 m</td>
                 </tr>
                 <tr>
                   <td>Dec 2022 AR <em>(cal)</em></td>
-                  <td class="num">58.73% / 30.90%<br />1.901&times; / 0.6607</td>
-                  <td class="num">58.73% / 35.75%<br />1.643&times; / 0.6350</td>
-                  <td class="num">66: 56.06% / 35.75%<br />1.568&times; / 0.6362</td>
+                  <td class="num">58.73% / 30.90%<br />1.901&times; / 0.6605</td>
+                  <td class="num">58.73% / 35.95%<br />1.634&times; / 0.6342</td>
+                  <td class="num">66: 56.06% / 35.95%<br />1.559&times; / 0.6358</td>
                   <td class="num">0.0014 m / +0.0001 m</td>
                 </tr>
                 <tr>
                   <td>Jan 2023 AR <em>(cal)</em></td>
-                  <td class="num">34.74% / 22.45%<br />1.547&times; / 0.6256</td>
-                  <td class="num">34.74% / 22.30%<br />1.558&times; / 0.6053</td>
-                  <td class="num">33: 24.24% / 22.30%<br />1.087&times; / 0.5171</td>
+                  <td class="num">34.74% / 22.50%<br />1.544&times; / 0.6253</td>
+                  <td class="num">34.74% / 22.40%<br />1.551&times; / 0.6046</td>
+                  <td class="num">33: 24.24% / 22.40%<br />1.082&times; / 0.5162</td>
                   <td class="num">0.0019 m / +0.0012 m</td>
                 </tr>
                 <tr>
                   <td>Feb 2024 AR <em>(holdout)</em></td>
                   <td class="num">0.71% / 2.65%<br />0.268&times; / 0.4980</td>
-                  <td class="num">0.71% / 1.90%<br />0.373&times; / 0.5057</td>
+                  <td class="num">0.71% / 1.90%<br />0.373&times; / 0.5056</td>
                   <td class="num">97: 1.03% / 1.90%<br />0.543&times; / 0.4950</td>
                   <td class="num">0.0016 m / +0.0011 m</td>
                 </tr>
                 <tr>
                   <td>Nov 2024 AR <em>(holdout)</em></td>
-                  <td class="num">57.09% / 32.65%<br />1.749&times; / 0.6419</td>
-                  <td class="num">57.09% / 37.45%<br />1.524&times; / 0.6125</td>
-                  <td class="num">50: 46.00% / 37.45%<br />1.228&times; / 0.5753</td>
+                  <td class="num">56.90% / 32.60%<br />1.745&times; / 0.6412</td>
+                  <td class="num">56.90% / 37.50%<br />1.517&times; / 0.6110</td>
+                  <td class="num">50: 46.00% / 37.50%<br />1.227&times; / 0.5745</td>
                   <td class="num">0.0013 m / +0.0010 m</td>
                 </tr>
                 <tr>
                   <td>5-AR Unweighted Mean</td>
-                  <td class="num">40.98% / 24.38%<br />1.415&times; / 0.6077</td>
-                  <td class="num">40.98% / 27.06%<br />1.303&times; / 0.5884</td>
-                  <td class="num">310: 35.78% / 27.06%<br />1.157&times; / 0.5595</td>
+                  <td class="num">40.94% / 24.36%<br />1.415&times; / 0.6077</td>
+                  <td class="num">40.94% / 27.16%<br />1.297&times; / 0.5877</td>
+                  <td class="num">310: 35.78% / 27.16%<br />1.153&times; / 0.5587</td>
                   <td class="num">0.0013&ndash;0.0019 m<br />NSE = 1.0</td>
                 </tr>
                 <tr class="row-summary">
                   <td>5-AR Pooled<br />(Point-Weighted)</td>
-                  <td class="num">48.29% / 28.43%<br />1.698&times; / 0.6247</td>
-                  <td class="num">48.29% / 31.86%<br />1.516&times; / 0.6004</td>
-                  <td class="num">310: 32.90% / 24.44%<br />1.346&times; / 0.5567</td>
+                  <td class="num">48.24% / 28.40%<br />1.699&times; / 0.6247</td>
+                  <td class="num">48.24% / 31.97%<br />1.509&times; / 0.5996</td>
+                  <td class="num">310: 32.90% / 24.54%<br />1.341&times; / 0.5560</td>
                   <td class="num">Boundary QA only</td>
                 </tr>
               </tbody>
@@ -687,7 +688,7 @@
           </p>
 
           <p>
-            Stratifying pooled 311 reports by census-tract income (Table 6) shows higher report volume in wealthier tracts (534 in Low vs. 788 in High), matching known 311 reporting disparities (Kontokosta &amp; Hong, 2021; Boxer et al., 2025; Lerma et al., 2025), while 25 m ROC-AUC stays nearly flat across terciles (0.6178&ndash;0.6337).
+            Stratifying pooled 311 reports by census-tract income (Table 6) shows higher report volume in wealthier tracts (534 in Low vs. 788 in High), matching known 311 reporting disparities (Kontokosta &amp; Hong, 2021; Boxer et al., 2025; Lerma et al., 2025), while 25 m ROC-AUC stays nearly flat across terciles (0.6179&ndash;0.6311).
           </p>
           <p class="table-caption">
             <strong>Table 6.</strong> Tier D (311) pooled 5-AR metrics stratified by ACS 5-year census-tract median household income terciles (78 tracts per tercile; 87 of 2,071 points in zero-income/park tracts excluded), using right-of-way controls.
@@ -709,21 +710,21 @@
                   <td>$12,908&ndash;$122,222</td>
                   <td class="num">534</td>
                   <td class="num">2.06% / 1.27% / 1.619&times; / 0.5130</td>
-                  <td class="num">48.50% / 29.58% / 1.640&times; / 0.6253</td>
+                  <td class="num">48.50% / 29.46% / 1.646&times; / 0.6256</td>
                 </tr>
                 <tr>
                   <td>Middle Income (78)</td>
                   <td>$122,422&ndash;$175,524</td>
                   <td class="num">662</td>
-                  <td class="num">5.44% / 3.33% / 1.631&times; / 0.5131</td>
-                  <td class="num">48.64% / 29.10% / 1.672&times; / 0.6178</td>
+                  <td class="num">5.29% / 3.40% / 1.554&times; / 0.5124</td>
+                  <td class="num">48.64% / 29.06% / 1.674&times; / 0.6179</td>
                 </tr>
                 <tr>
                   <td>High Income (78)</td>
                   <td>$176,000&ndash;$250,001</td>
                   <td class="num">788</td>
-                  <td class="num">6.09% / 2.06% / 2.951&times; / 0.5239</td>
-                  <td class="num">44.92% / 22.37% / 2.008&times; / 0.6337</td>
+                  <td class="num">5.96% / 2.12% / 2.819&times; / 0.5227</td>
+                  <td class="num">44.80% / 22.76% / 1.968&times; / 0.6311</td>
                 </tr>
               </tbody>
             </table>
@@ -733,7 +734,7 @@
           </p>
 
           <p>
-            Applying SFPUC's deep-and-contiguous filter to the 100-year benchmark (Table 7) cuts 0 ft FAR from 0.7188 to 0.5961 and raises CSI from 0.1953 to 0.2344. The SFPUC model's downstream Bay-level assumption is unclear across its published disclaimers: the December 2024 disclaimer describes flood risk from storms only and excludes inundation from the Bay or Pacific without mentioning sea level rise by name (SFPUC, 2024), whereas the July 2019 disclaimer stated that the model's calculations accounted for projected sea level rise and storm surge causing elevated Bay levels (SFPUC, 2019). Table 7 therefore reports the full 0/+1/+3/+5 ft SLR comparison without treating 0 ft as a definitive match; filtered CSI declines monotonically from 0.2344 at 0 ft to 0.1695 at +5 ft SLR. Since binary CSI depends on event size and terrain slope (Stephens et al., 2014), continuous depths were also compared: at 0 ft SLR, modeled depth averages 0.2817 m inside the SFPUC zone (75th percentile 0.4431 m, 90th percentile 0.8554 m) versus 0.0219 m outside (90th percentile 0.0000 m). Against SFPUC's December 2024 Flood Elevations layer (DataSF <code>wppz-u2hi</code>; 1,450 contour-band polygons converted from San Francisco City Datum to NAVD88 via the nominal +11.35 ft offset, San Francisco Public Works, 2014), citywide water-surface elevation correlation is dominated by terrain relief rather than flood skill and is not used as a skill metric. Leading with modeled vs. implied depths (bias reported as model minus benchmark): against the raw rounded-up SFPUC flood elevation (<code>contourmax</code>, rounded up to the nearest foot per SFPUC, 2024, which biases the benchmark high by 0&ndash;0.3048 m), depth Spearman <var>&rho;</var> across all 687,985 valid-land zone cells is 0.8461 (RMSE 0.3054 m, MAE 0.0951 m, bias +0.0375 m), and across 186,710 mutually wet cells (&ge; 0.05 m) depth Pearson <var>r</var> is 0.7393 (Spearman <var>&rho;</var> = 0.7679, RMSE 0.4115 m, MAE 0.2211 m, bias +0.1308 m). Applying an approximate rounding correction (subtracting 0.1524 m mean upward rounding from the benchmark, equal to the 1-ft band midpoint) yields depth Spearman <var>&rho;</var> = 0.7956 across all 687,985 zone cells (RMSE 0.3247 m, MAE 0.1164 m, approximate bias +0.0833 m) and depth Pearson <var>r</var> = 0.7361 across 149,768 mutually wet cells (Spearman <var>&rho;</var> = 0.7626, RMSE 0.4842 m, MAE 0.3216 m, approximate bias +0.2711 m).
+            Applying SFPUC's deep-and-contiguous filter to the 100-year benchmark (Table 7) cuts 0 ft FAR from 0.7177 to 0.5945 and raises CSI from 0.1961 to 0.2351. The SFPUC model's downstream Bay-level assumption is unclear across its published disclaimers: the December 2024 disclaimer describes flood risk from storms only and excludes inundation from the Bay or Pacific without mentioning sea level rise by name (SFPUC, 2024), whereas the July 2019 disclaimer stated that the model's calculations accounted for projected sea level rise and storm surge causing elevated Bay levels (SFPUC, 2019). Table 7 therefore reports the full 0/+1/+3/+5 ft SLR comparison without treating 0 ft as a definitive match; filtered CSI declines monotonically from 0.2351 at 0 ft to 0.1701 at +5 ft SLR. Since binary CSI depends on event size and terrain slope (Stephens et al., 2014), continuous depths were also compared: at 0 ft SLR, modeled depth averages 0.2829 m inside the SFPUC zone (75th percentile 0.4450 m, 90th percentile 0.8579 m) versus 0.0212 m outside (90th percentile 0.0000 m). Against SFPUC's December 2024 Flood Elevations layer (DataSF <code>wppz-u2hi</code>; 1,450 contour-band polygons converted from San Francisco City Datum to NAVD88 via the nominal +11.35 ft offset, San Francisco Public Works, 2014), citywide water-surface elevation correlation is dominated by terrain relief rather than flood skill and is not used as a skill metric. Leading with modeled vs. implied depths (bias reported as model minus benchmark): against the raw rounded-up SFPUC flood elevation (<code>contourmax</code>, rounded up to the nearest foot per SFPUC, 2024, which biases the benchmark high by 0&ndash;0.3048 m), depth Spearman <var>&rho;</var> across all 687,985 valid-land zone cells is 0.8464 (RMSE 0.3057 m, MAE 0.0956 m, bias +0.0379 m), and across 187,158 mutually wet cells (&ge; 0.05 m) depth Pearson <var>r</var> is 0.7395 (Spearman <var>&rho;</var> = 0.7677, RMSE 0.4122 m, MAE 0.2225 m, bias +0.1320 m). Applying an approximate rounding correction (subtracting 0.1524 m mean upward rounding from the benchmark, equal to the 1-ft band midpoint) yields depth Spearman <var>&rho;</var> = 0.7957 across all 687,985 zone cells (RMSE 0.3252 m, MAE 0.1168 m, approximate bias +0.0838 m) and depth Pearson <var>r</var> = 0.7357 across 150,174 mutually wet cells (Spearman <var>&rho;</var> = 0.7619, RMSE 0.4857 m, MAE 0.3230 m, approximate bias +0.2727 m).
           </p>
           <p class="table-caption">
             <strong>Table 7.</strong> Tier B (SFPUC 100-Year Storm Flood Risk Map) like-for-like evaluation across SLR scenarios, comparing raw &ge; 0.1524 m cells against the SFPUC "deep and contiguous" filter (&ge; 0.1524 m over connected area &ge; 5,574 m<sup>2</sup>, half of a ~120,000 sq ft average SF city block).
@@ -751,36 +752,36 @@
               <tbody>
                 <tr>
                   <td>100-Yr + 0 ft SLR</td>
-                  <td class="num">0.3901 / 0.7188 / 0.1953</td>
-                  <td class="num">0.3582 / 0.5961 / 0.2344</td>
-                  <td class="num">0.2817 m vs. 0.0219 m</td>
+                  <td class="num">0.3911 / 0.7177 / 0.1961</td>
+                  <td class="num">0.3588 / 0.5945 / 0.2351</td>
+                  <td class="num">0.2829 m vs. 0.0212 m</td>
                 </tr>
                 <tr>
                   <td>100-Yr + 1 ft SLR</td>
-                  <td class="num">0.3945 / 0.7299 / 0.1909</td>
-                  <td class="num">0.3628 / 0.6238 / 0.2265</td>
-                  <td class="num">0.2845 m vs. 0.0273 m</td>
+                  <td class="num">0.3954 / 0.7288 / 0.1917</td>
+                  <td class="num">0.3633 / 0.6224 / 0.2272</td>
+                  <td class="num">0.2856 m vs. 0.0241 m</td>
                 </tr>
                 <tr>
                   <td>100-Yr + 3 ft SLR</td>
-                  <td class="num">0.4060 / 0.7643 / 0.1753</td>
-                  <td class="num">0.3755 / 0.7008 / 0.1998</td>
-                  <td class="num">0.2943 m vs. 0.0442 m</td>
+                  <td class="num">0.4066 / 0.7625 / 0.1763</td>
+                  <td class="num">0.3757 / 0.6982 / 0.2010</td>
+                  <td class="num">0.2986 m vs. 0.0327 m</td>
                 </tr>
                 <tr>
                   <td>100-Yr + 5 ft SLR</td>
-                  <td class="num">0.4217 / 0.8017 / 0.1559</td>
-                  <td class="num">0.3922 / 0.7702 / 0.1695</td>
-                  <td class="num">0.3081 m vs. 0.0684 m</td>
+                  <td class="num">0.4231 / 0.8009 / 0.1566</td>
+                  <td class="num">0.3932 / 0.7694 / 0.1701</td>
+                  <td class="num">0.3226 m vs. 0.0467 m</td>
                 </tr>
               </tbody>
             </table>
           </div>
           <p class="table-note">
-            <strong>Notes:</strong> <strong>SLR</strong> = sea level rise; <strong>HR</strong> = Hit Rate; <strong>FAR</strong> = False Alarm Ratio; <strong>CSI</strong> = Critical Success Index (all evaluated at &ge; 0.1524 m / 6 in). Half-block connected-area filter is 5,574 m<sup>2</sup> (half of an average ~275 &times; 436 ft SF city block); 0 ft SLR filtered CSI sensitivity is 0.2303 at 4,500 m<sup>2</sup> and 0.2359 at 6,500 m<sup>2</sup>.
+            <strong>Notes:</strong> <strong>SLR</strong> = sea level rise; <strong>HR</strong> = Hit Rate; <strong>FAR</strong> = False Alarm Ratio; <strong>CSI</strong> = Critical Success Index (all evaluated at &ge; 0.1524 m / 6 in). Half-block connected-area filter is 5,574 m<sup>2</sup> (half of an average ~275 &times; 436 ft SF city block); 0 ft SLR filtered CSI sensitivity is 0.2312 at 4,500 m<sup>2</sup> and 0.2367 at 6,500 m<sup>2</sup>.
           </p>
           <p>
-            In the Google Research Groundsource archive (332 records across 41 San Francisco sub-basins), the model flags all 41 sub-basins as flooded (TP = 37, FP = 4, FN = 0, TN = 0; hit rate = 1.0000, specificity = 0.0000, accuracy = 0.9024 = 37/41 base rate). With zero discrimination on negative sub-basins, Groundsource is not used for skill claims and serves only as a storm-date catalog. In Tier E (OpenFEMA NFIP; 259 tracts, 92 claims, $1,536,935 paid), 215 of 259 tracts (83.01%) have zero claims. Under ties-aware Kendall <var>&tau;</var><sub>b</sub>, modeled flooded land area remains associated with claim counts (<var>&tau;</var><sub>b</sub> = 0.1823, <var>p</var> = 0.0003; Spearman <var>&rho;</var> = 0.2289, <var>p</var> = 0.0002; binary-presence Mann&ndash;Whitney U AUC = 0.6765, <var>p</var> = 0.0001), while exposed building counts remain non-significant (<var>&tau;</var><sub>b</sub> = 0.0923, <var>p</var> = 0.1205; Spearman <var>&rho;</var> = 0.0956, <var>p</var> = 0.1248).
+            In the Google Research Groundsource archive (332 records across 41 San Francisco sub-basins), the model flags all 41 sub-basins as flooded (TP = 37, FP = 4, FN = 0, TN = 0; hit rate = 1.0000, specificity = 0.0000, accuracy = 0.9024 = 37/41 base rate). With zero discrimination on negative sub-basins, Groundsource is not used for skill claims and serves only as a storm-date catalog. In Tier E (OpenFEMA NFIP; 259 tracts, 92 claims, $1,536,935 paid), 215 of 259 tracts (83.01%) have zero claims. Under ties-aware Kendall <var>&tau;</var><sub>b</sub>, modeled flooded land area remains associated with claim counts (<var>&tau;</var><sub>b</sub> = 0.1831, <var>p</var> = 0.0002; Spearman <var>&rho;</var> = 0.2300, <var>p</var> = 0.0002; binary-presence Mann&ndash;Whitney U AUC = 0.6774, <var>p</var> = 0.0001), while exposed building counts remain non-significant (<var>&tau;</var><sub>b</sub> = 0.0923, <var>p</var> = 0.1205; Spearman <var>&rho;</var> = 0.0956, <var>p</var> = 0.1248).
           </p>
           <h3 id="sec-res-v06-phase3">Sensitivity Analyses</h3>
           <p>
@@ -902,7 +903,7 @@
 
           <h3 id="sec-res-v07-decomp">Hazard Decomposition &amp; Pluvial Benchmark</h3>
           <p>
-            Evaluating <code>100yr_rain</code> (constant MSL) alongside <code>100yr_slr0ft</code> isolates the coastal contribution to Tier B false alarms. Although SFPUC's published disclaimers differ across revisions (Table 7), the December 2024 disclaimer describes storm-only flooding and excludes Bay and Pacific inundation (SFPUC, 2024), making <code>100yr_rain</code> the closest like-for-like comparison (Table 10). Removing tidal overtopping reduces filtered FAR from 0.5961 to 0.4996 and raises filtered CSI from 0.2344 to 0.2626, while leaving mutually-wet depth agreement essentially unchanged (<var>r</var> = 0.7310 vs. 0.7361; <var>&rho;</var> = 0.7620 vs. 0.7626).
+            Evaluating <code>100yr_rain</code> (constant MSL) alongside <code>100yr_slr0ft</code> isolates the coastal contribution to Tier B false alarms. Although SFPUC's published disclaimers differ across revisions (Table 7), the December 2024 disclaimer describes storm-only flooding and excludes Bay and Pacific inundation (SFPUC, 2024), making <code>100yr_rain</code> the closest like-for-like comparison (Table 10). Removing tidal overtopping reduces filtered FAR from 0.5945 to 0.4974 and raises filtered CSI from 0.2351 to 0.2635, while leaving mutually-wet depth agreement essentially unchanged (<var>r</var> = 0.7308 vs. 0.7357; <var>&rho;</var> = 0.7613 vs. 0.7619).
           </p>
           <p class="table-caption">
             <strong>Table 10.</strong> Tier B SFPUC 100-year benchmark comparison: Rain-Only primary (<code>100yr_rain</code>) vs. Compound for comparison (<code>100yr_slr0ft</code>).
@@ -921,24 +922,24 @@
               <tbody>
                 <tr>
                   <td><code>100yr_rain</code> (Rain-Only, primary)</td>
-                  <td class="num">0.3887 / 0.6776 / 0.2139</td>
-                  <td class="num">0.3559 / 0.4996 / 0.2626</td>
-                  <td class="num">0.3274 m / +0.0818 m</td>
-                  <td class="num">0.4872 m / 0.7310 / 0.7620</td>
+                  <td class="num">0.3897 / 0.6762 / 0.2149</td>
+                  <td class="num">0.3565 / 0.4974 / 0.2635</td>
+                  <td class="num">0.3279 m / +0.0823 m</td>
+                  <td class="num">0.4886 m / 0.7308 / 0.7613</td>
                 </tr>
                 <tr>
                   <td><code>100yr_slr0ft</code> (Compound, for comparison)</td>
-                  <td class="num">0.3901 / 0.7188 / 0.1953</td>
-                  <td class="num">0.3582 / 0.5961 / 0.2344</td>
-                  <td class="num">0.3247 m / +0.0833 m</td>
-                  <td class="num">0.4842 m / 0.7361 / 0.7626</td>
+                  <td class="num">0.3911 / 0.7177 / 0.1961</td>
+                  <td class="num">0.3588 / 0.5945 / 0.2351</td>
+                  <td class="num">0.3252 m / +0.0838 m</td>
+                  <td class="num">0.4857 m / 0.7357 / 0.7619</td>
                 </tr>
               </tbody>
             </table>
           </div>
 
           <p>
-            Partitioning the four major historical AR hindcasts (excluding the sub-threshold February 2024 holdout, which produced negligible modeled ponding) into mutually exclusive driver classes following Grimley et al. (2025) indicates that rainfall alone accounts for 54.1%&ndash;82.5% of flooded valid-land area (&ge; 0.05 m; Table 11). Total Eq. 5 compound interaction synergy (&Delta;d<sub>synergy</sub> &ge; 0.05 m) is largest during the November 22, 2024 AR (0.468 km<sup>2</sup>); its localized maximum (1.477 m) occurs at the Mission Creek shoreline mouth (37.777&deg;N, 122.389&deg;W; DEM 1.60 m NAVD88), pointing to localized creek-mouth backwater and boundary interaction rather than widespread inland street synergy. Under Coast-Only forcing, flooded valid-land area (&ge; 0.05 m) increases from 0.853 to 4.698 km<sup>2</sup> across 0 to +5 ft SLR for the Winter Storm Tide tier and from 1.276 to 6.026 km<sup>2</sup> for the 100-year extreme coastal surge tier (NOAA 1% AEP stillwater).
+            Partitioning the four major historical AR hindcasts (excluding the sub-threshold February 2024 holdout, which produced negligible modeled ponding) into mutually exclusive driver classes following Grimley et al. (2025) indicates that rainfall alone accounts for 54.2%&ndash;82.5% of flooded valid-land area (&ge; 0.05 m; Table 11). Total Eq. 5 compound interaction synergy (&Delta;d<sub>synergy</sub> &ge; 0.05 m) is largest during the November 22, 2024 AR (0.468 km<sup>2</sup>); its localized maximum (1.456 m) occurs at the Mission Creek shoreline mouth (37.777&deg;N, 122.389&deg;W; DEM 1.60 m NAVD88), pointing to localized creek-mouth backwater and boundary interaction rather than widespread inland street synergy. Under Coast-Only forcing, flooded valid-land area (&ge; 0.05 m) increases from 0.853 to 4.707 km<sup>2</sup> across 0 to +5 ft SLR for the Winter Storm Tide tier and from 1.271 to 6.028 km<sup>2</sup> for the 100-year extreme coastal surge tier (NOAA 1% AEP stillwater).
           </p>
           <p class="table-caption">
             <strong>Table 11.</strong> Four-AR historical hazard decomposition over valid land (&ge; 0.05 m / 2 in) into four mutually exclusive driver classes (Rain Driver, Coast Driver, Both, and Synergy-Only) plus total Eq. 5 synergy extent (Grimley et al., 2025).
@@ -961,32 +962,32 @@
               <tbody>
                 <tr>
                   <td>Oct 24, 2021 AR</td>
-                  <td class="num">2.565</td>
+                  <td class="num">2.558</td>
                   <td class="num">0.508</td>
-                  <td class="num">2.833</td>
-                  <td class="num">2.314 (81.7%)</td>
+                  <td class="num">2.826</td>
+                  <td class="num">2.306 (81.6%)</td>
                   <td class="num">0.257 (9.1%)</td>
-                  <td class="num">0.250 (8.8%)</td>
+                  <td class="num">0.251 (8.9%)</td>
                   <td class="num">0.012 (0.4%)</td>
                   <td class="num">0.043</td>
                 </tr>
                 <tr>
                   <td>Dec 31, 2022 AR</td>
-                  <td class="num">2.036</td>
+                  <td class="num">2.034</td>
                   <td class="num">0.503</td>
-                  <td class="num">2.349</td>
-                  <td class="num">1.827 (77.8%)</td>
-                  <td class="num">0.293 (12.5%)</td>
-                  <td class="num">0.209 (8.9%)</td>
+                  <td class="num">2.346</td>
+                  <td class="num">1.824 (77.7%)</td>
+                  <td class="num">0.292 (12.5%)</td>
+                  <td class="num">0.210 (8.9%)</td>
                   <td class="num">0.020 (0.8%)</td>
                   <td class="num">0.082</td>
                 </tr>
                 <tr>
                   <td>Jan 9, 2023 AR</td>
-                  <td class="num">0.808</td>
+                  <td class="num">0.809</td>
                   <td class="num">0.507</td>
-                  <td class="num">1.120</td>
-                  <td class="num">0.607 (54.1%)</td>
+                  <td class="num">1.121</td>
+                  <td class="num">0.607 (54.2%)</td>
                   <td class="num">0.306 (27.3%)</td>
                   <td class="num">0.200 (17.9%)</td>
                   <td class="num">0.008 (0.7%)</td>
@@ -994,12 +995,12 @@
                 </tr>
                 <tr>
                   <td>Nov 22, 2024 AR</td>
-                  <td class="num">2.821</td>
+                  <td class="num">2.827</td>
                   <td class="num">0.406</td>
-                  <td class="num">3.164</td>
-                  <td class="num">2.610 (82.5%)</td>
-                  <td class="num">0.193 (6.1%)</td>
-                  <td class="num">0.211 (6.7%)</td>
+                  <td class="num">3.166</td>
+                  <td class="num">2.613 (82.5%)</td>
+                  <td class="num">0.190 (6.0%)</td>
+                  <td class="num">0.214 (6.8%)</td>
                   <td class="num">0.149 (4.7%)</td>
                   <td class="num">0.468</td>
                 </tr>
@@ -1017,13 +1018,13 @@
 
           <h3 id="sec-disc-drainage">Why Uniform Tier 0 Outperformed Spatially Scaled Drainage</h3>
           <p>
-            Uniform Tier 0 drainage (5.0 mm/hr) outperformed NLCD-imperviousness-scaled Tier 1a and Tier 1b in San Francisco, even after removing un-matched over-abstraction through exact domain-mean rate matching. In San Francisco's combined-sewer core, the most flood-prone topographic bowls (SOMA, Alemany, and downtown) are also the most impervious cells (80&ndash;100% impervious). Scaling 2D drainage upward with imperviousness removes more than 5.0 mm/hr directly inside those bowls while lowering removal on pervious parks, starving street ponding and dropping SFPUC CSI from 0.1953 to 0.1689. Shifting to AMC-III uniformly increases runoff across pervious and semi-pervious soils, lifting 311 capture by 5.50 percentage points at the cost of broader false-positive road inundation (Tier C lift fell from 1.338&times; to 1.252&times;, and Tier C AUC fell by 0.0044). For the 2.5&ndash;20.0 mm/hr uniform drainage sensitivity sweep, see Table 8.
+            Uniform Tier 0 drainage (5.0 mm/hr) outperformed NLCD-imperviousness-scaled Tier 1a and Tier 1b in San Francisco, even after removing un-matched over-abstraction through exact domain-mean rate matching. In San Francisco's combined-sewer core, the most flood-prone topographic bowls (SOMA, Alemany, and downtown) are also the most impervious cells (80&ndash;100% impervious). Scaling 2D drainage upward with imperviousness removes more than 5.0 mm/hr directly inside those bowls while lowering removal on pervious parks, starving street ponding (in the v0.6 ablation, dropping SFPUC CSI from 0.1953 to 0.1689; Table 3). Shifting to AMC-III uniformly increases runoff across pervious and semi-pervious soils, lifting 311 capture by 5.50 percentage points at the cost of broader false-positive road inundation (Tier C lift fell from 1.338&times; to 1.252&times;, and Tier C AUC fell by 0.0044). For the 2.5&ndash;20.0 mm/hr uniform drainage sensitivity sweep, see Table 8.
           </p>
           <p>
-            <strong>Field-checked model agreement example (Cayuga Ave).</strong> Along the Cayuga Avenue corridor in southern San Francisco, modeled pluvial ponding closely matches both the SFPUC 100-year flood-risk map and documented historical street flooding (<a href="https://www.sfgate.com/politics/article/Low-lying-neighborhood-flooded-again-despite-5979140.php" target="_blank" rel="noopener noreferrer">SFGate, 2014</a>).
+            <strong>Field-checked model agreement example (Cayuga Ave).</strong> Along the Cayuga Avenue corridor in southern San Francisco, modeled pluvial ponding matches both the SFPUC 100-year flood-risk map and documented historical street flooding (Lagos, 2014).
           </p>
           <p>
-            The two holdout storms behave very differently. During the Nov 2024 AR (70.3 mm MRMS mean with intense convective bursts), modeled ponding reaches 57.09% 25 m capture (1.524&times; right-of-way lift, 0.6125 AUC; 1.749&times; valid-land lift, 0.6419 AUC) and is included in the web viewer. On the Feb 2024 AR (54.7 mm mean, 141 311 reports), the model scores at chance: 0.71% 25 m capture (0.373&times; right-of-way lift, 0.5057 AUC; 0.268&times; valid-land lift, 0.4980 AUC). Rainfall during that event stayed mostly below 5.0 mm/hr in the hourly MRMS product, which can smooth out shorter street-ponding bursts, so reported 311 and traffic incidents likely reflect clogged catch basins and wind-downed trees rather than widespread overland ponding.
+            The two holdout storms behave very differently. During the Nov 2024 AR (70.3 mm MRMS mean with intense convective bursts), modeled ponding reaches 56.90% 25 m capture (1.517&times; right-of-way lift, 0.6110 AUC; 1.745&times; valid-land lift, 0.6412 AUC) and is included in the web viewer. On the Feb 2024 AR (54.7 mm mean, 141 311 reports), the model scores at chance: 0.71% 25 m capture (0.373&times; right-of-way lift, 0.5056 AUC; 0.268&times; valid-land lift, 0.4980 AUC). Rainfall during that event stayed mostly below 5.0 mm/hr in the hourly MRMS product, which can smooth out shorter street-ponding bursts, so reported 311 and traffic incidents likely reflect clogged catch basins and wind-downed trees rather than widespread overland ponding.
           </p>
 
           <h3 id="sec-limitations">Limitations &amp; Model Boundaries</h3>
@@ -1031,13 +1032,10 @@
             Two forcing and parameter-transfer uncertainties directly affect the synthetic stress scenarios. First, the 5.0 mm/hr effective drainage rate was evaluated on hourly (60-minute) MRMS hindcasts but is applied to 15-minute alternating-block design storms, so design-storm flood extents may be biased wet relative to the hindcast evaluation. Second, modeled extents are highly sensitive to assumed storm shape (Table 9): replacing the 15-minute alternating block with the NOAA Atlas 14 Vol. 6 50% median temporal distribution cuts the 100-year 0 ft SLR flooded area (&ge; 0.05 m) by ~44% (7.367 to 4.145 km<sup>2</sup>) and roughly halves SFPUC filtered CSI (0.2351 to 0.1196). Because the Atlas 14 median curve smooths individual storm peaks, it represents a low-intensity bound rather than the "correct" storm shape, and design-storm depths should be interpreted accordingly.
           </p>
           <p>
-            Flat-street nuisance ponding under uniform Tier 0 in separate-MS4 flatlands remains to be tested using mean-rate-matched Tier 1a/1b drainage and optional Tier 2 municipal GIS inputs. Pumped coastal polders (such as East Palo Alto, Foster City, and Bay Farm Island) will incorporate explicit <code>polder_mask_source</code> exclusions and SFINCS pump structures, and open-coast Pacific wave setup and runup at Ocean Beach can be coupled through SFINCS SnapWave (Leijnse et al., 2021).
+            Flat-street nuisance ponding under uniform Tier 0 in separate-MS4 flatlands remains to be tested using mean-rate-matched Tier 1a/1b drainage and optional Tier 2 municipal GIS inputs. Without complete 1D pipe-invert elevations and hydraulic grade lines across 101 Bay Area jurisdictions, subsurface trunk surcharging, individual clogged catch basins, and uphill lateral backups cannot be explicitly resolved in a 2D-only model. Although simplified upwind advection is enabled, SFINCS's local-inertial formulation is not a shock-capturing full shallow-water solver. As shown by de Almeida &amp; Bates (2013), the local-inertial equations agree well with the full shallow-water equations for Froude numbers below roughly 0.5, with growing errors (milder depth gradients and slower wave propagation) as Froude number rises; consequently, supercritical sheetflow on steep hillsides (such as Twin Peaks or Bernal Heights) remains approximate (Leijnse et al., 2021; van Ormondt et al., 2025).
           </p>
           <p>
-            Without complete 1D pipe-invert elevations and hydraulic grade lines across 101 Bay Area jurisdictions, subsurface trunk surcharging, individual clogged catch basins, and uphill lateral backups cannot be explicitly resolved in a 2D-only model. Although simplified upwind advection is enabled, SFINCS's local-inertial formulation is not a shock-capturing full shallow-water solver. As shown by de Almeida &amp; Bates (2013), the local-inertial equations agree well with the full shallow-water equations for Froude numbers below roughly 0.5, with growing errors (milder depth gradients and slower wave propagation) as Froude number rises; consequently, supercritical sheetflow on steep hillsides (such as Twin Peaks or Bernal Heights) remains approximate (Leijnse et al., 2021; van Ormondt et al., 2025).
-          </p>
-          <p>
-            Four additional physical and statistical limitations are not yet represented in the current model and are planned to be addressed in future updates:
+            <strong>Model-wide limitations planned for future versions:</strong>
           </p>
           <ul>
             <li>
@@ -1053,10 +1051,23 @@
               <strong>Outfall &amp; treatment capacity under SLR.</strong> Coastal combined-sewer outfall and wastewater treatment capacity constraints under rising tailwater are not explicitly resolved (Hummel et al., 2018).
             </li>
             <li>
+              <strong>Open-coast Pacific wave setup and runup.</strong> Coastal scenarios are still-water (tide plus surge); open-coast Pacific wave setup and runup along Ocean Beach, Fort Funston, and Baker Beach are not modeled, so coastal flooding there is likely underestimated (see <a href="https://www.usgs.gov/centers/pcmsc/science/coastal-storm-modeling-system-cosmos" target="_blank" rel="noopener noreferrer">USGS CoSMoS</a> / <a href="https://ourcoastourfuture.org/" target="_blank" rel="noopener noreferrer">Our Coast, Our Future</a>; future coupling via SFINCS SnapWave, Leijnse et al., 2021).
+            </li>
+            <li>
+              <strong>Pumped basins and coastal polders.</strong> Mechanical pump stations&mdash;both in pumped coastal polders (such as East Palo Alto, Foster City, and Bay Farm Island) and in depressed urban sumps&mdash;are not modeled in v0.7 and are planned via <code>polder_mask_source</code> exclusions and SFINCS pump structures in v0.8.
+            </li>
+          </ul>
+
+          <h3 id="sec-local-artifacts">Known Local Artifacts</h3>
+          <p>
+            Places where the map is known to over- or under-state flooding for a specific, identified reason:
+          </p>
+          <ul>
+            <li>
               <strong>Engineered &amp; pumped basins and depressed low points.</strong> Sunken facilities and depressed corridors that rely on mechanical pumps rather than gravity outflow&mdash;including the Oceanside WPCP / SF Zoo basin, Kezar Stadium, the SFSU athletic bowl, the I-280 Daly City BART sag, the Cesar Chavez / US-101 "Hairball" interchange pit, the Geary/Fillmore underpass (full sag), the Presidio Battery eastbound east-approach sag, and sunken BART/Muni/Caltrain rail portals&mdash;are not pumped in v0.7 and may show artificial ponding.
             </li>
             <li>
-              <strong>Local storm-drain upgrades vs. uniform 5 mm/hr Tier 0.</strong> Because storm-drain capacity is represented only by the uniform 5 mm/hr Tier 0 rate, areas with dedicated drainage upgrades can look worse than reality. For example, at Mason Street / Crissy Field, historic flooding led to a proposed replacement and extension of the IJKL outfall as part of the Presidio Parkway project (<a href="https://parkplanning.nps.gov/projectHome.cfm?projectId=46130" target="_blank" rel="noopener noreferrer">NPS PEPC #46130</a>); beach outfalls like this also depend on tide and sand conditions, which the model does not represent.
+              <strong>Local storm-drain upgrades vs. uniform 5 mm/hr Tier 0.</strong> Because storm-drain capacity is represented only by the uniform 5 mm/hr Tier 0 rate, areas with dedicated drainage upgrades can look worse than reality. At Mason Street / Crissy Field, historic flooding led to a proposed replacement and extension of the IJKL outfall as part of the Presidio Parkway project (<a href="https://parkplanning.nps.gov/projectHome.cfm?projectId=46130" target="_blank" rel="noopener noreferrer">NPS PEPC #46130</a>); beach outfalls also depend on tide and sand conditions not represented in the model.
             </li>
             <li>
               <strong>Park lawns &amp; sports fields.</strong> Large irrigated lawns and athletic fields (such as Golden Gate Park Big Rec / Nealon fields and Little Rec fields) may infiltrate or drain via subsurface field drains better than their NLCD-based Curve Number implies.
@@ -1065,10 +1076,7 @@
               <strong>Tunnel &amp; underpass culverts.</strong> Covered tunnels and underpasses are represented as idealized SFINCS type-2 culverts with assumed screening capacities (including an assumed 2 m diameter pipe for Lobos Creek); real tunnel drains can be overwhelmed or clogged in large storms.
             </li>
             <li>
-              <strong>Southern domain edge effects.</strong> Low-lying areas near the southern San Mateo County boundary (such as Bayshore rail yard and the Daly City border) are subject to outflow-edge proximity effects until the model extends south in v0.8.
-            </li>
-            <li>
-              <strong>Compound/coast-mode shoreline flooding above MHHW.</strong> Shoreline inundation on ground above local MHHW (~1.80 m NAVD88 at Presidio) in Compound and Coast-Only modes is expected physical inundation under the assumed winter storm tide, not a mask artifact.
+              <strong>Southern domain edge effects.</strong> Low-lying areas near the southern San Mateo County boundary (such as Bayshore rail yard and the Daly City border) are subject to outflow-edge proximity effects until a future regional expansion.
             </li>
             <li>
               <strong>20 m grid diagonal sawtooth.</strong> Isolated diagonal streaks such as the Cayuga Avenue diagonal sawtooth are a 20 m computational grid resolution limit (scheduled for a 10 m pass in v0.8).
@@ -1096,7 +1104,7 @@
         <section id="sec-availability" class="content-section">
           <h2>Code and Data Availability</h2>
           <p>
-            Model code, configurations, and validation scripts for this release are available at <a href="https://github.com/petermodracee/bay-urban-flood-map" target="_blank" rel="noopener noreferrer">https://github.com/petermodracee/bay-urban-flood-map</a> (release v0.7.0) and archived at Zenodo (DOI: [CODE_DOI]). Model output rasters are archived separately (DOI: [DATA_DOI]) under CC BY 4.0. Input datasets and their licenses are listed in Table 12.
+            Model code, configurations, and validation scripts for this release are available at <a href="https://github.com/petermodracee/bay-urban-flood-map" target="_blank" rel="noopener noreferrer">https://github.com/petermodracee/bay-urban-flood-map</a> (release v0.7.0) and archived at Zenodo (see the Zenodo record linked from the repository README). Model output rasters are archived separately (see the Zenodo record linked from the repository README) under CC BY 4.0. Input datasets and their licenses are listed in Table 12.
           </p>
         </section>
 
@@ -1235,6 +1243,9 @@
             </li>
             <li>
               <strong>Kontokosta, C. E., &amp; Hong, B. (2021).</strong> Bias in smart city governance: How socio-spatial disparities in 311 complaint behavior impact the fairness of data-driven decisions. <em>Sustainable Cities and Society</em>, 64, 102503. <a href="https://doi.org/10.1016/j.scs.2020.102503" target="_blank" rel="noopener noreferrer">https://doi.org/10.1016/j.scs.2020.102503</a>
+            </li>
+            <li>
+              <strong>Lagos, M. (2014).</strong> Low-lying neighborhood flooded again, despite S.F.'s promise. <em>San Francisco Chronicle / SFGate</em>. <a href="https://www.sfgate.com/politics/article/Low-lying-neighborhood-flooded-again-despite-5979140.php" target="_blank" rel="noopener noreferrer">https://www.sfgate.com/politics/article/Low-lying-neighborhood-flooded-again-despite-5979140.php</a>
             </li>
             <li>
               <strong>Leijnse, T. W. B., van Ormondt, M., Nederhoff, K., &amp; van Dongeren, A. R. (2021).</strong> Modeling compound flooding in coastal systems using a computationally efficient reduced-physics solver: Including fluvial, pluvial, tidal, wind- and wave-driven processes. <em>Coastal Engineering</em>, 163, 103796. <a href="https://doi.org/10.1016/j.coastaleng.2020.103796" target="_blank" rel="noopener noreferrer">https://doi.org/10.1016/j.coastaleng.2020.103796</a>
