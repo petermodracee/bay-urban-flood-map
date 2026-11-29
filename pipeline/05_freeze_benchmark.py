@@ -52,6 +52,25 @@ def event_split_label(event_id: str) -> str:
     return "unspecified"
 
 
+def strip_non_reproducible_fields(
+    obj: Any,
+    *,
+    drop_keys: frozenset[str] = frozenset(
+        {"neighborhood_breakdown", "top_missed_clusters"}
+    ),
+) -> Any:
+    """Recursively drop non-reproducible diagnostic keys from reference payloads."""
+    if isinstance(obj, dict):
+        return {
+            k: strip_non_reproducible_fields(v, drop_keys=drop_keys)
+            for k, v in obj.items()
+            if k not in drop_keys
+        }
+    if isinstance(obj, list):
+        return [strip_non_reproducible_fields(v, drop_keys=drop_keys) for v in obj]
+    return obj
+
+
 def trim_point_observations(
     gdf: gpd.GeoDataFrame,
     *,
@@ -60,8 +79,9 @@ def trim_point_observations(
     category_col: str,
     event_id: str,
     split: str,
+    extra_cols: tuple[str, ...] = (),
 ) -> gpd.GeoDataFrame:
-    """Trim point observations to (id, timestamp, category, lon, lat, event, split) in EPSG:4326."""
+    """Trim point observations to (id, timestamp, category, lon, lat, [extra_cols], event, split) in EPSG:4326."""
     if gdf.crs is None:
         raise ValueError("Input GeoDataFrame is missing CRS.")
     gdf_4326 = (
@@ -69,20 +89,22 @@ def trim_point_observations(
         if CRS.from_user_input(gdf.crs) != CRS.from_user_input("EPSG:4326")
         else gdf.copy()
     )
-    out = gpd.GeoDataFrame(
-        {
-            "id": gdf_4326[id_col].astype(str).to_numpy(),
-            "timestamp": gdf_4326[timestamp_col].astype(str).to_numpy(),
-            "category": gdf_4326[category_col].astype(str).to_numpy(),
-            "lon": gdf_4326.geometry.x.astype(float).round(7).to_numpy(),
-            "lat": gdf_4326.geometry.y.astype(float).round(7).to_numpy(),
-            "event": str(event_id),
-            "split": str(split),
-        },
+    data: dict[str, Any] = {
+        "id": gdf_4326[id_col].astype(str).to_numpy(),
+        "timestamp": gdf_4326[timestamp_col].astype(str).to_numpy(),
+        "category": gdf_4326[category_col].astype(str).to_numpy(),
+        "lon": gdf_4326.geometry.x.astype(float).round(7).to_numpy(),
+        "lat": gdf_4326.geometry.y.astype(float).round(7).to_numpy(),
+    }
+    for col in extra_cols:
+        data[col] = gdf_4326[col].to_numpy()
+    data["event"] = str(event_id)
+    data["split"] = str(split)
+    return gpd.GeoDataFrame(
+        data,
         geometry=gdf_4326.geometry.to_numpy(),
         crs="EPSG:4326",
     )
-    return out
 
 
 def build_control_points_gdf(
@@ -263,7 +285,7 @@ def _write_data_dictionary(out_path: Path) -> None:
 `id, timestamp, category, lon, lat, event, split` (free-text `service_details`, `address`, and `neighborhood` stripped; filtered to `valid_land_mask`).
 
 ### `tier_c_dispatches/sf_tier_c_*.gpkg` & `sf_tier_c_all_events.csv`
-`id, timestamp, category, lon, lat, event, split` (snapped to OSM right-of-way within 50 m and filtered to `valid_land_mask`).
+`id, timestamp, category, lon, lat, orig_lon, orig_lat, event, split` (`lon, lat` and geometry are snapped to OSM right-of-way within 50 m; `orig_lon, orig_lat` preserve the original un-snapped observation coordinates; filtered to `valid_land_mask`).
 
 ### `tier_b_sfpuc/`
 - `sfpuc_100yr_flood_risk.gpkg` (`jzu3-4yxp`): SFPUC 100-yr storm flood risk polygon (`EPSG:4326`).
@@ -449,11 +471,14 @@ def freeze_benchmark(
         trimmed_311.to_file(output_dir / d_rel, driver="GPKG")
         all_311_dfs.append(trimmed_311.drop(columns="geometry"))
 
-        # Tier C (emergency dispatches, road-snapped & valid-land filtered)
+        # Tier C (emergency dispatches: preserve orig_lon/orig_lat, road-snap, valid-land filter)
         raw_c = gpd.read_file(REPO_ROOT / ev["road_closures_file"])
         if raw_c.crs is None:
             raw_c = raw_c.set_crs(proj_crs)
+        raw_c_4326 = raw_c.to_crs("EPSG:4326")
         raw_c_utm = raw_c.to_crs(proj_crs)
+        raw_c_utm["orig_lon"] = raw_c_4326.geometry.x.astype(float).round(7).to_numpy()
+        raw_c_utm["orig_lat"] = raw_c_4326.geometry.y.astype(float).round(7).to_numpy()
         snapped_c, _ = val_mod.snap_points_to_roads(
             raw_c_utm, roads_utm, max_snap_distance_m=50.0
         )
@@ -467,6 +492,7 @@ def freeze_benchmark(
             category_col="category",
             event_id=ev_id,
             split=split,
+            extra_cols=("orig_lon", "orig_lat"),
         )
         c_rel = f"tier_c_dispatches/sf_tier_c_{ev_id}.gpkg"
         trimmed_c.to_file(output_dir / c_rel, driver="GPKG")
@@ -610,7 +636,17 @@ def freeze_benchmark(
         / "validation_ensemble_metrics.json"
     )
 
-    rescore_data = json.loads(rescore_json_path.read_text(encoding="utf-8"))
+    rescore_data = strip_non_reproducible_fields(
+        json.loads(rescore_json_path.read_text(encoding="utf-8"))
+    )
+    if "tier_b_sfpuc" in rescore_data:
+        rescore_data["tier_b_sfpuc"]["sfpuc_disclaimer_summary"] = (
+            "Unclear across published disclaimers: Dec 2024 disclaimer describes "
+            "stormwater runoff only (deep and contiguous >= 6 in over >= half an "
+            "average City block) and excludes Bay/Pacific inundation, whereas July "
+            "2019 disclaimer stated the model accounted for projected sea level rise "
+            "and storm surge causing elevated Bay levels."
+        )
     phase3_data = json.loads(phase3_json_path.read_text(encoding="utf-8"))
     ensemble_data = json.loads(ensemble_json_path.read_text(encoding="utf-8"))
 
