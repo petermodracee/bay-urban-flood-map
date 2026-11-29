@@ -45,7 +45,7 @@
         "operatingSystem": "Web",
         "isAccessibleForFree": true,
         "license": "https://www.apache.org/licenses/LICENSE-2.0",
-        "softwareVersion": "0.6.1",
+        "softwareVersion": "0.7.0",
         "codeRepository": "https://github.com/petermodracee/bay-urban-flood-map",
         "inLanguage": "en",
         "spatialCoverage": {
@@ -98,8 +98,41 @@
         <div id="hotspot-chips" class="hotspot-chips"></div>
       </div>
 
+      <div class="control-group" id="hazard-mode-group">
+        <span class="control-label">Hazard Mode</span>
+        <div class="mode-toggle">
+          <button
+            id="mode-rain-btn"
+            type="button"
+            class="mode-btn"
+            data-mode="rain"
+            aria-pressed="false"
+          >
+            Rain Only
+          </button>
+          <button
+            id="mode-compound-btn"
+            type="button"
+            class="mode-btn active"
+            data-mode="compound"
+            aria-pressed="true"
+          >
+            Compound
+          </button>
+          <button
+            id="mode-coast-btn"
+            type="button"
+            class="mode-btn"
+            data-mode="coast"
+            aria-pressed="false"
+          >
+            Coast Only
+          </button>
+        </div>
+      </div>
+
       <div class="control-group">
-        <label for="storm-select">Storm Event</label>
+        <label id="storm-select-label" for="storm-select">Modeled Storm Event</label>
         <select id="storm-select" disabled>
           <option value="">Loading scenarios…</option>
         </select>
@@ -122,7 +155,7 @@
             class="metric-btn active"
             data-metric="depth"
           >
-            Total Depth
+            Depth
           </button>
           <button
             id="metric-delta-btn"
@@ -131,9 +164,20 @@
             data-metric="delta"
             disabled
           >
-            Added SLR Delta
+            SLR Delta
+          </button>
+          <button
+            id="metric-synergy-btn"
+            type="button"
+            class="metric-btn"
+            data-metric="synergy"
+            disabled
+          >
+            Synergy
           </button>
         </div>
+        <p id="scenario-stats" class="scenario-stats" hidden></p>
+        <div id="empty-scenario-badge" class="empty-scenario-badge" role="status" hidden></div>
       </div>
 
       <div class="control-group">

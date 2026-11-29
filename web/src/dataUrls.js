@@ -117,8 +117,16 @@ export async function resolveManifestUrl({
 	const pointerUrl = resolveLatestPointerUrl(rawBaseUrl, origin);
 	const response = await fetchImpl(pointerUrl, { cache: "no-store" });
 	if (response.ok) {
-		const pointer = await response.json();
-		return resolveManifestFromLatestPointer(pointer, rawBaseUrl, origin);
+		const contentType = response.headers?.get?.("content-type") ?? "";
+		if (/text\/html/i.test(contentType)) {
+			return resolveDataAssetUrl("manifest.json", rawBaseUrl, origin);
+		}
+		try {
+			const pointer = await response.json();
+			return resolveManifestFromLatestPointer(pointer, rawBaseUrl, origin);
+		} catch {
+			return resolveDataAssetUrl("manifest.json", rawBaseUrl, origin);
+		}
 	}
 	if (response.status === 404) {
 		return resolveDataAssetUrl("manifest.json", rawBaseUrl, origin);

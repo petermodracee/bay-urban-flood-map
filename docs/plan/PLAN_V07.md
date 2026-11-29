@@ -1,6 +1,6 @@
 # PLAN_V07.md — Hazard Mode Separation (Rain-Only, Coast-Only & Compound) & First Zenodo DOI Release
 
-**Goal:** Split the current compound-only model into three explicit, cleanly decomposable hazard modes — **Rain Only** (pluvial), **Compound** (rain + tide/surge), and **Coast Only** (tide/surge, zero rainfall) — before minting the project's first permanent Zenodo Code and Dataset DOIs. This resolves three methodological gaps exposed during `v0.6.1`: (1) inland, non-tidal Bay Area cities cannot be forced with coastal `msk = 2` tides; (2) SFPUC's 100-year benchmark excludes Bay tides, so Tier B validation belongs on a true rain-only run; and (3) separating dry-day coastal inundation (including historic king-tide / 100-yr coastal surge levels) from nonlinear compound rain–tide synergy makes SLR impacts transparent.
+**Goal:** Split the current compound-only model into three explicit, cleanly decomposable hazard modes — **Rain Only** (pluvial), **Compound** (rain + tide/surge), and **Coast Only** (tide/surge, zero rainfall) — before minting the project's first permanent Zenodo Code and Dataset DOIs. This resolves three methodological gaps exposed during `v0.6.1`: (1) inland, non-tidal Bay Area cities cannot be forced with coastal `msk = 2` tides; (2) SFPUC's December 2024 disclaimer describes storm-only flooding (excluding Bay/Pacific inundation, even though the 2019 disclaimer noted SLR/surge assumptions), so a true rain-only run is the closest like-for-like Tier B comparison; and (3) separating dry-day coastal inundation (including historic king-tide / 100-yr coastal surge levels) from nonlinear compound rain–tide synergy makes SLR impacts transparent.
 
 ---
 
@@ -60,16 +60,16 @@
 ---
 
 ## Phase 4: Web Viewer 3-Way Toggle & Methodology Pages (`web/`, `docs/`)
-- [ ] Add the **3-way Hazard Mode segmented toggle** (`Rain Only` | `Compound` | `Coast Only`, centered on `Compound` by default) to `web/index.html` and `web/src/main.js`, with backwards-compatible `#mode=rain|compound|coast` URL hash state:
+- [x] Add the **3-way Hazard Mode segmented toggle** (`Rain Only` | `Compound` | `Coast Only`, centered on `Compound` by default) to `web/index.html` and `web/src/main.js`, with backwards-compatible `#mode=rain|compound|coast` URL hash state:
   - **Rain Only:** Storm selector (`100-Yr`, `10-Yr`, Historical ARs); SLR disabled with `"Constant MSL (Bay)"` / `"Free Outflow"` indicator; Metric locked to `Depth`.
   - **Compound (default):** Storm selector + SLR selector + Metric (`Depth` | `SLR Delta` | `Compound Synergy`).
   - **Coast Only:** Coastal Tide selector (`Winter Storm Tide (MHHW + 0.35 m)` | `100-Yr Coastal Surge` | Historical AR Observed Tides) + SLR selector (`0 / +1 / +3 / +5 ft`, disabled for observed tides) + Metric (`Depth` | `SLR Delta`).
   - **Inland-only graceful degradation:** When a region's `manifest.json` contains only `"mode": "rain"` scenarios, automatically lock/hide `Compound` and `Coast Only` in the toggle (covered by JS unit tests).
   - **Empty-scenario notice:** Display a clear non-error badge (e.g., *"No compound synergy $\ge$ 2 in for this scenario"*) when `wet_area_km2 === 0`, alongside per-scenario summary stats.
-- [ ] Enhance **Click-to-Query Popup** in **Compound** mode to query the matching `rain` and `coast` COGs via `locationValues` and display the inline hazard attribution (`Compound`, `Rain only`, `Coast only`, `Synergy`).
-- [ ] Add a distinct color ramp and legend entry for **Compound Synergy (`synergy`)** in `web/src/floodLayer.js` (clearly distinguishable from `depth` and `delta`) and update [`docs/WEB_SPEC.md`](../WEB_SPEC.md).
-- [ ] Update [`docs/METHODS.md`](../METHODS.md), [`docs/DECISIONS.md`](../DECISIONS.md), `web/about.html`, and `web/methodology.html` (maintaining version number, date byline, equations, promoting *Grimley et al. (2025)* and adding *Zervas (2013)* / NOAA CO-OPS EWL & FEMA SF Bay Area Coastal Study citations, and updating `v0.7` decomposition tables).
-- [ ] Verify `web/` with `cd web && node --test src/*.test.js && npm run lint && npm run build`.
+- [x] Enhance **Click-to-Query Popup** in **Compound** mode to query the matching `rain` and `coast` COGs via `locationValues` and display the inline hazard attribution (`Compound`, `Rain only`, `Coast only`, `Synergy`).
+- [x] Add a distinct color ramp and legend entry for **Compound Synergy (`synergy`)** in `web/src/floodColors.js` (clearly distinguishable from `depth` and `delta`) and update [`docs/WEB_SPEC.md`](../WEB_SPEC.md).
+- [x] Update [`docs/METHODS.md`](../METHODS.md), [`docs/DECISIONS.md`](../DECISIONS.md), `web/about.html`, and `web/methodology.html` (maintaining version number, date byline, equations, promoting *Grimley et al. (2025)* and adding *Zervas (2013)* / NOAA CO-OPS EWL & FEMA SF Bay Area Coastal Study citations, and updating `v0.7` decomposition tables).
+- [x] Verify `web/` with `cd web && node --test src/*.test.js && npm run lint && npm run build`.
 
 ---
 

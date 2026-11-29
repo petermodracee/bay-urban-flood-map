@@ -195,6 +195,21 @@ test("resolveManifestUrl resolves via latest.json and falls back on 404", async 
 	});
 	assert.equal(fallbackOn404, "http://localhost:5173/data/manifest.json");
 
+	const fallbackOnHtmlSpa = await resolveManifestUrl({
+		rawBaseUrl: undefined,
+		rawDataVersion: "",
+		origin: "http://localhost:5173",
+		fetchImpl: async () => ({
+			ok: true,
+			status: 200,
+			headers: { get: () => "text/html; charset=utf-8" },
+			json: async () => {
+				throw new SyntaxError("Unexpected token <");
+			},
+		}),
+	});
+	assert.equal(fallbackOnHtmlSpa, "http://localhost:5173/data/manifest.json");
+
 	await assert.rejects(
 		() =>
 			resolveManifestUrl({

@@ -14,16 +14,27 @@ import {
 } from "./floodColors.js";
 import {
 	buildGeocoderUrl,
+	computePointAttribution,
+	findCompanionScenarios,
+	formatEmptyScenarioNotice,
 	formatManifestSubtitle,
 	formatOpcPathway,
+	formatScenarioStats,
 	formatSlrOptionLabel,
 	formatUrlHash,
+	getAvailableModes,
 	getAvailableSlrLevels,
-	groupAvailableStorms,
+	getRainBoundaryLabel,
+	getScenarioMode,
+	groupAvailableEventsForMode,
 	HOTSPOTS,
 	hasDeltaForSelection,
+	hasSynergyForSelection,
+	isEmptyScenario,
 	isHistoricalStorm,
+	isInlandOnlyManifest,
 	parseUrlHash,
+	resolveDefaultMode,
 	resolveScenario,
 } from "./scenarioControls.js";
 import "./style.css";
@@ -64,11 +75,21 @@ const searchForm = document.getElementById("search-form");
 const searchInput = document.getElementById("search-input");
 const searchResultsEl = document.getElementById("search-results");
 const hotspotChipsEl = document.getElementById("hotspot-chips");
+const modeRainBtn = document.getElementById("mode-rain-btn");
+const modeCompoundBtn = document.getElementById("mode-compound-btn");
+const modeCoastBtn = document.getElementById("mode-coast-btn");
+const modeButtons = [modeRainBtn, modeCompoundBtn, modeCoastBtn].filter(
+	Boolean,
+);
+const stormSelectLabel = document.getElementById("storm-select-label");
 const stormSelect = document.getElementById("storm-select");
 const slrSelect = document.getElementById("slr-select");
 const opcPathwayEl = document.getElementById("opc-pathway-text");
 const metricDepthBtn = document.getElementById("metric-depth-btn");
 const metricDeltaBtn = document.getElementById("metric-delta-btn");
+const metricSynergyBtn = document.getElementById("metric-synergy-btn");
+const scenarioStatsEl = document.getElementById("scenario-stats");
+const emptyScenarioBadgeEl = document.getElementById("empty-scenario-badge");
 const opacitySlider = document.getElementById("opacity-slider");
 const opacityValueEl = document.getElementById("opacity-value");
 let terrain3dToggle = null;
@@ -93,7 +114,12 @@ const initialHash = parseUrlHash(window.location.hash);
 
 let allScenarios = [];
 let manifestOverlays = {};
+let selectedMode = initialHash.mode ?? "compound";
 let selectedStorm = initialHash.storm ?? null;
+let selectedCoastKey =
+	initialHash.coastalTier ??
+	(initialHash.mode === "coast" ? initialHash.storm : null) ??
+	"winter_tide";
 let selectedSlrFt = initialHash.slrFt ?? 0;
 let selectedMetric = initialHash.metric ?? "depth";
 let activeScenario = null;
@@ -520,14 +546,23 @@ function ensureContextOverlayLayers(mapInstance, beforeId) {
 	}
 }
 
+function getActiveEventKey() {
+	return selectedMode === "coast" ? selectedCoastKey : selectedStorm;
+}
+
 function syncUrlHash() {
-	if (!selectedStorm) {
+	const eventKey = getActiveEventKey();
+	if (!eventKey) {
 		return;
 	}
 	const center = map.getCenter();
+	const isCoastDesign =
+		selectedMode === "coast" && !isHistoricalStorm(eventKey);
 	const nextHash = formatUrlHash({
-		storm: selectedStorm,
-		slrFt: selectedSlrFt,
+		mode: selectedMode,
+		storm: isCoastDesign ? undefined : eventKey,
+		coastalTier: isCoastDesign ? eventKey : undefined,
+		slrFt: selectedMode === "rain" ? undefined : selectedSlrFt,
 		metric: selectedMetric,
 		lat: center.lat,
 		lng: center.lng,
@@ -538,10 +573,13 @@ function syncUrlHash() {
 }
 
 function renderLegend(metric = "depth") {
-	legendTitleEl.textContent =
-		metric === "delta"
-			? "Added SLR Flood Depth (Delta)"
-			: "Max Flood Depth (Peak)";
+	if (metric === "delta") {
+		legendTitleEl.textContent = "Added SLR Flood Depth (Delta)";
+	} else if (metric === "synergy") {
+		legendTitleEl.textContent = "Compound Interaction Synergy";
+	} else {
+		legendTitleEl.textContent = "Max Flood Depth (Peak)";
+	}
 	const bins = getLegendBins(metric);
 	legendListEl.replaceChildren();
 
@@ -584,8 +622,120 @@ async function fetchGeoJsonCached(urlOrPath) {
 	return data;
 }
 
+function syncModeToggleUi() {
+	const availableModes = new Set(getAvailableModes(allScenarios));
+	const inlandOnly = isInlandOnlyManifest(allScenarios);
+	for (const btn of modeButtons) {
+		const mode = btn.dataset.mode;
+		const supported = availableModes.has(mode);
+		btn.disabled = !supported;
+		btn.hidden = inlandOnly && mode !== "rain";
+		const active = mode === selectedMode;
+		btn.classList.toggle("active", active);
+		btn.setAttribute("aria-pressed", String(active));
+	}
+}
+
+function populateEventSelectForMode() {
+	const { design, historical } = groupAvailableEventsForMode(
+		allScenarios,
+		selectedMode,
+	);
+	stormSelect.replaceChildren();
+
+	if (stormSelectLabel) {
+		stormSelectLabel.textContent =
+			selectedMode === "coast"
+				? "Modeled Coastal Tide / Surge"
+				: "Modeled Storm Event";
+	}
+
+	const designLabel =
+		selectedMode === "coast"
+			? "Design Coastal Tides & Surges"
+			: selectedMode === "rain"
+				? "Design Storms (Atlas 14 Rain Only)"
+				: "Coincident Stress Scenarios (Atlas 14 Rain + High Tide/SLR)";
+	const histLabel =
+		selectedMode === "rain"
+			? "Historical Atmospheric Rivers (MRMS Rain Only)"
+			: "Historical Atmospheric Rivers (Observed Tides)";
+
+	if (design.length > 0) {
+		const designGroup = document.createElement("optgroup");
+		designGroup.label = designLabel;
+		for (const item of design) {
+			const option = document.createElement("option");
+			option.value = item.id;
+			option.textContent = item.label;
+			designGroup.append(option);
+		}
+		stormSelect.append(designGroup);
+	}
+	if (historical.length > 0) {
+		const histGroup = document.createElement("optgroup");
+		histGroup.label = histLabel;
+		for (const item of historical) {
+			const option = document.createElement("option");
+			option.value = item.id;
+			option.textContent = item.label;
+			histGroup.append(option);
+		}
+		stormSelect.append(histGroup);
+	}
+	stormSelect.disabled = design.length + historical.length === 0;
+
+	const validKeys = new Set([...design, ...historical].map((it) => it.id));
+	const currentKey = getActiveEventKey();
+	let nextKey = currentKey;
+	if (!nextKey || !validKeys.has(nextKey)) {
+		nextKey = design[0]?.id ?? historical[0]?.id ?? null;
+	}
+	if (selectedMode === "coast") {
+		selectedCoastKey = nextKey;
+	} else {
+		selectedStorm = nextKey;
+	}
+	if (nextKey) {
+		stormSelect.value = nextKey;
+	}
+	return nextKey;
+}
+
 function syncControlsFromState() {
-	const slrLevels = getAvailableSlrLevels(allScenarios, selectedStorm);
+	syncModeToggleUi();
+	const eventKey = populateEventSelectForMode();
+
+	if (selectedMode === "rain") {
+		selectedMetric = "depth";
+		const resolved = resolveScenario(allScenarios, {
+			mode: "rain",
+			storm: eventKey,
+			metric: "depth",
+		});
+
+		slrSelect.replaceChildren();
+		const opt = document.createElement("option");
+		opt.value = "";
+		opt.textContent = getRainBoundaryLabel(allScenarios, resolved);
+		slrSelect.append(opt);
+		slrSelect.value = "";
+		slrSelect.disabled = true;
+
+		metricDeltaBtn.disabled = true;
+		if (metricSynergyBtn) {
+			metricSynergyBtn.disabled = true;
+			metricSynergyBtn.classList.remove("active");
+		}
+		metricDepthBtn.classList.add("active");
+		metricDeltaBtn.classList.remove("active");
+
+		opcPathwayEl.textContent = formatOpcPathway(resolved);
+		syncScenarioStatsUi(resolved);
+		return resolved;
+	}
+
+	const slrLevels = getAvailableSlrLevels(allScenarios, eventKey, selectedMode);
 	if (!slrLevels.includes(selectedSlrFt)) {
 		selectedSlrFt = slrLevels[0] ?? 0;
 	}
@@ -598,28 +748,59 @@ function syncControlsFromState() {
 		slrSelect.append(opt);
 	}
 	slrSelect.value = String(selectedSlrFt);
-	slrSelect.disabled =
-		isHistoricalStorm(selectedStorm) || slrLevels.length <= 1;
+	slrSelect.disabled = isHistoricalStorm(eventKey) || slrLevels.length <= 1;
 
 	const deltaAvailable = hasDeltaForSelection(
 		allScenarios,
-		selectedStorm,
+		eventKey,
 		selectedSlrFt,
+		selectedMode,
+	);
+	const synergyAvailable = hasSynergyForSelection(
+		allScenarios,
+		eventKey,
+		selectedSlrFt,
+		selectedMode,
 	);
 	if (!deltaAvailable && selectedMetric === "delta") {
 		selectedMetric = "depth";
 	}
+	if (!synergyAvailable && selectedMetric === "synergy") {
+		selectedMetric = "depth";
+	}
 	metricDeltaBtn.disabled = !deltaAvailable;
+	if (metricSynergyBtn) {
+		metricSynergyBtn.disabled = !synergyAvailable;
+		metricSynergyBtn.classList.toggle("active", selectedMetric === "synergy");
+	}
 	metricDepthBtn.classList.toggle("active", selectedMetric === "depth");
 	metricDeltaBtn.classList.toggle("active", selectedMetric === "delta");
 
+	const isCoastDesign =
+		selectedMode === "coast" && !isHistoricalStorm(eventKey);
 	const resolved = resolveScenario(allScenarios, {
-		storm: selectedStorm,
+		mode: selectedMode,
+		storm: isCoastDesign ? null : eventKey,
+		coastalTier: isCoastDesign ? eventKey : undefined,
 		slrFt: selectedSlrFt,
 		metric: selectedMetric,
 	});
 	opcPathwayEl.textContent = formatOpcPathway(resolved);
+	syncScenarioStatsUi(resolved);
 	return resolved;
+}
+
+function syncScenarioStatsUi(scenario) {
+	if (scenarioStatsEl) {
+		const statsText = formatScenarioStats(scenario);
+		scenarioStatsEl.textContent = statsText;
+		scenarioStatsEl.hidden = !statsText;
+	}
+	if (emptyScenarioBadgeEl) {
+		const notice = formatEmptyScenarioNotice(scenario);
+		emptyScenarioBadgeEl.textContent = notice;
+		emptyScenarioBadgeEl.hidden = !isEmptyScenario(scenario) || !notice;
+	}
 }
 
 function applyElevatedBridgesVisibility(visible) {
@@ -824,11 +1005,12 @@ async function syncStormValidationOverlays() {
 	if (!mapLoaded) {
 		return;
 	}
-	const historical = isHistoricalStorm(selectedStorm);
+	const activeEventKey = getActiveEventKey();
+	const historical = isHistoricalStorm(activeEventKey);
 
 	// Tier D: 311 Flood Reports
 	const entry311 = historical
-		? manifestOverlays?.tier_d_by_storm?.[selectedStorm]
+		? manifestOverlays?.tier_d_by_storm?.[activeEventKey]
 		: null;
 	if (entry311?.url) {
 		floods311Toggle.disabled = false;
@@ -859,7 +1041,7 @@ async function syncStormValidationOverlays() {
 
 	// Traffic Hazards & Water Rescues
 	const entryTierC = historical
-		? manifestOverlays?.tier_c_by_storm?.[selectedStorm]
+		? manifestOverlays?.tier_c_by_storm?.[activeEventKey]
 		: null;
 	if (entryTierC?.url) {
 		tierCToggle.disabled = false;
@@ -891,7 +1073,7 @@ async function syncStormValidationOverlays() {
 	// Tier A: NOAA Tide Gauge pins filtered by storm when historical
 	if (tierAGeoJsonCache && map.getSource(TIER_A_SOURCE_ID)) {
 		const features = (tierAGeoJsonCache.features ?? []).filter((f) =>
-			historical ? f.properties?.storm_id === selectedStorm : true,
+			historical ? f.properties?.storm_id === activeEventKey : true,
 		);
 		map.getSource(TIER_A_SOURCE_ID).setData({
 			type: "FeatureCollection",
@@ -1134,23 +1316,103 @@ async function initTierAOverlay(beforeId) {
 	}
 }
 
+async function sampleCogDepth(urlOrPath, lat, lng, zoom) {
+	if (!urlOrPath) {
+		return null;
+	}
+	try {
+		const url = resolveDataUrl(urlOrPath);
+		const values = await locationValues(
+			url,
+			{ latitude: lat, longitude: lng },
+			zoom,
+		);
+		return values?.[0] ?? null;
+	} catch {
+		return null;
+	}
+}
+
+function formatAttributionDepth(depthM) {
+	return depthM > 0 ? formatDepth(depthM) : "Dry (< 2 in)";
+}
+
 async function queryFloodDepthAt(lngLat) {
 	if (!activeCogUrl || !activeScenario) {
 		return;
 	}
 	const { lng, lat } = lngLat;
+	const zoom = Math.round(map.getZoom());
+	const labelHtml = `<strong>${escapeHtml(activeScenario.label)}</strong>`;
+	const mode = getScenarioMode(activeScenario);
+
 	try {
 		const values = await locationValues(
 			activeCogUrl,
 			{ latitude: lat, longitude: lng },
-			Math.round(map.getZoom()),
+			zoom,
 		);
 		const depth = values?.[0];
-		const labelHtml = `<strong>${escapeHtml(activeScenario.label)}</strong>`;
+
+		if (mode === "compound") {
+			const companions = findCompanionScenarios(allScenarios, activeScenario);
+			if (companions.rain || companions.coast) {
+				const compoundDepthPromise =
+					activeScenario.metric === "depth"
+						? Promise.resolve(depth)
+						: sampleCogDepth(companions.compoundDepth?.url, lat, lng, zoom);
+				const [compVal, rainVal, coastVal] = await Promise.all([
+					compoundDepthPromise,
+					sampleCogDepth(companions.rain?.url, lat, lng, zoom),
+					sampleCogDepth(companions.coast?.url, lat, lng, zoom),
+				]);
+
+				const attr = computePointAttribution({
+					compoundM: compVal,
+					rainM: rainVal,
+					coastM: coastVal,
+				});
+
+				let headlineHtml = "";
+				if (activeScenario.metric === "delta") {
+					headlineHtml = isDryOrNoData(depth)
+						? "Added SLR depth: Dry / below 2 in (0.05 m)"
+						: `Added SLR depth: <strong>${formatDepth(depth)}</strong>`;
+				} else if (activeScenario.metric === "synergy") {
+					headlineHtml = isDryOrNoData(depth)
+						? "Compound synergy: None (&lt; 2 in / 0.05 m)"
+						: `Compound synergy: <strong>${formatDepth(depth)}</strong>`;
+				} else if (attr.isDry) {
+					headlineHtml = "Dry / below 2 in (0.05 m)";
+				}
+
+				const breakdownHtml = attr.isDry
+					? ""
+					: `<div class="popup-attribution">` +
+						`<span class="popup-attr-label">Compound</span><span class="popup-attr-val"><strong>${formatAttributionDepth(attr.compoundM)}</strong></span>` +
+						`<span class="popup-attr-label">Rain only</span><span class="popup-attr-val">${formatAttributionDepth(attr.rainM)}</span>` +
+						`<span class="popup-attr-label">Coast only</span><span class="popup-attr-val">${formatAttributionDepth(attr.coastM)}</span>` +
+						`<span class="popup-attr-label">Synergy</span><span class="popup-attr-val${attr.synergyM > 0 ? " popup-attr-synergy" : ""}">${attr.synergyM > 0 ? `+${formatDepth(attr.synergyM)}` : "None (< 2 in)"}</span>` +
+						`</div>`;
+
+				const parts = [labelHtml];
+				if (headlineHtml) {
+					parts.push(headlineHtml);
+				}
+				popup
+					.setLngLat(lngLat)
+					.setHTML(`${parts.join("<br/>")}${breakdownHtml}`)
+					.addTo(map);
+				return;
+			}
+		}
+
 		const prefix =
 			activeScenario.metric === "delta"
 				? "Added SLR depth:"
-				: "Max flood depth:";
+				: activeScenario.metric === "synergy"
+					? "Compound synergy:"
+					: "Max flood depth:";
 		const bodyHtml = isDryOrNoData(depth)
 			? "Dry / below 2 in (0.05 m)"
 			: `${prefix} <strong>${formatDepth(depth)}</strong>`;
@@ -1267,40 +1529,7 @@ async function loadManifest() {
 	}
 	manifestOverlays = manifest?.overlays ?? {};
 	allScenarios = scenarios;
-
-	const { design, historical } = groupAvailableStorms(allScenarios);
-	stormSelect.replaceChildren();
-
-	if (design.length > 0) {
-		const designGroup = document.createElement("optgroup");
-		designGroup.label =
-			"Coincident Stress Scenarios (Atlas 14 Rain + High Tide/SLR)";
-		for (const st of design) {
-			const option = document.createElement("option");
-			option.value = st.id;
-			option.textContent = st.label;
-			designGroup.append(option);
-		}
-		stormSelect.append(designGroup);
-	}
-	if (historical.length > 0) {
-		const histGroup = document.createElement("optgroup");
-		histGroup.label = "Historical Atmospheric Rivers (Observed Tides)";
-		for (const st of historical) {
-			const option = document.createElement("option");
-			option.value = st.id;
-			option.textContent = st.label;
-			histGroup.append(option);
-		}
-		stormSelect.append(histGroup);
-	}
-	stormSelect.disabled = false;
-
-	const validStormIds = new Set([...design, ...historical].map((st) => st.id));
-	if (!selectedStorm || !validStormIds.has(selectedStorm)) {
-		selectedStorm = design[0]?.id ?? historical[0]?.id ?? allScenarios[0].storm;
-	}
-	stormSelect.value = selectedStorm;
+	selectedMode = resolveDefaultMode(allScenarios, initialHash.mode);
 
 	return syncControlsFromState();
 }
@@ -1415,8 +1644,22 @@ map.on("moveend", () => {
 	});
 })();
 
+for (const btn of modeButtons) {
+	btn.addEventListener("click", () => {
+		const nextMode = btn.dataset.mode;
+		if (!btn.disabled && nextMode && nextMode !== selectedMode) {
+			selectedMode = nextMode;
+			handleSelectionChange();
+		}
+	});
+}
+
 stormSelect.addEventListener("change", () => {
-	selectedStorm = stormSelect.value;
+	if (selectedMode === "coast") {
+		selectedCoastKey = stormSelect.value;
+	} else {
+		selectedStorm = stormSelect.value;
+	}
 	handleSelectionChange();
 });
 
@@ -1435,6 +1678,13 @@ metricDepthBtn.addEventListener("click", () => {
 metricDeltaBtn.addEventListener("click", () => {
 	if (!metricDeltaBtn.disabled && selectedMetric !== "delta") {
 		selectedMetric = "delta";
+		handleSelectionChange();
+	}
+});
+
+metricSynergyBtn?.addEventListener("click", () => {
+	if (!metricSynergyBtn.disabled && selectedMetric !== "synergy") {
+		selectedMetric = "synergy";
 		handleSelectionChange();
 	}
 });

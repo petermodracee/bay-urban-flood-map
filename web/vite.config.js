@@ -40,7 +40,10 @@ function serveWebOutputsPlugin() {
 			!filePath.startsWith(WEB_OUTPUTS_DIR + path.sep) ||
 			!fs.existsSync(filePath)
 		) {
-			return next();
+			res.statusCode = 404;
+			res.setHeader("Content-Type", "text/plain; charset=utf-8");
+			res.end("Not Found");
+			return;
 		}
 
 		const stat = fs.statSync(filePath);

@@ -7,7 +7,7 @@
 
 ## 1. Tier B — SFPUC 100-Yr Benchmark (`100yr` Rain-Only Primary vs. Compound Continuity)
 
-Because the SFPUC 100-Yr Storm Flood Risk Map (`jzu3-4yxp`) and Flood Elevations (`wppz-u2hi`) model pluvial storm flooding without Bay tides, `sf_citywide_100yr_rain` (`constant_msl`) is the primary apples-to-apples Tier B benchmark in `v0.7`. `sf_citywide_100yr_slr0ft` (compound `MHHW + 0.35 m`) is reported alongside for `v0.6.1` continuity.
+Although SFPUC's published disclaimers differ across revisions (its July 2019 disclaimer noted SLR and storm-surge assumptions), the December 2024 disclaimer for the SFPUC 100-Yr Storm Flood Risk Map (`jzu3-4yxp`) and Flood Elevations (`wppz-u2hi`) describes storm-only flooding and excludes Bay and Pacific inundation; `sf_citywide_100yr_rain` (`constant_msl`) therefore provides the closest like-for-like Tier B comparison in `v0.7`, with `sf_citywide_100yr_slr0ft` (compound `MHHW + 0.35 m`) reported alongside for `v0.6.1` continuity.
 
 | Scenario (Mode) | Raw HR / FAR / CSI | Filtered (5,574 m²) HR / FAR / CSI | `wppz-u2hi` All-Cell RMSE / MAE / Bias / $\rho$ (Midpoint) | `wppz-u2hi` Mutually-Wet RMSE / Bias / $r$ / $\rho$ (Midpoint) |
 | --- | --- | --- | --- | --- |

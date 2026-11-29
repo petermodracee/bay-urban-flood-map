@@ -7,7 +7,7 @@ The repo has two decoupled halves connected only by static files in `data/web_ou
 - **`pipeline/` (Python + Docker):** Uses `HydroMT-SFINCS` (2D rain-on-grid with 1m–2m subgrid terrain) to simulate storm + SLR scenarios and export `EPSG:3857` Cloud Optimized GeoTIFFs (COGs).
 - **`web/` (Vite + MapLibre GL JS):** A serverless static web viewer that streams those COGs directly in the browser with client-side color ramps and click-to-query flood depths.
 
-**Current Focus:** `v0.6.1` live on Cloudflare R2/Pages (`v0.6` Phases 1–4 + `v0.6.1` rescore/sensitivity in [`docs/reports/sf_v061_rescore_report.md`](docs/reports/sf_v061_rescore_report.md) & [`docs/reports/sf_v061_phase3_report.md`](docs/reports/sf_v061_phase3_report.md), version-prefixed R2 keys, and `CITATION.cff`; Zenodo DOI deferred to `v0.7.0`); next up: **`v0.7`** Hazard Mode Separation (Rain-Only, Coast-Only & Compound + first Zenodo DOIs, [`docs/plan/PLAN_V07.md`](docs/plan/PLAN_V07.md)), followed by **`v0.8`** San Francisquito Creek / East Palo Alto separate-MS4 pilot.
+**Current Focus:** `v0.7` Hazard Mode Separation Phases 1–4 complete ([`docs/plan/PLAN_V07.md`](docs/plan/PLAN_V07.md), [`docs/reports/sf_v07_hazard_decomposition_report.md`](docs/reports/sf_v07_hazard_decomposition_report.md); `Rain Only | Compound | Coast Only` pipeline, COGs, 3-way viewer toggle, attribution popup & methodology pages); next up: **`v0.7` Phase 5** (Cloudflare R2 `v0.7.0/` + Pages publish & first permanent Zenodo Code + Dataset DOIs), followed by **`v0.8`** San Francisquito Creek / East Palo Alto separate-MS4 pilot.
 
 ## Hard Invariants
 - **Python Environment:** Use `conda-forge` strictly (`environment.yml`). Do not mix `pip` geospatial binaries with conda packages.
