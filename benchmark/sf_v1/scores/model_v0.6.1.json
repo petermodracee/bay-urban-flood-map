@@ -1236,25 +1236,6 @@
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 1.0
               }
-            ],
-            "neighborhood_breakdown": [
-              {
-                "event": "ar_20211024",
-                "count": 567,
-                "ar_05_capture": 0.7901,
-                "ar_15_capture": 0.6014,
-                "sfpuc_capture": 0.1164,
-                "ar_05_capture_25m": 0.5362
-              }
-            ],
-            "top_missed_clusters": [
-              {
-                "event": "ar_20211024",
-                "missed_count": 119,
-                "total_count": 567,
-                "sfpuc_captured_count": 2,
-                "sample_addresses": []
-              }
             ]
           },
           {
@@ -1390,25 +1371,6 @@
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.0
               }
-            ],
-            "neighborhood_breakdown": [
-              {
-                "event": "ar_20221231",
-                "count": 424,
-                "ar_05_capture": 0.7759,
-                "ar_15_capture": 0.6439,
-                "sfpuc_capture": 0.2995,
-                "ar_05_capture_25m": 0.5873
-              }
-            ],
-            "top_missed_clusters": [
-              {
-                "event": "ar_20221231",
-                "missed_count": 95,
-                "total_count": 424,
-                "sfpuc_captured_count": 1,
-                "sample_addresses": []
-              }
             ]
           },
           {
@@ -1543,25 +1505,6 @@
                 "ar_15_capture": 0.0,
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.0
-              }
-            ],
-            "neighborhood_breakdown": [
-              {
-                "event": "ar_20230109",
-                "count": 403,
-                "ar_05_capture": 0.7047,
-                "ar_15_capture": 0.4938,
-                "sfpuc_capture": 0.1563,
-                "ar_05_capture_25m": 0.3474
-              }
-            ],
-            "top_missed_clusters": [
-              {
-                "event": "ar_20230109",
-                "missed_count": 119,
-                "total_count": 403,
-                "sfpuc_captured_count": 20,
-                "sample_addresses": []
               }
             ]
           },
@@ -1714,25 +1657,6 @@
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.0
               }
-            ],
-            "neighborhood_breakdown": [
-              {
-                "event": "ar_20240204",
-                "count": 141,
-                "ar_05_capture": 0.0213,
-                "ar_15_capture": 0.0213,
-                "sfpuc_capture": 0.0851,
-                "ar_05_capture_25m": 0.0071
-              }
-            ],
-            "top_missed_clusters": [
-              {
-                "event": "ar_20240204",
-                "missed_count": 138,
-                "total_count": 141,
-                "sfpuc_captured_count": 12,
-                "sample_addresses": []
-              }
             ]
           },
           {
@@ -1883,25 +1807,6 @@
                 "ar_15_capture": 1.0,
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 1.0
-              }
-            ],
-            "neighborhood_breakdown": [
-              {
-                "event": "ar_20241122",
-                "count": 536,
-                "ar_05_capture": 0.8265,
-                "ar_15_capture": 0.6399,
-                "sfpuc_capture": 0.2108,
-                "ar_05_capture_25m": 0.5709
-              }
-            ],
-            "top_missed_clusters": [
-              {
-                "event": "ar_20241122",
-                "missed_count": 93,
-                "total_count": 536,
-                "sfpuc_captured_count": 1,
-                "sample_addresses": []
               }
             ]
           }
@@ -2183,25 +2088,6 @@
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 1.0
               }
-            ],
-            "neighborhood_breakdown": [
-              {
-                "event": "ar_20211024",
-                "count": 567,
-                "ar_05_capture": 0.7901,
-                "ar_15_capture": 0.6014,
-                "sfpuc_capture": 0.1164,
-                "ar_05_capture_25m": 0.5362
-              }
-            ],
-            "top_missed_clusters": [
-              {
-                "event": "ar_20211024",
-                "missed_count": 119,
-                "total_count": 567,
-                "sfpuc_captured_count": 2,
-                "sample_addresses": []
-              }
             ]
           },
           {
@@ -2337,25 +2223,6 @@
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.0
               }
-            ],
-            "neighborhood_breakdown": [
-              {
-                "event": "ar_20221231",
-                "count": 424,
-                "ar_05_capture": 0.7759,
-                "ar_15_capture": 0.6439,
-                "sfpuc_capture": 0.2995,
-                "ar_05_capture_25m": 0.5873
-              }
-            ],
-            "top_missed_clusters": [
-              {
-                "event": "ar_20221231",
-                "missed_count": 95,
-                "total_count": 424,
-                "sfpuc_captured_count": 1,
-                "sample_addresses": []
-              }
             ]
           },
           {
@@ -2490,25 +2357,6 @@
                 "ar_15_capture": 0.0,
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.0
-              }
-            ],
-            "neighborhood_breakdown": [
-              {
-                "event": "ar_20230109",
-                "count": 403,
-                "ar_05_capture": 0.7047,
-                "ar_15_capture": 0.4938,
-                "sfpuc_capture": 0.1563,
-                "ar_05_capture_25m": 0.3474
-              }
-            ],
-            "top_missed_clusters": [
-              {
-                "event": "ar_20230109",
-                "missed_count": 119,
-                "total_count": 403,
-                "sfpuc_captured_count": 20,
-                "sample_addresses": []
               }
             ]
           },
@@ -2661,25 +2509,6 @@
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.0
               }
-            ],
-            "neighborhood_breakdown": [
-              {
-                "event": "ar_20240204",
-                "count": 141,
-                "ar_05_capture": 0.0213,
-                "ar_15_capture": 0.0213,
-                "sfpuc_capture": 0.0851,
-                "ar_05_capture_25m": 0.0071
-              }
-            ],
-            "top_missed_clusters": [
-              {
-                "event": "ar_20240204",
-                "missed_count": 138,
-                "total_count": 141,
-                "sfpuc_captured_count": 12,
-                "sample_addresses": []
-              }
             ]
           },
           {
@@ -2830,25 +2659,6 @@
                 "ar_15_capture": 1.0,
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 1.0
-              }
-            ],
-            "neighborhood_breakdown": [
-              {
-                "event": "ar_20241122",
-                "count": 536,
-                "ar_05_capture": 0.8265,
-                "ar_15_capture": 0.6399,
-                "sfpuc_capture": 0.2108,
-                "ar_05_capture_25m": 0.5709
-              }
-            ],
-            "top_missed_clusters": [
-              {
-                "event": "ar_20241122",
-                "missed_count": 93,
-                "total_count": 536,
-                "sfpuc_captured_count": 1,
-                "sample_addresses": []
               }
             ]
           }
@@ -3158,25 +2968,6 @@
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.0
               }
-            ],
-            "neighborhood_breakdown": [
-              {
-                "event": "ar_20211024",
-                "count": 64,
-                "ar_05_capture": 0.7812,
-                "ar_15_capture": 0.6562,
-                "sfpuc_capture": 0.0,
-                "ar_05_capture_25m": 0.5156
-              }
-            ],
-            "top_missed_clusters": [
-              {
-                "event": "ar_20211024",
-                "missed_count": 14,
-                "total_count": 64,
-                "sfpuc_captured_count": 0,
-                "sample_addresses": []
-              }
             ]
           },
           {
@@ -3261,25 +3052,6 @@
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.6
               }
-            ],
-            "neighborhood_breakdown": [
-              {
-                "event": "ar_20221231",
-                "count": 66,
-                "ar_05_capture": 0.8333,
-                "ar_15_capture": 0.7424,
-                "sfpuc_capture": 0.0,
-                "ar_05_capture_25m": 0.5606
-              }
-            ],
-            "top_missed_clusters": [
-              {
-                "event": "ar_20221231",
-                "missed_count": 11,
-                "total_count": 66,
-                "sfpuc_captured_count": 0,
-                "sample_addresses": []
-              }
             ]
           },
           {
@@ -3356,25 +3128,6 @@
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.2424
               }
-            ],
-            "neighborhood_breakdown": [
-              {
-                "event": "ar_20230109",
-                "count": 33,
-                "ar_05_capture": 0.6667,
-                "ar_15_capture": 0.5152,
-                "sfpuc_capture": 0.0,
-                "ar_05_capture_25m": 0.2424
-              }
-            ],
-            "top_missed_clusters": [
-              {
-                "event": "ar_20230109",
-                "missed_count": 11,
-                "total_count": 33,
-                "sfpuc_captured_count": 0,
-                "sample_addresses": []
-              }
             ]
           },
           {
@@ -3450,25 +3203,6 @@
                 "ar_15_capture": 0.0309,
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.0103
-              }
-            ],
-            "neighborhood_breakdown": [
-              {
-                "event": "ar_20240204",
-                "count": 97,
-                "ar_05_capture": 0.0309,
-                "ar_15_capture": 0.0309,
-                "sfpuc_capture": 0.0,
-                "ar_05_capture_25m": 0.0103
-              }
-            ],
-            "top_missed_clusters": [
-              {
-                "event": "ar_20240204",
-                "missed_count": 94,
-                "total_count": 97,
-                "sfpuc_captured_count": 0,
-                "sample_addresses": []
               }
             ]
           },
@@ -3553,25 +3287,6 @@
                 "ar_15_capture": 1.0,
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.0
-              }
-            ],
-            "neighborhood_breakdown": [
-              {
-                "event": "ar_20241122",
-                "count": 50,
-                "ar_05_capture": 0.84,
-                "ar_15_capture": 0.64,
-                "sfpuc_capture": 0.0,
-                "ar_05_capture_25m": 0.46
-              }
-            ],
-            "top_missed_clusters": [
-              {
-                "event": "ar_20241122",
-                "missed_count": 8,
-                "total_count": 50,
-                "sfpuc_captured_count": 0,
-                "sample_addresses": []
               }
             ]
           }
@@ -3778,25 +3493,6 @@
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.0
               }
-            ],
-            "neighborhood_breakdown": [
-              {
-                "event": "ar_20211024",
-                "count": 64,
-                "ar_05_capture": 0.7812,
-                "ar_15_capture": 0.6562,
-                "sfpuc_capture": 0.0,
-                "ar_05_capture_25m": 0.5156
-              }
-            ],
-            "top_missed_clusters": [
-              {
-                "event": "ar_20211024",
-                "missed_count": 14,
-                "total_count": 64,
-                "sfpuc_captured_count": 0,
-                "sample_addresses": []
-              }
             ]
           },
           {
@@ -3881,25 +3577,6 @@
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.6
               }
-            ],
-            "neighborhood_breakdown": [
-              {
-                "event": "ar_20221231",
-                "count": 66,
-                "ar_05_capture": 0.8333,
-                "ar_15_capture": 0.7424,
-                "sfpuc_capture": 0.0,
-                "ar_05_capture_25m": 0.5606
-              }
-            ],
-            "top_missed_clusters": [
-              {
-                "event": "ar_20221231",
-                "missed_count": 11,
-                "total_count": 66,
-                "sfpuc_captured_count": 0,
-                "sample_addresses": []
-              }
             ]
           },
           {
@@ -3976,25 +3653,6 @@
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.2424
               }
-            ],
-            "neighborhood_breakdown": [
-              {
-                "event": "ar_20230109",
-                "count": 33,
-                "ar_05_capture": 0.6667,
-                "ar_15_capture": 0.5152,
-                "sfpuc_capture": 0.0,
-                "ar_05_capture_25m": 0.2424
-              }
-            ],
-            "top_missed_clusters": [
-              {
-                "event": "ar_20230109",
-                "missed_count": 11,
-                "total_count": 33,
-                "sfpuc_captured_count": 0,
-                "sample_addresses": []
-              }
             ]
           },
           {
@@ -4070,25 +3728,6 @@
                 "ar_15_capture": 0.0309,
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.0103
-              }
-            ],
-            "neighborhood_breakdown": [
-              {
-                "event": "ar_20240204",
-                "count": 97,
-                "ar_05_capture": 0.0309,
-                "ar_15_capture": 0.0309,
-                "sfpuc_capture": 0.0,
-                "ar_05_capture_25m": 0.0103
-              }
-            ],
-            "top_missed_clusters": [
-              {
-                "event": "ar_20240204",
-                "missed_count": 94,
-                "total_count": 97,
-                "sfpuc_captured_count": 0,
-                "sample_addresses": []
               }
             ]
           },
@@ -4173,25 +3812,6 @@
                 "ar_15_capture": 1.0,
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.0
-              }
-            ],
-            "neighborhood_breakdown": [
-              {
-                "event": "ar_20241122",
-                "count": 50,
-                "ar_05_capture": 0.84,
-                "ar_15_capture": 0.64,
-                "sfpuc_capture": 0.0,
-                "ar_05_capture_25m": 0.46
-              }
-            ],
-            "top_missed_clusters": [
-              {
-                "event": "ar_20241122",
-                "missed_count": 8,
-                "total_count": 50,
-                "sfpuc_captured_count": 0,
-                "sample_addresses": []
               }
             ]
           }
