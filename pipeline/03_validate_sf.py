@@ -3511,11 +3511,23 @@ def score_benchmark_suite(
         diag = compute_benchmark_depth_diagnostics(
             d_slr, sfpuc_mask, land_valid_mask, dem_nodata
         )
-        tier_b_slr[slr_ft] = {
+        entry_slr: dict[str, Any] = {
             "raw": raw_m,
             "deep_and_contiguous_5574m2": filt_m,
             "depth_diagnostics": diag,
         }
+        if slr_ft == "0ft":
+            entry_slr["area_sensitivity"] = {
+                f"{int(area_m2)}m2": compute_flood_metrics_from_mask(
+                    filter_deep_and_contiguous_mask(
+                        d_slr, land_valid_mask, cell_area_m2, 0.1524, area_m2
+                    ),
+                    sfpuc_mask,
+                    land_valid_mask,
+                )
+                for area_m2 in (4500.0, 5574.0, 6500.0)
+            }
+        tier_b_slr[slr_ft] = entry_slr
 
     # Tier B: SFPUC 2024 Flood Elevations (wppz-u2hi)
     elev_path = benchmark_dir / "tier_b_sfpuc" / "sfpuc_flood_elevations_2024.gpkg"
