@@ -645,7 +645,9 @@ function populateEventSelectForMode() {
 
 	if (stormSelectLabel) {
 		stormSelectLabel.textContent =
-			selectedMode === "coast" ? "Coastal Tide / Surge" : "Storm Event";
+			selectedMode === "coast"
+				? "Modeled Coastal Tide / Surge"
+				: "Modeled Storm Event";
 	}
 
 	const designLabel =
