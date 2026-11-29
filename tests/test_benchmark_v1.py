@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 import rasterio  # must precede geopandas/pyogrio
 
 # isort: split
@@ -108,10 +110,16 @@ def test_build_acs_income_and_nfip_tables_and_sha256(tmp_path: Path):
     nfip_out = freeze_mod.build_nfip_tract_table(nfip_gdf)
     assert list(nfip_out["zero_claim"]) == [True, False]
 
+    (tmp_path / "scores").mkdir()
+    (tmp_path / "scores" / "model_v0.6.1.json").write_text("{}", encoding="utf-8")
     sums_path = freeze_mod.write_sha256sums(tmp_path)
     content = sums_path.read_text(encoding="utf-8")
     assert "acs.json" in content
     assert "SHA256SUMS" not in content
+    assert "scores/" not in content
+
+    with pytest.raises(FileExistsError):
+        freeze_mod.freeze_benchmark(output_dir=tmp_path)
 
 
 def test_load_benchmark_mask_controls_and_cli_default(tmp_path: Path, monkeypatch):
@@ -209,8 +217,45 @@ def test_strip_non_reproducible_fields_and_extra_cols():
     ]
 
 
-def test_verify_benchmark_compare_detects_pass_and_diff():
-    verify_mod = _load_mod("06_verify_benchmark.py", "verify06")
+def test_validator_scores_no_overwrite_and_gitignore(tmp_path: Path):
+    val_mod = _load_mod("03_validate_sf.py", "val03")
+    bm_dir = tmp_path / "sf_v1"
+    bm_dir.mkdir()
+    payload = {"tier_b_sfpuc": {"slr_comparison": {}}}
+    out_path = val_mod.write_benchmark_scores_file(
+        bm_dir, "v0.6.1", payload, overwrite=False
+    )
+    assert out_path == bm_dir / "scores" / "model_v0.6.1.json"
+    assert out_path.exists()
+
+    with pytest.raises(FileExistsError):
+        val_mod.write_benchmark_scores_file(bm_dir, "v0.6.1", payload, overwrite=False)
+
+    out_path2 = val_mod.write_benchmark_scores_file(
+        bm_dir, "v0.6.1", payload, overwrite=True
+    )
+    assert out_path2 == out_path
+
+    res_data = subprocess.run(
+        ["git", "check-ignore", "benchmark/sf_v1/controls/valid_land_mask.tif"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res_data.returncode == 0
+    res_scores = subprocess.run(
+        ["git", "check-ignore", "benchmark/sf_v1/scores/model_v0.6.1.json"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res_scores.returncode == 1
+
+
+def test_check_scores_compare_and_diff_table():
+    check_mod = _load_mod("check_scores.py", "check_scores")
     bm = {
         "tier_b_sfpuc": {
             "slr_comparison": {
@@ -268,11 +313,19 @@ def test_verify_benchmark_compare_detects_pass_and_diff():
             "specificity": 0.0,
         },
     }
-    ref = {"rescore_metrics": bm, "tier_a_presidio_qa": {}}
-    assert verify_mod.compare_benchmark_to_reference(bm, ref) == []
+    ref = {
+        "rescore_metrics": bm,
+        "tier_a_presidio_qa": {},
+        "neighborhood_breakdown": [{"x": 1}],
+    }
+    res_ok = check_mod.compare_score_payloads(ref, bm)
+    assert res_ok["n_diffs"] == 0
+    assert res_ok["leaves_compared"] > 0
 
     bm_bad = json.loads(json.dumps(bm))
     bm_bad["tier_b_sfpuc"]["slr_comparison"]["0ft"]["raw"]["csi"] = 0.2000
-    diffs = verify_mod.compare_benchmark_to_reference(bm_bad, ref)
-    assert len(diffs) == 1
-    assert "TierB.0ft.raw.csi" in diffs[0]
+    res_bad = check_mod.compare_score_payloads(ref, bm_bad)
+    assert res_bad["n_diffs"] == 1
+    assert "csi" in res_bad["diffs"][0]["metric"]
+    table = check_mod.format_diff_table(res_bad["diffs"])
+    assert "Expected" in table and "Actual" in table and "Delta" in table
