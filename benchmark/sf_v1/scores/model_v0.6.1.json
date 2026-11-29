@@ -2,11 +2,7 @@
   "benchmark_version": "sf_v1",
   "model_version": "v0.6.1",
   "rescore_metrics": {
-    "version": "0.6.1",
     "tier_b_sfpuc": {
-      "half_block_area_m2": 5574.0,
-      "half_block_source": "Half of ~120,000 sq ft (~275 x 436 ft) average SF city block = 60,000 sq ft (5,574 m2)",
-      "sfpuc_disclaimer_summary": "Unclear across published disclaimers: Dec 2024 disclaimer describes stormwater runoff only (deep and contiguous >= 6 in over >= half an average City block) and excludes Bay/Pacific inundation, whereas July 2019 disclaimer stated the model accounted for projected sea level rise and storm surge causing elevated Bay levels.",
       "slr_comparison": {
         "0ft": {
           "raw": {
@@ -191,8 +187,6 @@
         "status": "available",
         "dataset_id": "wppz-u2hi",
         "n_polygons": 1450,
-        "bias_sign_convention": "model minus SFPUC benchmark",
-        "datum_conversion": "NAVD88 (ft) = SFCD (ft) + 11.35 (SF Public Works CCSF-VD13 nominal)",
         "raw_rounded_up_contourmax": {
           "all_zone_cells": {
             "n_cells": 687985,
@@ -244,30 +238,6 @@
             "depth_pearson_r": 0.7361,
             "depth_spearman_rho": 0.7626
           }
-        },
-        "all_zone_cells": {
-          "n_cells": 687985,
-          "sfpuc_depth_mean_m": 0.1163,
-          "sfpuc_depth_median_m": 0.0,
-          "model_depth_mean_m": 0.1996,
-          "model_depth_median_m": 0.0,
-          "depth_rmse_m": 0.3247,
-          "depth_mae_m": 0.1164,
-          "depth_bias_m": 0.0833,
-          "depth_spearman_rho": 0.7956
-        },
-        "mutually_wet_cells": {
-          "n_cells": 149768,
-          "wse_rmse_m": 0.4842,
-          "wse_mae_m": 0.3216,
-          "wse_bias_m": 0.2711,
-          "wse_pearson_r": 0.9997,
-          "wse_spearman_rho": 0.9899,
-          "depth_rmse_m": 0.4842,
-          "depth_mae_m": 0.3216,
-          "depth_bias_m": 0.2711,
-          "depth_pearson_r": 0.7361,
-          "depth_spearman_rho": 0.7626
         }
       }
     },
@@ -1113,9 +1083,9 @@
             "id": "ar_20211024",
             "label": "Oct 24, 2021 Atmospheric River",
             "scenario": "sf_citywide_ar_20211024",
-            "total_raw_points": 569,
+            "total_raw_points": 567,
             "valid_land_points": 567,
-            "dropped_outside_land": 2,
+            "dropped_outside_land": 0,
             "n_controls": 2000,
             "eval_buffer_m": 50.0,
             "by_buffer": [
@@ -1203,7 +1173,7 @@
             ],
             "subtype_breakdown": [
               {
-                "service_subtype": "Flooding",
+                "category": "Flooding",
                 "count": 430,
                 "ar_05_capture": 0.8279,
                 "ar_15_capture": 0.6256,
@@ -1211,7 +1181,7 @@
                 "ar_05_capture_25m": 0.5953
               },
               {
-                "service_subtype": "Sewage_back_up",
+                "category": "Sewage_back_up",
                 "count": 99,
                 "ar_05_capture": 0.6869,
                 "ar_15_capture": 0.5354,
@@ -1219,7 +1189,7 @@
                 "ar_05_capture_25m": 0.3333
               },
               {
-                "service_subtype": "other",
+                "category": "other",
                 "count": 16,
                 "ar_05_capture": 0.6875,
                 "ar_15_capture": 0.5,
@@ -1227,7 +1197,7 @@
                 "ar_05_capture_25m": 0.4375
               },
               {
-                "service_subtype": "Water_leak",
+                "category": "Water_leak",
                 "count": 13,
                 "ar_05_capture": 0.3846,
                 "ar_15_capture": 0.3846,
@@ -1235,7 +1205,7 @@
                 "ar_05_capture_25m": 0.1538
               },
               {
-                "service_subtype": "Odor",
+                "category": "Odor",
                 "count": 6,
                 "ar_05_capture": 0.8333,
                 "ar_15_capture": 0.6667,
@@ -1243,7 +1213,7 @@
                 "ar_05_capture_25m": 0.6667
               },
               {
-                "service_subtype": "Building - Light_Wells_Dirty_Flooded",
+                "category": "Building - Light_Wells_Dirty_Flooded",
                 "count": 1,
                 "ar_05_capture": 1.0,
                 "ar_15_capture": 0.0,
@@ -1251,7 +1221,7 @@
                 "ar_05_capture_25m": 0.0
               },
               {
-                "service_subtype": "Shared_SpacesObstruction_Hazard",
+                "category": "Shared_SpacesObstruction_Hazard",
                 "count": 1,
                 "ar_05_capture": 1.0,
                 "ar_15_capture": 1.0,
@@ -1259,12 +1229,31 @@
                 "ar_05_capture_25m": 1.0
               },
               {
-                "service_subtype": "flooding",
+                "category": "flooding",
                 "count": 1,
                 "ar_05_capture": 1.0,
                 "ar_15_capture": 1.0,
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 1.0
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20211024",
+                "count": 567,
+                "ar_05_capture": 0.7901,
+                "ar_15_capture": 0.6014,
+                "sfpuc_capture": 0.1164,
+                "ar_05_capture_25m": 0.5362
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20211024",
+                "missed_count": 119,
+                "total_count": 567,
+                "sfpuc_captured_count": 2,
+                "sample_addresses": []
               }
             ]
           },
@@ -1362,7 +1351,7 @@
             ],
             "subtype_breakdown": [
               {
-                "service_subtype": "Flooding",
+                "category": "Flooding",
                 "count": 356,
                 "ar_05_capture": 0.7978,
                 "ar_15_capture": 0.6742,
@@ -1370,7 +1359,7 @@
                 "ar_05_capture_25m": 0.618
               },
               {
-                "service_subtype": "Sewage_back_up",
+                "category": "Sewage_back_up",
                 "count": 51,
                 "ar_05_capture": 0.6471,
                 "ar_15_capture": 0.451,
@@ -1378,7 +1367,7 @@
                 "ar_05_capture_25m": 0.3922
               },
               {
-                "service_subtype": "other",
+                "category": "other",
                 "count": 15,
                 "ar_05_capture": 0.7333,
                 "ar_15_capture": 0.6,
@@ -1386,7 +1375,7 @@
                 "ar_05_capture_25m": 0.5333
               },
               {
-                "service_subtype": "Odor",
+                "category": "Odor",
                 "count": 1,
                 "ar_05_capture": 1.0,
                 "ar_15_capture": 1.0,
@@ -1394,12 +1383,31 @@
                 "ar_05_capture_25m": 1.0
               },
               {
-                "service_subtype": "Water_leak",
+                "category": "Water_leak",
                 "count": 1,
                 "ar_05_capture": 0.0,
                 "ar_15_capture": 0.0,
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.0
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20221231",
+                "count": 424,
+                "ar_05_capture": 0.7759,
+                "ar_15_capture": 0.6439,
+                "sfpuc_capture": 0.2995,
+                "ar_05_capture_25m": 0.5873
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20221231",
+                "missed_count": 95,
+                "total_count": 424,
+                "sfpuc_captured_count": 1,
+                "sample_addresses": []
               }
             ]
           },
@@ -1497,7 +1505,7 @@
             ],
             "subtype_breakdown": [
               {
-                "service_subtype": "Flooding",
+                "category": "Flooding",
                 "count": 310,
                 "ar_05_capture": 0.7097,
                 "ar_15_capture": 0.5065,
@@ -1505,7 +1513,7 @@
                 "ar_05_capture_25m": 0.3452
               },
               {
-                "service_subtype": "Sewage_back_up",
+                "category": "Sewage_back_up",
                 "count": 63,
                 "ar_05_capture": 0.7143,
                 "ar_15_capture": 0.4921,
@@ -1513,7 +1521,7 @@
                 "ar_05_capture_25m": 0.3968
               },
               {
-                "service_subtype": "other",
+                "category": "other",
                 "count": 26,
                 "ar_05_capture": 0.6154,
                 "ar_15_capture": 0.3462,
@@ -1521,7 +1529,7 @@
                 "ar_05_capture_25m": 0.2692
               },
               {
-                "service_subtype": "Odor",
+                "category": "Odor",
                 "count": 2,
                 "ar_05_capture": 1.0,
                 "ar_15_capture": 1.0,
@@ -1529,12 +1537,31 @@
                 "ar_05_capture_25m": 0.5
               },
               {
-                "service_subtype": "Water_leak",
+                "category": "Water_leak",
                 "count": 2,
                 "ar_05_capture": 0.5,
                 "ar_15_capture": 0.0,
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.0
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20230109",
+                "count": 403,
+                "ar_05_capture": 0.7047,
+                "ar_15_capture": 0.4938,
+                "sfpuc_capture": 0.1563,
+                "ar_05_capture_25m": 0.3474
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20230109",
+                "missed_count": 119,
+                "total_count": 403,
+                "sfpuc_captured_count": 20,
+                "sample_addresses": []
               }
             ]
           },
@@ -1632,7 +1659,7 @@
             ],
             "subtype_breakdown": [
               {
-                "service_subtype": "Flooding",
+                "category": "Flooding",
                 "count": 64,
                 "ar_05_capture": 0.0469,
                 "ar_15_capture": 0.0469,
@@ -1640,7 +1667,7 @@
                 "ar_05_capture_25m": 0.0156
               },
               {
-                "service_subtype": "Sewage_back_up",
+                "category": "Sewage_back_up",
                 "count": 43,
                 "ar_05_capture": 0.0,
                 "ar_15_capture": 0.0,
@@ -1648,7 +1675,7 @@
                 "ar_05_capture_25m": 0.0
               },
               {
-                "service_subtype": "other",
+                "category": "other",
                 "count": 19,
                 "ar_05_capture": 0.0,
                 "ar_15_capture": 0.0,
@@ -1656,7 +1683,7 @@
                 "ar_05_capture_25m": 0.0
               },
               {
-                "service_subtype": "Water_leak",
+                "category": "Water_leak",
                 "count": 9,
                 "ar_05_capture": 0.0,
                 "ar_15_capture": 0.0,
@@ -1664,7 +1691,7 @@
                 "ar_05_capture_25m": 0.0
               },
               {
-                "service_subtype": "Odor",
+                "category": "Odor",
                 "count": 4,
                 "ar_05_capture": 0.0,
                 "ar_15_capture": 0.0,
@@ -1672,7 +1699,7 @@
                 "ar_05_capture_25m": 0.0
               },
               {
-                "service_subtype": "Shared_SpacesObstruction_Hazard",
+                "category": "Shared_SpacesObstruction_Hazard",
                 "count": 1,
                 "ar_05_capture": 0.0,
                 "ar_15_capture": 0.0,
@@ -1680,12 +1707,31 @@
                 "ar_05_capture_25m": 0.0
               },
               {
-                "service_subtype": "flooding",
+                "category": "flooding",
                 "count": 1,
                 "ar_05_capture": 0.0,
                 "ar_15_capture": 0.0,
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.0
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20240204",
+                "count": 141,
+                "ar_05_capture": 0.0213,
+                "ar_15_capture": 0.0213,
+                "sfpuc_capture": 0.0851,
+                "ar_05_capture_25m": 0.0071
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20240204",
+                "missed_count": 138,
+                "total_count": 141,
+                "sfpuc_captured_count": 12,
+                "sample_addresses": []
               }
             ]
           },
@@ -1783,7 +1829,7 @@
             ],
             "subtype_breakdown": [
               {
-                "service_subtype": "flooding",
+                "category": "flooding",
                 "count": 357,
                 "ar_05_capture": 0.8683,
                 "ar_15_capture": 0.6835,
@@ -1791,7 +1837,7 @@
                 "ar_05_capture_25m": 0.6387
               },
               {
-                "service_subtype": "sewage_back-up_discharge",
+                "category": "sewage_back-up_discharge",
                 "count": 86,
                 "ar_05_capture": 0.7093,
                 "ar_15_capture": 0.5116,
@@ -1799,7 +1845,7 @@
                 "ar_05_capture_25m": 0.4186
               },
               {
-                "service_subtype": "catch_basin",
+                "category": "catch_basin",
                 "count": 51,
                 "ar_05_capture": 0.7255,
                 "ar_15_capture": 0.5882,
@@ -1807,7 +1853,7 @@
                 "ar_05_capture_25m": 0.4902
               },
               {
-                "service_subtype": "other",
+                "category": "other",
                 "count": 18,
                 "ar_05_capture": 0.7222,
                 "ar_15_capture": 0.3889,
@@ -1815,7 +1861,7 @@
                 "ar_05_capture_25m": 0.1667
               },
               {
-                "service_subtype": "water_leak",
+                "category": "water_leak",
                 "count": 17,
                 "ar_05_capture": 0.8824,
                 "ar_15_capture": 0.7059,
@@ -1823,7 +1869,7 @@
                 "ar_05_capture_25m": 0.5882
               },
               {
-                "service_subtype": "sewer_odor",
+                "category": "sewer_odor",
                 "count": 6,
                 "ar_05_capture": 1.0,
                 "ar_15_capture": 0.8333,
@@ -1831,12 +1877,31 @@
                 "ar_05_capture_25m": 0.5
               },
               {
-                "service_subtype": "\"roadway\"",
+                "category": "\"roadway\"",
                 "count": 1,
                 "ar_05_capture": 1.0,
                 "ar_15_capture": 1.0,
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 1.0
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20241122",
+                "count": 536,
+                "ar_05_capture": 0.8265,
+                "ar_15_capture": 0.6399,
+                "sfpuc_capture": 0.2108,
+                "ar_05_capture_25m": 0.5709
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20241122",
+                "missed_count": 93,
+                "total_count": 536,
+                "sfpuc_captured_count": 1,
+                "sample_addresses": []
               }
             ]
           }
@@ -1960,15 +2025,14 @@
         }
       },
       "right_of_way_controls": {
-        "n_row_features": 69426,
         "events": [
           {
             "id": "ar_20211024",
             "label": "Oct 24, 2021 Atmospheric River",
             "scenario": "sf_citywide_ar_20211024",
-            "total_raw_points": 569,
+            "total_raw_points": 567,
             "valid_land_points": 567,
-            "dropped_outside_land": 2,
+            "dropped_outside_land": 0,
             "n_controls": 2000,
             "eval_buffer_m": 50.0,
             "by_buffer": [
@@ -2056,7 +2120,7 @@
             ],
             "subtype_breakdown": [
               {
-                "service_subtype": "Flooding",
+                "category": "Flooding",
                 "count": 430,
                 "ar_05_capture": 0.8279,
                 "ar_15_capture": 0.6256,
@@ -2064,7 +2128,7 @@
                 "ar_05_capture_25m": 0.5953
               },
               {
-                "service_subtype": "Sewage_back_up",
+                "category": "Sewage_back_up",
                 "count": 99,
                 "ar_05_capture": 0.6869,
                 "ar_15_capture": 0.5354,
@@ -2072,7 +2136,7 @@
                 "ar_05_capture_25m": 0.3333
               },
               {
-                "service_subtype": "other",
+                "category": "other",
                 "count": 16,
                 "ar_05_capture": 0.6875,
                 "ar_15_capture": 0.5,
@@ -2080,7 +2144,7 @@
                 "ar_05_capture_25m": 0.4375
               },
               {
-                "service_subtype": "Water_leak",
+                "category": "Water_leak",
                 "count": 13,
                 "ar_05_capture": 0.3846,
                 "ar_15_capture": 0.3846,
@@ -2088,7 +2152,7 @@
                 "ar_05_capture_25m": 0.1538
               },
               {
-                "service_subtype": "Odor",
+                "category": "Odor",
                 "count": 6,
                 "ar_05_capture": 0.8333,
                 "ar_15_capture": 0.6667,
@@ -2096,7 +2160,7 @@
                 "ar_05_capture_25m": 0.6667
               },
               {
-                "service_subtype": "Building - Light_Wells_Dirty_Flooded",
+                "category": "Building - Light_Wells_Dirty_Flooded",
                 "count": 1,
                 "ar_05_capture": 1.0,
                 "ar_15_capture": 0.0,
@@ -2104,7 +2168,7 @@
                 "ar_05_capture_25m": 0.0
               },
               {
-                "service_subtype": "Shared_SpacesObstruction_Hazard",
+                "category": "Shared_SpacesObstruction_Hazard",
                 "count": 1,
                 "ar_05_capture": 1.0,
                 "ar_15_capture": 1.0,
@@ -2112,12 +2176,31 @@
                 "ar_05_capture_25m": 1.0
               },
               {
-                "service_subtype": "flooding",
+                "category": "flooding",
                 "count": 1,
                 "ar_05_capture": 1.0,
                 "ar_15_capture": 1.0,
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 1.0
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20211024",
+                "count": 567,
+                "ar_05_capture": 0.7901,
+                "ar_15_capture": 0.6014,
+                "sfpuc_capture": 0.1164,
+                "ar_05_capture_25m": 0.5362
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20211024",
+                "missed_count": 119,
+                "total_count": 567,
+                "sfpuc_captured_count": 2,
+                "sample_addresses": []
               }
             ]
           },
@@ -2215,7 +2298,7 @@
             ],
             "subtype_breakdown": [
               {
-                "service_subtype": "Flooding",
+                "category": "Flooding",
                 "count": 356,
                 "ar_05_capture": 0.7978,
                 "ar_15_capture": 0.6742,
@@ -2223,7 +2306,7 @@
                 "ar_05_capture_25m": 0.618
               },
               {
-                "service_subtype": "Sewage_back_up",
+                "category": "Sewage_back_up",
                 "count": 51,
                 "ar_05_capture": 0.6471,
                 "ar_15_capture": 0.451,
@@ -2231,7 +2314,7 @@
                 "ar_05_capture_25m": 0.3922
               },
               {
-                "service_subtype": "other",
+                "category": "other",
                 "count": 15,
                 "ar_05_capture": 0.7333,
                 "ar_15_capture": 0.6,
@@ -2239,7 +2322,7 @@
                 "ar_05_capture_25m": 0.5333
               },
               {
-                "service_subtype": "Odor",
+                "category": "Odor",
                 "count": 1,
                 "ar_05_capture": 1.0,
                 "ar_15_capture": 1.0,
@@ -2247,12 +2330,31 @@
                 "ar_05_capture_25m": 1.0
               },
               {
-                "service_subtype": "Water_leak",
+                "category": "Water_leak",
                 "count": 1,
                 "ar_05_capture": 0.0,
                 "ar_15_capture": 0.0,
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.0
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20221231",
+                "count": 424,
+                "ar_05_capture": 0.7759,
+                "ar_15_capture": 0.6439,
+                "sfpuc_capture": 0.2995,
+                "ar_05_capture_25m": 0.5873
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20221231",
+                "missed_count": 95,
+                "total_count": 424,
+                "sfpuc_captured_count": 1,
+                "sample_addresses": []
               }
             ]
           },
@@ -2350,7 +2452,7 @@
             ],
             "subtype_breakdown": [
               {
-                "service_subtype": "Flooding",
+                "category": "Flooding",
                 "count": 310,
                 "ar_05_capture": 0.7097,
                 "ar_15_capture": 0.5065,
@@ -2358,7 +2460,7 @@
                 "ar_05_capture_25m": 0.3452
               },
               {
-                "service_subtype": "Sewage_back_up",
+                "category": "Sewage_back_up",
                 "count": 63,
                 "ar_05_capture": 0.7143,
                 "ar_15_capture": 0.4921,
@@ -2366,7 +2468,7 @@
                 "ar_05_capture_25m": 0.3968
               },
               {
-                "service_subtype": "other",
+                "category": "other",
                 "count": 26,
                 "ar_05_capture": 0.6154,
                 "ar_15_capture": 0.3462,
@@ -2374,7 +2476,7 @@
                 "ar_05_capture_25m": 0.2692
               },
               {
-                "service_subtype": "Odor",
+                "category": "Odor",
                 "count": 2,
                 "ar_05_capture": 1.0,
                 "ar_15_capture": 1.0,
@@ -2382,12 +2484,31 @@
                 "ar_05_capture_25m": 0.5
               },
               {
-                "service_subtype": "Water_leak",
+                "category": "Water_leak",
                 "count": 2,
                 "ar_05_capture": 0.5,
                 "ar_15_capture": 0.0,
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.0
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20230109",
+                "count": 403,
+                "ar_05_capture": 0.7047,
+                "ar_15_capture": 0.4938,
+                "sfpuc_capture": 0.1563,
+                "ar_05_capture_25m": 0.3474
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20230109",
+                "missed_count": 119,
+                "total_count": 403,
+                "sfpuc_captured_count": 20,
+                "sample_addresses": []
               }
             ]
           },
@@ -2485,7 +2606,7 @@
             ],
             "subtype_breakdown": [
               {
-                "service_subtype": "Flooding",
+                "category": "Flooding",
                 "count": 64,
                 "ar_05_capture": 0.0469,
                 "ar_15_capture": 0.0469,
@@ -2493,7 +2614,7 @@
                 "ar_05_capture_25m": 0.0156
               },
               {
-                "service_subtype": "Sewage_back_up",
+                "category": "Sewage_back_up",
                 "count": 43,
                 "ar_05_capture": 0.0,
                 "ar_15_capture": 0.0,
@@ -2501,7 +2622,7 @@
                 "ar_05_capture_25m": 0.0
               },
               {
-                "service_subtype": "other",
+                "category": "other",
                 "count": 19,
                 "ar_05_capture": 0.0,
                 "ar_15_capture": 0.0,
@@ -2509,7 +2630,7 @@
                 "ar_05_capture_25m": 0.0
               },
               {
-                "service_subtype": "Water_leak",
+                "category": "Water_leak",
                 "count": 9,
                 "ar_05_capture": 0.0,
                 "ar_15_capture": 0.0,
@@ -2517,7 +2638,7 @@
                 "ar_05_capture_25m": 0.0
               },
               {
-                "service_subtype": "Odor",
+                "category": "Odor",
                 "count": 4,
                 "ar_05_capture": 0.0,
                 "ar_15_capture": 0.0,
@@ -2525,7 +2646,7 @@
                 "ar_05_capture_25m": 0.0
               },
               {
-                "service_subtype": "Shared_SpacesObstruction_Hazard",
+                "category": "Shared_SpacesObstruction_Hazard",
                 "count": 1,
                 "ar_05_capture": 0.0,
                 "ar_15_capture": 0.0,
@@ -2533,12 +2654,31 @@
                 "ar_05_capture_25m": 0.0
               },
               {
-                "service_subtype": "flooding",
+                "category": "flooding",
                 "count": 1,
                 "ar_05_capture": 0.0,
                 "ar_15_capture": 0.0,
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.0
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20240204",
+                "count": 141,
+                "ar_05_capture": 0.0213,
+                "ar_15_capture": 0.0213,
+                "sfpuc_capture": 0.0851,
+                "ar_05_capture_25m": 0.0071
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20240204",
+                "missed_count": 138,
+                "total_count": 141,
+                "sfpuc_captured_count": 12,
+                "sample_addresses": []
               }
             ]
           },
@@ -2636,7 +2776,7 @@
             ],
             "subtype_breakdown": [
               {
-                "service_subtype": "flooding",
+                "category": "flooding",
                 "count": 357,
                 "ar_05_capture": 0.8683,
                 "ar_15_capture": 0.6835,
@@ -2644,7 +2784,7 @@
                 "ar_05_capture_25m": 0.6387
               },
               {
-                "service_subtype": "sewage_back-up_discharge",
+                "category": "sewage_back-up_discharge",
                 "count": 86,
                 "ar_05_capture": 0.7093,
                 "ar_15_capture": 0.5116,
@@ -2652,7 +2792,7 @@
                 "ar_05_capture_25m": 0.4186
               },
               {
-                "service_subtype": "catch_basin",
+                "category": "catch_basin",
                 "count": 51,
                 "ar_05_capture": 0.7255,
                 "ar_15_capture": 0.5882,
@@ -2660,7 +2800,7 @@
                 "ar_05_capture_25m": 0.4902
               },
               {
-                "service_subtype": "other",
+                "category": "other",
                 "count": 18,
                 "ar_05_capture": 0.7222,
                 "ar_15_capture": 0.3889,
@@ -2668,7 +2808,7 @@
                 "ar_05_capture_25m": 0.1667
               },
               {
-                "service_subtype": "water_leak",
+                "category": "water_leak",
                 "count": 17,
                 "ar_05_capture": 0.8824,
                 "ar_15_capture": 0.7059,
@@ -2676,7 +2816,7 @@
                 "ar_05_capture_25m": 0.5882
               },
               {
-                "service_subtype": "sewer_odor",
+                "category": "sewer_odor",
                 "count": 6,
                 "ar_05_capture": 1.0,
                 "ar_15_capture": 0.8333,
@@ -2684,12 +2824,31 @@
                 "ar_05_capture_25m": 0.5
               },
               {
-                "service_subtype": "\"roadway\"",
+                "category": "\"roadway\"",
                 "count": 1,
                 "ar_05_capture": 1.0,
                 "ar_15_capture": 1.0,
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 1.0
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20241122",
+                "count": 536,
+                "ar_05_capture": 0.8265,
+                "ar_15_capture": 0.6399,
+                "sfpuc_capture": 0.2108,
+                "ar_05_capture_25m": 0.5709
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20241122",
+                "missed_count": 93,
+                "total_count": 536,
+                "sfpuc_captured_count": 1,
+                "sample_addresses": []
               }
             ]
           }
@@ -2999,6 +3158,25 @@
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.0
               }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20211024",
+                "count": 64,
+                "ar_05_capture": 0.7812,
+                "ar_15_capture": 0.6562,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.5156
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20211024",
+                "missed_count": 14,
+                "total_count": 64,
+                "sfpuc_captured_count": 0,
+                "sample_addresses": []
+              }
             ]
           },
           {
@@ -3083,6 +3261,25 @@
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.6
               }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20221231",
+                "count": 66,
+                "ar_05_capture": 0.8333,
+                "ar_15_capture": 0.7424,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.5606
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20221231",
+                "missed_count": 11,
+                "total_count": 66,
+                "sfpuc_captured_count": 0,
+                "sample_addresses": []
+              }
             ]
           },
           {
@@ -3159,6 +3356,25 @@
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.2424
               }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20230109",
+                "count": 33,
+                "ar_05_capture": 0.6667,
+                "ar_15_capture": 0.5152,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.2424
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20230109",
+                "missed_count": 11,
+                "total_count": 33,
+                "sfpuc_captured_count": 0,
+                "sample_addresses": []
+              }
             ]
           },
           {
@@ -3234,6 +3450,25 @@
                 "ar_15_capture": 0.0309,
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.0103
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20240204",
+                "count": 97,
+                "ar_05_capture": 0.0309,
+                "ar_15_capture": 0.0309,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.0103
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20240204",
+                "missed_count": 94,
+                "total_count": 97,
+                "sfpuc_captured_count": 0,
+                "sample_addresses": []
               }
             ]
           },
@@ -3318,6 +3553,25 @@
                 "ar_15_capture": 1.0,
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.0
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20241122",
+                "count": 50,
+                "ar_05_capture": 0.84,
+                "ar_15_capture": 0.64,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.46
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20241122",
+                "missed_count": 8,
+                "total_count": 50,
+                "sfpuc_captured_count": 0,
+                "sample_addresses": []
               }
             ]
           }
@@ -3524,6 +3778,25 @@
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.0
               }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20211024",
+                "count": 64,
+                "ar_05_capture": 0.7812,
+                "ar_15_capture": 0.6562,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.5156
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20211024",
+                "missed_count": 14,
+                "total_count": 64,
+                "sfpuc_captured_count": 0,
+                "sample_addresses": []
+              }
             ]
           },
           {
@@ -3608,6 +3881,25 @@
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.6
               }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20221231",
+                "count": 66,
+                "ar_05_capture": 0.8333,
+                "ar_15_capture": 0.7424,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.5606
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20221231",
+                "missed_count": 11,
+                "total_count": 66,
+                "sfpuc_captured_count": 0,
+                "sample_addresses": []
+              }
             ]
           },
           {
@@ -3684,6 +3976,25 @@
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.2424
               }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20230109",
+                "count": 33,
+                "ar_05_capture": 0.6667,
+                "ar_15_capture": 0.5152,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.2424
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20230109",
+                "missed_count": 11,
+                "total_count": 33,
+                "sfpuc_captured_count": 0,
+                "sample_addresses": []
+              }
             ]
           },
           {
@@ -3759,6 +4070,25 @@
                 "ar_15_capture": 0.0309,
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.0103
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20240204",
+                "count": 97,
+                "ar_05_capture": 0.0309,
+                "ar_15_capture": 0.0309,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.0103
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20240204",
+                "missed_count": 94,
+                "total_count": 97,
+                "sfpuc_captured_count": 0,
+                "sample_addresses": []
               }
             ]
           },
@@ -3843,6 +4173,25 @@
                 "ar_15_capture": 1.0,
                 "sfpuc_capture": 0.0,
                 "ar_05_capture_25m": 0.0
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20241122",
+                "count": 50,
+                "ar_05_capture": 0.84,
+                "ar_15_capture": 0.64,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.46
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20241122",
+                "missed_count": 8,
+                "total_count": 50,
+                "sfpuc_captured_count": 0,
+                "sample_addresses": []
               }
             ]
           }
@@ -4170,427 +4519,5 @@
         "peak_timing_error_min": 60.0
       }
     }
-  },
-  "phase3_drainage_sweep": [
-    {
-      "rate_mm_hr": 2.5,
-      "tier_b": {
-        "raw": {
-          "tp": 421736,
-          "fp": 1263784,
-          "fn": 505635,
-          "hit_rate": 0.454765,
-          "false_alarm_ratio": 0.749789,
-          "csi": 0.192472
-        },
-        "filtered": {
-          "tp": 396579,
-          "fp": 774275,
-          "fn": 530792,
-          "hit_rate": 0.427638,
-          "false_alarm_ratio": 0.661291,
-          "csi": 0.233056
-        }
-      },
-      "tier_d_3ar_pooled_row": {
-        "0m": {
-          "capture_rate": 0.099,
-          "control_rate": 0.0649,
-          "lift": 1.526,
-          "ar_roc_auc_weighted": 0.522817
-        },
-        "25m": {
-          "capture_rate": 0.6162,
-          "control_rate": 0.4168,
-          "lift": 1.479,
-          "ar_roc_auc_weighted": 0.608437
-        },
-        "50m": {
-          "capture_rate": 0.8364,
-          "control_rate": 0.7131,
-          "lift": 1.173,
-          "ar_roc_auc_weighted": 0.579181
-        }
-      },
-      "tier_d_3ar_unweighted_row_25m": {
-        "radius_m": 25.0,
-        "ar_roc_auc": 0.6123,
-        "thresholds": {
-          "0.05m": {
-            "capture_rate": 0.6186,
-            "control_rate": 0.4147,
-            "lift": 1.494
-          },
-          "0.1524m": {
-            "capture_rate": 0.4199,
-            "control_rate": 0.2817,
-            "lift": 1.495
-          }
-        }
-      },
-      "tier_c_3ar_pooled_row": {
-        "0m": {
-          "capture_rate": 0.1166,
-          "control_rate": 0.0657,
-          "lift": 1.775,
-          "ar_roc_auc_weighted": 0.529765
-        },
-        "25m": {
-          "capture_rate": 0.5583,
-          "control_rate": 0.4186,
-          "lift": 1.334,
-          "ar_roc_auc_weighted": 0.583239
-        },
-        "50m": {
-          "capture_rate": 0.8282,
-          "control_rate": 0.714,
-          "lift": 1.16,
-          "ar_roc_auc_weighted": 0.589738
-        }
-      },
-      "tier_e_nfip": {
-        "bldg_spearman_rho": 0.116783,
-        "area_spearman_rho": 0.225322,
-        "area_kendall_tau_b": 0.179552,
-        "area_kendall_p": 0.000318,
-        "binary_auc": 0.673943
-      }
-    },
-    {
-      "rate_mm_hr": 5.0,
-      "tier_b": {
-        "raw": {
-          "tp": 361750,
-          "fp": 924749,
-          "fn": 565621,
-          "hit_rate": 0.390081,
-          "false_alarm_ratio": 0.718811,
-          "csi": 0.195317
-        },
-        "filtered": {
-          "tp": 332221,
-          "fp": 490230,
-          "fn": 595150,
-          "hit_rate": 0.35824,
-          "false_alarm_ratio": 0.59606,
-          "csi": 0.234354
-        }
-      },
-      "tier_d_3ar_pooled_row": {
-        "0m": {
-          "capture_rate": 0.0409,
-          "control_rate": 0.0273,
-          "lift": 1.497,
-          "ar_roc_auc_weighted": 0.509499
-        },
-        "25m": {
-          "capture_rate": 0.4971,
-          "control_rate": 0.3274,
-          "lift": 1.519,
-          "ar_roc_auc_weighted": 0.605393
-        },
-        "50m": {
-          "capture_rate": 0.7611,
-          "control_rate": 0.6492,
-          "lift": 1.172,
-          "ar_roc_auc_weighted": 0.571334
-        }
-      },
-      "tier_d_3ar_unweighted_row_25m": {
-        "radius_m": 25.0,
-        "ar_roc_auc": 0.607873,
-        "thresholds": {
-          "0.05m": {
-            "capture_rate": 0.4903,
-            "control_rate": 0.3198,
-            "lift": 1.539
-          },
-          "0.1524m": {
-            "capture_rate": 0.288,
-            "control_rate": 0.203,
-            "lift": 1.411
-          }
-        }
-      },
-      "tier_c_3ar_pooled_row": {
-        "0m": {
-          "capture_rate": 0.0736,
-          "control_rate": 0.0294,
-          "lift": 2.505,
-          "ar_roc_auc_weighted": 0.516627
-        },
-        "25m": {
-          "capture_rate": 0.4785,
-          "control_rate": 0.3387,
-          "lift": 1.413,
-          "ar_roc_auc_weighted": 0.587635
-        },
-        "50m": {
-          "capture_rate": 0.7791,
-          "control_rate": 0.6579,
-          "lift": 1.184,
-          "ar_roc_auc_weighted": 0.591376
-        }
-      },
-      "tier_e_nfip": {
-        "bldg_spearman_rho": 0.095628,
-        "area_spearman_rho": 0.22893,
-        "area_kendall_tau_b": 0.182259,
-        "area_kendall_p": 0.000258,
-        "binary_auc": 0.676533
-      }
-    },
-    {
-      "rate_mm_hr": 10.0,
-      "tier_b": {
-        "raw": {
-          "tp": 209055,
-          "fp": 562375,
-          "fn": 718316,
-          "hit_rate": 0.225428,
-          "false_alarm_ratio": 0.729003,
-          "csi": 0.140329
-        },
-        "filtered": {
-          "tp": 158873,
-          "fp": 252152,
-          "fn": 768498,
-          "hit_rate": 0.171315,
-          "false_alarm_ratio": 0.613471,
-          "csi": 0.134693
-        }
-      },
-      "tier_d_3ar_pooled_row": {
-        "0m": {
-          "capture_rate": 0.0,
-          "control_rate": 0.0018,
-          "lift": 0.0,
-          "ar_roc_auc_weighted": 0.499903
-        },
-        "25m": {
-          "capture_rate": 0.0789,
-          "control_rate": 0.0545,
-          "lift": 1.447,
-          "ar_roc_auc_weighted": 0.533325
-        },
-        "50m": {
-          "capture_rate": 0.1987,
-          "control_rate": 0.1438,
-          "lift": 1.382,
-          "ar_roc_auc_weighted": 0.538373
-        }
-      },
-      "tier_d_3ar_unweighted_row_25m": {
-        "radius_m": 25.0,
-        "ar_roc_auc": 0.526333,
-        "thresholds": {
-          "0.05m": {
-            "capture_rate": 0.0649,
-            "control_rate": 0.0467,
-            "lift": 0.611
-          },
-          "0.1524m": {
-            "capture_rate": 0.0325,
-            "control_rate": 0.0333,
-            "lift": 0.476
-          }
-        }
-      },
-      "tier_c_3ar_pooled_row": {
-        "0m": {
-          "capture_rate": 0.0,
-          "control_rate": 0.0018,
-          "lift": 0.0,
-          "ar_roc_auc_weighted": 0.498528
-        },
-        "25m": {
-          "capture_rate": 0.0675,
-          "control_rate": 0.0531,
-          "lift": 1.271,
-          "ar_roc_auc_weighted": 0.514336
-        },
-        "50m": {
-          "capture_rate": 0.184,
-          "control_rate": 0.1397,
-          "lift": 1.318,
-          "ar_roc_auc_weighted": 0.517778
-        }
-      },
-      "tier_e_nfip": {
-        "bldg_spearman_rho": 0.088489,
-        "area_spearman_rho": 0.23103,
-        "area_kendall_tau_b": 0.184113,
-        "area_kendall_p": 0.000223,
-        "binary_auc": 0.677907
-      }
-    },
-    {
-      "rate_mm_hr": 15.0,
-      "tier_b": {
-        "raw": {
-          "tp": 98011,
-          "fp": 417324,
-          "fn": 829360,
-          "hit_rate": 0.105687,
-          "false_alarm_ratio": 0.809811,
-          "csi": 0.072887
-        },
-        "filtered": {
-          "tp": 45232,
-          "fp": 190228,
-          "fn": 882139,
-          "hit_rate": 0.048774,
-          "false_alarm_ratio": 0.807899,
-          "csi": 0.040472
-        }
-      },
-      "tier_d_3ar_pooled_row": {
-        "0m": {
-          "capture_rate": 0.0,
-          "control_rate": 0.0,
-          "lift": null,
-          "ar_roc_auc_weighted": 0.5
-        },
-        "25m": {
-          "capture_rate": 0.0029,
-          "control_rate": 0.0107,
-          "lift": 0.269,
-          "ar_roc_auc_weighted": 0.496384
-        },
-        "50m": {
-          "capture_rate": 0.01,
-          "control_rate": 0.0207,
-          "lift": 0.486,
-          "ar_roc_auc_weighted": 0.495119
-        }
-      },
-      "tier_d_3ar_unweighted_row_25m": {
-        "radius_m": 25.0,
-        "ar_roc_auc": 0.496146,
-        "thresholds": {
-          "0.05m": {
-            "capture_rate": 0.0026,
-            "control_rate": 0.0107,
-            "lift": 0.239
-          },
-          "0.1524m": {
-            "capture_rate": 0.0026,
-            "control_rate": 0.0107,
-            "lift": 0.239
-          }
-        }
-      },
-      "tier_c_3ar_pooled_row": {
-        "0m": {
-          "capture_rate": 0.0,
-          "control_rate": 0.0,
-          "lift": null,
-          "ar_roc_auc_weighted": 0.5
-        },
-        "25m": {
-          "capture_rate": 0.0,
-          "control_rate": 0.0107,
-          "lift": 0.0,
-          "ar_roc_auc_weighted": 0.494548
-        },
-        "50m": {
-          "capture_rate": 0.0123,
-          "control_rate": 0.0207,
-          "lift": 0.593,
-          "ar_roc_auc_weighted": 0.495454
-        }
-      },
-      "tier_e_nfip": {
-        "bldg_spearman_rho": 0.118957,
-        "area_spearman_rho": 0.240792,
-        "area_kendall_tau_b": 0.192432,
-        "area_kendall_p": 0.000114,
-        "binary_auc": 0.684937
-      }
-    },
-    {
-      "rate_mm_hr": 20.0,
-      "tier_b": {
-        "raw": {
-          "tp": 32882,
-          "fp": 350287,
-          "fn": 894489,
-          "hit_rate": 0.035457,
-          "false_alarm_ratio": 0.914184,
-          "csi": 0.025736
-        },
-        "filtered": {
-          "tp": 1718,
-          "fp": 175962,
-          "fn": 925653,
-          "hit_rate": 0.001853,
-          "false_alarm_ratio": 0.990331,
-          "csi": 0.001557
-        }
-      },
-      "tier_d_3ar_pooled_row": {
-        "0m": {
-          "capture_rate": 0.0,
-          "control_rate": 0.0,
-          "lift": null,
-          "ar_roc_auc_weighted": 0.5
-        },
-        "25m": {
-          "capture_rate": 0.0029,
-          "control_rate": 0.0107,
-          "lift": 0.269,
-          "ar_roc_auc_weighted": 0.496384
-        },
-        "50m": {
-          "capture_rate": 0.01,
-          "control_rate": 0.0207,
-          "lift": 0.486,
-          "ar_roc_auc_weighted": 0.495119
-        }
-      },
-      "tier_d_3ar_unweighted_row_25m": {
-        "radius_m": 25.0,
-        "ar_roc_auc": 0.496146,
-        "thresholds": {
-          "0.05m": {
-            "capture_rate": 0.0026,
-            "control_rate": 0.0107,
-            "lift": 0.239
-          },
-          "0.1524m": {
-            "capture_rate": 0.0026,
-            "control_rate": 0.0107,
-            "lift": 0.239
-          }
-        }
-      },
-      "tier_c_3ar_pooled_row": {
-        "0m": {
-          "capture_rate": 0.0,
-          "control_rate": 0.0,
-          "lift": null,
-          "ar_roc_auc_weighted": 0.5
-        },
-        "25m": {
-          "capture_rate": 0.0,
-          "control_rate": 0.0107,
-          "lift": 0.0,
-          "ar_roc_auc_weighted": 0.494548
-        },
-        "50m": {
-          "capture_rate": 0.0123,
-          "control_rate": 0.0207,
-          "lift": 0.593,
-          "ar_roc_auc_weighted": 0.495454
-        }
-      },
-      "tier_e_nfip": {
-        "bldg_spearman_rho": 0.054941,
-        "area_spearman_rho": 0.230848,
-        "area_kendall_tau_b": 0.184198,
-        "area_kendall_p": 0.000222,
-        "binary_auc": 0.67722
-      }
-    }
-  ]
+  }
 }

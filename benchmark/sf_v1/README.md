@@ -19,8 +19,16 @@ sets used to produce the published **v0.6.1** validation tables
 - `controls/` — Seeded (`seed=42`, `N=2000`) Valid-Land and Right-of-Way control point sets plus `valid_land_mask.tif`.
 - `forcing/` — Clipped 1 km NOAA MRMS `MultiSensor_QPE_01H_Pass2` NetCDFs and 4-gauge tide boundary CSVs per event.
 - `metrics_spec.md` — Exact mathematical definitions for all metrics.
-- `reference_scores_v0.6.1.json` — Published v0.6.1 reference scores (`Tables 4–8`).
+- `scores/` — Per-model-version results against this benchmark (tracked in git; excluded from `SHA256SUMS` and the benchmark archive).
 - `DATA_DICTIONARY.md`, `ATTRIBUTION.md`, `SHA256SUMS`.
+
+## Scores
+`scores/` holds per-model-version results against this benchmark (e.g., `scores/model_v0.6.1.json`). They are model results, not benchmark observation data, and are excluded from `SHA256SUMS` and the Zenodo benchmark archive.
+
+This snapshot was verified at freeze time to reproduce `scores/model_v0.6.1.json` exactly.
+
+## Versioning
+Frozen benchmark data never changes. New storms, observation corrections, or new observation types require creating a new benchmark (e.g., `sf_v2`); a new geographic area gets its own benchmark (e.g., `sfq_v1`). When switching benchmarks, score the current model against both once as a bridge. Scores are only comparable within the same benchmark.
 
 ## Usage with `bay-urban-flood-map`
 ```bash
