@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Methodology &mdash; SF Bay Urban Flood Map (v0.6.1)</title>
+    <title>Methodology &mdash; SF Bay Urban Flood Map (v0.7.0)</title>
     <meta
       name="description"
-      content="Technical methodology for SF Bay Urban Flood Map v0.6.1: 2D SFINCS subgrid equations, four-gauge Bay tides, NOAA MRMS rainfall, and multi-tier validation."
+      content="Technical methodology for SF Bay Urban Flood Map v0.7.0: 2D SFINCS subgrid equations, Rain-Only/Coast-Only/Compound hazard decomposition, four-gauge Bay tides, NOAA MRMS rainfall, and multi-tier validation."
     />
     <meta name="theme-color" content="#0f172a" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
@@ -14,10 +14,10 @@
     <meta property="og:type" content="article" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:site_name" content="SF Bay Urban Flood Map" />
-    <meta property="og:title" content="Methodology — SF Bay Urban Flood Map (v0.6.1)" />
+    <meta property="og:title" content="Methodology — SF Bay Urban Flood Map (v0.7.0)" />
     <meta
       property="og:description"
-      content="Technical methodology for SF Bay Urban Flood Map v0.6.1: 2D SFINCS subgrid equations, four-gauge Bay tides, NOAA MRMS rainfall, and multi-tier validation."
+      content="Technical methodology for SF Bay Urban Flood Map v0.7.0: 2D SFINCS subgrid equations, Rain-Only/Coast-Only/Compound hazard decomposition, four-gauge Bay tides, NOAA MRMS rainfall, and multi-tier validation."
     />
     <meta property="og:url" content="https://bay-urban-flood-map.pages.dev/methodology.html" />
     <meta property="og:image" content="https://bay-urban-flood-map.pages.dev/og-preview.jpg" />
@@ -28,10 +28,10 @@
       content="SF Bay Urban Flood Map showing 100-year rainfall plus high tide and +5 ft sea level rise flood depths across San Francisco"
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Methodology — SF Bay Urban Flood Map (v0.6.1)" />
+    <meta name="twitter:title" content="Methodology — SF Bay Urban Flood Map (v0.7.0)" />
     <meta
       name="twitter:description"
-      content="Technical methodology for SF Bay Urban Flood Map v0.6.1: 2D SFINCS subgrid equations, four-gauge Bay tides, NOAA MRMS rainfall, and multi-tier validation."
+      content="Technical methodology for SF Bay Urban Flood Map v0.7.0: 2D SFINCS subgrid equations, Rain-Only/Coast-Only/Compound hazard decomposition, four-gauge Bay tides, NOAA MRMS rainfall, and multi-tier validation."
     />
     <meta name="twitter:image" content="https://bay-urban-flood-map.pages.dev/og-preview.jpg" />
     <script type="application/ld+json">
@@ -42,10 +42,10 @@
             "@type": "TechArticle",
             "headline": "Subgrid 2D Compound Pluvial-Coastal Flood Modeling and Multi-Tier Validation for San Francisco",
             "url": "https://bay-urban-flood-map.pages.dev/methodology.html",
-            "description": "Technical methodology for SF Bay Urban Flood Map v0.6.1: 2D SFINCS subgrid equations, four-gauge Bay tides, NOAA MRMS rainfall, and multi-tier validation.",
+            "description": "Technical methodology for SF Bay Urban Flood Map v0.7.0: 2D SFINCS subgrid equations, Rain-Only/Coast-Only/Compound hazard decomposition, four-gauge Bay tides, NOAA MRMS rainfall, and multi-tier validation.",
             "datePublished": "2026-11-24",
-            "dateModified": "2026-11-24",
-            "version": "0.6.1",
+            "dateModified": "2026-11-28",
+            "version": "0.7.0",
             "inLanguage": "en",
             "keywords": "San Francisco flood map, urban stormwater flooding, compound flooding, sea level rise, SFINCS, HydroMT, NOAA MRMS, 2D flood modeling",
             "spatialCoverage": {
@@ -121,6 +121,7 @@
               <li><a href="#sec-res-v06-cal">v0.6 Calibration</a></li>
               <li><a href="#sec-res-v06-holdout">Holdout &amp; Validation</a></li>
               <li><a href="#sec-res-v06-phase3">Sensitivity Analyses</a></li>
+              <li><a href="#sec-res-v07-decomp">v0.7 Hazard Decomposition</a></li>
             </ul>
           </li>
           <li>
@@ -148,11 +149,11 @@
             Subgrid 2D Compound Pluvial&ndash;Coastal Flood Modeling and Multi-Tier Validation for San Francisco
           </h1>
           <p class="paper-meta">
-            Version 0.6.1 &middot; 24 Nov 2026
+            Version 0.7.0 &middot; 28 Nov 2026
           </p>
 
           <div class="abstract-box">
-            <strong>Abstract.</strong> Existing San Francisco Bay Area flood maps treat coastal inundation and riverine floodplains separately, leaving localized urban stormwater ponding underrepresented, while fragmented storm-drain records across 101 municipalities preclude a uniform regional 1D&ndash;2D pipe model. This document describes the v0.6.1 formulation and multi-tier validation of the SF Bay Urban Flood Map, an open-source 2D rain-on-grid screening model built on HydroMT-SFINCS. A 20 m local-inertial grid is paired with 2 m hydro-enforced USGS 3DEP LiDAR subgrid tables, four-gauge NOAA tidal boundaries, 1 km NOAA MRMS precipitation, and a uniform 5.0 mm/hr drainage abstraction alongside Soil Conservation Service (SCS) Curve Number infiltration. The model simulates coincident 10-year and 100-year rainfall plus high-tide/surge stress scenarios across 0 to +5 ft sea level rise (undefined joint return period) alongside five historical atmospheric river (AR) hindcasts. One-factor-at-a-time calibration ablations rejected wet antecedent soil moisture shifts (AMC-III) and mean-rate-matched imperviousness drainage scaling (Tier 1a/1b). On the two untouched holdout storms using right-of-way controls, 25 m capture reaches 57.09% (1.524&times; lift, 0.6125 ROC-AUC) on the heavy November 2024 AR (536 DataSF 311 reports) versus 0.71% (0.373&times; lift, 0.5057 ROC-AUC) on the moderate February 2024 AR (141 reports), with 0.0013&ndash;0.0019 m boundary-gauge RMSE.
+            <strong>Abstract.</strong> Existing San Francisco Bay Area flood maps treat coastal inundation and riverine floodplains separately, leaving localized urban stormwater ponding underrepresented, while fragmented storm-drain records across 101 municipalities preclude a uniform regional 1D&ndash;2D pipe model. This document describes the v0.7.0 formulation, hazard mode separation, and multi-tier validation of the SF Bay Urban Flood Map, an open-source 2D rain-on-grid screening model built on HydroMT-SFINCS. A 20 m local-inertial grid is paired with 2 m hydro-enforced USGS 3DEP LiDAR subgrid tables, four-gauge NOAA tidal boundaries, 1 km NOAA MRMS precipitation, and a uniform 5.0 mm/hr drainage abstraction alongside Soil Conservation Service (SCS) Curve Number infiltration. In v0.7.0, the model decomposes flood exposure into explicit <strong>Rain-Only</strong> (constant Mean Sea Level on coastal domains; free outflow on inland domains), <strong>Coast-Only</strong> (Winter Storm Tide and NOAA 1% AEP extreme coastal surge across 0 to +5 ft sea level rise), and <strong>Compound</strong> runs, isolating nonlinear compound interaction synergy. Evaluating the 100-year Rain-Only run apples-to-apples against SFPUC's pluvial benchmark lifts filtered CSI to 0.2626 (raw CSI 0.2139; mutually-wet depth <var>r</var> = 0.7310), and 4-AR decomposition shows 54%&ndash;83% of flooded land (&ge; 0.05 m) is rain-driven. On the two untouched holdout storms using right-of-way controls, 25 m capture reaches 57.09% (1.524&times; lift, 0.6125 ROC-AUC) on the heavy November 2024 AR (536 DataSF 311 reports) versus 0.71% (0.373&times; lift, 0.5057 ROC-AUC) on the moderate February 2024 AR (141 reports), with 0.0013&ndash;0.0019 m boundary-gauge RMSE.
           </div>
         </section>
 
@@ -166,12 +167,12 @@
             Building a coupled 1D&ndash;2D storm-sewer model across all nine Bay Area counties is currently blocked by data fragmentation: subsurface pipe networks are split across 101 municipalities and nine county flood-control districts with inconsistent GIS schemas and legacy CAD or PDF drawings. As in other regional 2D flood frameworks where uniform 1D pipe-invert data are unavailable, urban drainage is parameterized at the grid scale using a design-standard abstraction approach (Wing et al., 2017; cf. Bates et al., 2021, who treat pluvial and coastal hazard as separate non-interacting layers). Simple terrain fill-sink methods avoid pipe data but produce false positives behind uncarved highway overpasses and ignore flow timing and tidal backwater. The SF Bay Urban Flood Map instead uses a standalone 2D local-inertial subgrid model, Deltares Super-Fast INundation of CoastS (SFINCS), that runs locally and exports static Cloud Optimized GeoTIFFs (COGs) for browser-based viewing (Bates et al., 2010; Leijnse et al., 2021; Eilander et al., 2023; van Ormondt et al., 2025).
           </p>
           <p>
-            Simulations use fixed sea-level increments (0, +1, +3, and +5 ft) mapped dynamically in metadata to 2024 California Ocean Protection Council (OPC) projections (California Ocean Protection Council, 2024) so raster outputs stay valid as state planning horizons change. Development and validation begin on San Francisco's combined-sewer core (v0.1 through v0.6) to verify hydro-enforcement and multi-tier scoring before testing uncalibrated spatial transfer on a Municipal Separate Storm Sewer System (MS4) creek basin (San Francisquito Creek and East Palo Alto in v0.7). Each candidate physics change is tested through controlled one-factor-at-a-time ablations and temporal holdouts before adoption (Table 1).
+            Simulations use fixed sea-level increments (0, +1, +3, and +5 ft) mapped dynamically in metadata to 2024 California Ocean Protection Council (OPC) projections (California Ocean Protection Council, 2024) so raster outputs stay valid as state planning horizons change. Development and validation begin on San Francisco's combined-sewer core (v0.1 through v0.7) to verify hydro-enforcement, multi-tier scoring, and Rain-Only / Coast-Only / Compound decomposition before testing uncalibrated spatial transfer on a Municipal Separate Storm Sewer System (MS4) creek basin (San Francisquito Creek and East Palo Alto in v0.8). Each candidate physics change is tested through controlled one-factor-at-a-time ablations and temporal holdouts before adoption (Table 1).
           </p>
 
           <h3>Literature Basis</h3>
           <p class="table-caption">
-            <strong>Table 1.</strong> Model components, primary literature sources, methodological roles, and v0.6 default status.
+            <strong>Table 1.</strong> Model components, primary literature sources, methodological roles, and v0.7 default status.
           </p>
           <div class="table-wrap">
             <table>
@@ -180,7 +181,7 @@
                   <th>Model Component</th>
                   <th>Primary Citation(s)</th>
                   <th>Methodological Role</th>
-                  <th>v0.6 Status</th>
+                  <th>v0.7 Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -227,9 +228,21 @@
                   <td>Retained</td>
                 </tr>
                 <tr>
+                  <td>Extreme coastal stillwater (1% AEP)</td>
+                  <td>Zervas (2013) (NOAA Tech. Rep. NOS CO-OPS 067); FEMA (2016)</td>
+                  <td>100-year extreme water levels per primary NOAA gauge (Presidio, Alameda, Richmond) and tidal-amplification scaling for secondary gauges (Redwood City)</td>
+                  <td>Adopted (v0.7 Coast-Only)</td>
+                </tr>
+                <tr>
+                  <td>Hazard mode decomposition &amp; synergy</td>
+                  <td>Grimley et al. (2025); Eilander et al. (2023)</td>
+                  <td>Separating Rain-Only (constant MSL / free outflow), Coast-Only, and Compound runs to isolate nonlinear compound interaction synergy and driver attribution</td>
+                  <td>Adopted (v0.7)</td>
+                </tr>
+                <tr>
                   <td>Gauge QA &amp; hydraulic benchmark (Tiers A&ndash;B)</td>
                   <td>Grimley et al. (2025); Sanders et al. (2023); Schubert et al. (2024)</td>
-                  <td>Boundary-condition tide-gauge QA (Tier A) and SFPUC 100-year flood-risk benchmark comparison (Tier B)</td>
+                  <td>Boundary-condition tide-gauge QA (Tier A) and SFPUC 100-year flood-risk benchmark comparison (Tier B; Rain-Only primary in v0.7)</td>
                   <td>Retained (Tier A = QA)</td>
                 </tr>
                 <tr>
@@ -355,6 +368,15 @@
           <p>
             Shoreline boundary cells (elevation &le; 0.5 m NAVD88) are driven by four National Oceanic and Atmospheric Administration (NOAA) Center for Operational Oceanographic Products and Services (CO-OPS) tide gauges: Presidio (9414290), Alameda (9414750), Richmond (9414863), and Redwood City (9414523), while upland cells along the southern San Mateo County border (&gt; 0.5 m NAVD88) act as open outflow boundaries (<code>msk</code> = 3). The four-gauge NOAA CO-OPS spatial interpolation is this project's own boundary-forcing choice, capturing San Francisco Bay's +0.34 m Mean Higher High Water (MHHW) amplification and +60 min phase lag toward the South Bay (Nederhoff et al., 2021). Coincident stress scenarios combine 24-hour NOAA Atlas 14 Vol. 6 precipitation depths (90.4 mm for the 10-year storm; 144.0 mm for the 100-year storm; Perica et al., 2011; rev. 2014) distributed via 15-minute alternating-block hyetographs (Chow et al., 1988) with semidiurnal tides (1.85 m MHHW plus 0.35 m storm surge) and 0, +1, +3, or +5 ft SLR. Because rain&ndash;surge dependence is not jointly modeled, the joint return period of these coincident stress scenarios is undefined (Wahl et al., 2015; Moftakhari et al., 2017; Gori &amp; Lin, 2022; cf. Bates et al., 2021), and they must not be interpreted as a joint "100-year flood." Historical AR hindcasts use hourly 1 km NOAA Multi-Radar Multi-Sensor (MRMS) Quantitative Precipitation Estimation (QPE) radar-gauge rainfall (<code>rain_source</code> = "mrms"; Zhang et al., 2016) and observed four-gauge tides.
           </p>
+          <p>
+            In <strong>v0.7.0</strong>, the scenario matrix is decomposed into three explicit hazard modes on the same frozen Phase 2A terrain and v0.6 physics (Grimley et al., 2025; Eilander et al., 2023): (1) <strong>Rain Only</strong> holds coastal perimeter cells (<code>msk</code> = 2) at constant Mean Sea Level (MSL; e.g., 0.95 m NAVD88 at Presidio 9414290) so tidal creek mouths do not experience artificial free-fall drawdown while causing zero coastal overtopping, whereas inland non-tidal domains use <code>msk</code> = 3 open outflow along all perimeter edges with no tidal boundary files; (2) <strong>Coast Only</strong> disables rainfall (<code>rain: null</code>, initializing <code>zsini</code> cleanly at <var>t</var> = 0 tide level) across both <em>Winter Storm Tide</em> (MHHW + 0.35 m + 0/+1/+3/+5 ft SLR, matching the coastal boundary inside compound runs 1:1) and <em>100-Yr Extreme Coastal Surge</em> (NOAA CO-OPS 1% AEP stillwater levels from Zervas, 2013 for primary gauges and FEMA, 2016 tidal-amplification scaling for secondary gauges, ~MHHW + 0.87 m at Presidio + 0/+1/+3/+5 ft SLR) plus observed multi-gauge AR tides; and (3) <strong>Compound</strong> combines rainfall and tides. Nonlinear <strong>Compound Interaction Synergy</strong> is isolated as:
+          </p>
+          <div class="equation-block">
+            <div>
+              &Delta;d<sub>synergy</sub> = max(0,&nbsp;d<sub>compound</sub> &minus; max(d<sub>rain</sub>,&nbsp;d<sub>coast</sub>))
+            </div>
+            <span class="equation-num">(5)</span>
+          </div>
 
           <h3 id="sec-validation-protocol">Multi-Tier QA, Validation &amp; Holdout Protocol</h3>
           <p>
@@ -859,6 +881,108 @@
               </tbody>
             </table>
           </div>
+
+          <h3 id="sec-res-v07-decomp">v0.7 Hazard Mode Decomposition &amp; Tier B Pluvial Benchmark</h3>
+          <p>
+            Separating the frozen v0.6 physics into Rain-Only, Coast-Only, and Compound runs resolves two methodological ambiguities. First, because SFPUC's 100-Year Storm Flood Risk Map (<code>jzu3-4yxp</code>) and Flood Elevations (<code>wppz-u2hi</code>) model pluvial storm flooding without Bay tides, evaluating <code>100yr_rain</code> (constant MSL) provides the primary apples-to-apples Tier B benchmark (Table 10), cutting false alarms along the shoreline (filtered FAR drops from 0.5961 to 0.4996 and filtered CSI rises from 0.2344 to 0.2626) while preserving mutually-wet depth correlation (<var>r</var> = 0.7310, <var>&rho;</var> = 0.7620).
+          </p>
+          <p class="table-caption">
+            <strong>Table 10.</strong> Tier B SFPUC 100-year benchmark comparison: v0.7 Rain-Only primary (<code>100yr_rain</code>) vs. Compound continuity (<code>100yr_slr0ft</code>).
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Scenario (Mode)</th>
+                  <th class="num">Raw HR / FAR / CSI</th>
+                  <th class="num">Filtered (5,574 m<sup>2</sup>) HR / FAR / CSI</th>
+                  <th class="num"><code>wppz-u2hi</code> All-Cell RMSE / Bias</th>
+                  <th class="num">Mutually-Wet RMSE / <var>r</var> / <var>&rho;</var></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>100yr_rain</code> (Rain Only &mdash; Primary)</td>
+                  <td class="num">0.3887 / 0.6776 / 0.2139</td>
+                  <td class="num">0.3559 / 0.4996 / 0.2626</td>
+                  <td class="num">0.3274 m / +0.0818 m</td>
+                  <td class="num">0.4872 m / 0.7310 / 0.7620</td>
+                </tr>
+                <tr>
+                  <td><code>100yr_slr0ft</code> (Compound &mdash; Continuity)</td>
+                  <td class="num">0.3901 / 0.7188 / 0.1953</td>
+                  <td class="num">0.3582 / 0.5961 / 0.2344</td>
+                  <td class="num">0.3247 m / +0.0833 m</td>
+                  <td class="num">0.4842 m / 0.7361 / 0.7626</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>
+            Second, decomposing the four published historical AR hindcasts into mutually exclusive driver classes following Grimley et al. (2025) confirms that 54.1%&ndash;82.5% of flooded valid-land area (&ge; 0.05 m) was driven by rainfall alone, with nonlinear compound interaction synergy peaking during the Nov 22, 2024 AR (0.468 km<sup>2</sup> &ge; 0.05 m, max synergy 1.477 m; Table 11). Across the Coast-Only matrix, flooded valid-land area (&ge; 0.05 m) expands from 0.853 to 4.698 km<sup>2</sup> under Winter Storm Tide (0 to +5 ft SLR) and from 1.276 to 6.026 km<sup>2</sup> under the 100-Yr Extreme Coastal Surge (NOAA 1% AEP stillwater).
+          </p>
+          <p class="table-caption">
+            <strong>Table 11.</strong> v0.7 four-AR historical hazard decomposition over valid land (&ge; 0.05 m / 2 in) into Rain-Only, Coast-Only, Both, and Synergy-Only driver classes (Grimley et al., 2025).
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Atmospheric River Event</th>
+                  <th class="num">Rain-Only (km<sup>2</sup>)</th>
+                  <th class="num">Coast-Only (km<sup>2</sup>)</th>
+                  <th class="num">Compound (km<sup>2</sup>)</th>
+                  <th class="num">Rain Driver</th>
+                  <th class="num">Coast Driver</th>
+                  <th class="num">Both</th>
+                  <th class="num">Synergy &ge; 0.05 m (km<sup>2</sup>)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Oct 24, 2021 AR</td>
+                  <td class="num">2.565</td>
+                  <td class="num">0.508</td>
+                  <td class="num">2.833</td>
+                  <td class="num">2.314 (81.7%)</td>
+                  <td class="num">0.257 (9.1%)</td>
+                  <td class="num">0.250 (8.8%)</td>
+                  <td class="num">0.043</td>
+                </tr>
+                <tr>
+                  <td>Dec 31, 2022 AR</td>
+                  <td class="num">2.036</td>
+                  <td class="num">0.503</td>
+                  <td class="num">2.349</td>
+                  <td class="num">1.827 (77.8%)</td>
+                  <td class="num">0.293 (12.5%)</td>
+                  <td class="num">0.209 (8.9%)</td>
+                  <td class="num">0.082</td>
+                </tr>
+                <tr>
+                  <td>Jan 9, 2023 AR</td>
+                  <td class="num">0.808</td>
+                  <td class="num">0.507</td>
+                  <td class="num">1.120</td>
+                  <td class="num">0.607 (54.1%)</td>
+                  <td class="num">0.306 (27.3%)</td>
+                  <td class="num">0.200 (17.9%)</td>
+                  <td class="num">0.029</td>
+                </tr>
+                <tr>
+                  <td>Nov 22, 2024 AR</td>
+                  <td class="num">2.821</td>
+                  <td class="num">0.406</td>
+                  <td class="num">3.164</td>
+                  <td class="num">2.610 (82.5%)</td>
+                  <td class="num">0.193 (6.1%)</td>
+                  <td class="num">0.211 (6.7%)</td>
+                  <td class="num">0.468</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <!-- DISCUSSION -->
@@ -901,9 +1025,9 @@
             </li>
           </ul>
 
-          <h3 id="sec-disc-transfer">Uncalibrated Spatial Transfer (v0.7 to v1.0)</h3>
+          <h3 id="sec-disc-transfer">Uncalibrated Spatial Transfer (v0.8 to v1.0)</h3>
           <p>
-            In the next development cycle (v0.7), the frozen v0.6 defaults will be run unmodified as an uncalibrated spatial transfer baseline (a Kleme&scaron;, 1986 proxy-basin test) on the San Francisquito Creek and East Palo Alto separate-MS4 watershed, validating against USGS stream gauge 11164500 and county benchmarks before adding pumped-polder structures or separate-MS4 drainage tests. This establishes a watershed-based parameterization without county-line seams ahead of the nine-county v1.0 regional mosaic.
+            In the next development cycle (v0.8), the frozen v0.6/v0.7 defaults will be run unmodified as an uncalibrated spatial transfer baseline (a Kleme&scaron;, 1986 proxy-basin test) on the San Francisquito Creek and East Palo Alto separate-MS4 watershed, validating against USGS stream gauge 11164500 and county benchmarks before adding pumped-polder structures or separate-MS4 drainage tests. This establishes a watershed-based parameterization without county-line seams ahead of the nine-county v1.0 regional mosaic.
           </p>
         </section>
 
@@ -1034,6 +1158,9 @@
               <strong>Environment Agency (2025).</strong> <em>Flood risk maps for surface water: how to use the map.</em> UK Government. <a href="https://www.gov.uk/government/publications/flood-risk-maps-for-surface-water-how-to-use-the-map" target="_blank" rel="noopener noreferrer">https://www.gov.uk/government/publications/flood-risk-maps-for-surface-water-how-to-use-the-map</a>
             </li>
             <li>
+              <strong>FEMA (2016).</strong> <em>San Francisco Bay Area Coastal Study: Coastal Hazard Analysis and Mapping.</em> Federal Emergency Management Agency Region IX (with BakerAECOM / DHI). Stillwater and tidal-amplification guidance for San Francisco Bay secondary gauges.
+            </li>
+            <li>
               <strong>Gori, A., &amp; Lin, N. (2022).</strong> Projecting compound flood hazard under climate change with physical models and joint probability methods. <em>Earth's Future</em>, 10(12), e2022EF003097. <a href="https://doi.org/10.1029/2022EF003097" target="_blank" rel="noopener noreferrer">https://doi.org/10.1029/2022EF003097</a>
             </li>
             <li>
@@ -1129,6 +1256,9 @@
             <li>
               <strong>Zhang, J., Howard, K., Langston, C., Kaney, B., Qi, Y., et al. (2016).</strong> Multi-Radar Multi-Sensor (MRMS) Quantitative Precipitation Estimation: Initial Operating Capabilities. <em>Bulletin of the American Meteorological Society</em>, 97(4), 621&ndash;638. <a href="https://doi.org/10.1175/BAMS-D-14-00174.1" target="_blank" rel="noopener noreferrer">https://doi.org/10.1175/BAMS-D-14-00174.1</a>
             </li>
+            <li>
+              <strong>Zervas, C. (2013).</strong> <em>Extreme Water Levels of the United States 1893&ndash;2010.</em> NOAA Technical Report NOS CO-OPS 067, Center for Operational Oceanographic Products and Services, Silver Spring, MD. <a href="https://tidesandcurrents.noaa.gov/publications/NOAA_Technical_Report_NOS_COOPS_067a.pdf" target="_blank" rel="noopener noreferrer">https://tidesandcurrents.noaa.gov/publications/NOAA_Technical_Report_NOS_COOPS_067a.pdf</a>
+            </li>
           </ul>
         </section>
       </article>
@@ -1136,7 +1266,7 @@
 
     <footer class="site-footer">
       <div class="footer-inner">
-        <span>SF Bay Urban Flood Map &middot; v0.6.1 &middot; Code: Apache-2.0 &middot; Docs &amp; Data: CC BY 4.0</span>
+        <span>SF Bay Urban Flood Map &middot; v0.7.0 &middot; Code: Apache-2.0 &middot; Docs &amp; Data: CC BY 4.0</span>
         <nav class="footer-links" aria-label="Footer navigation">
           <a href="./">Flood Map</a>
           <a href="./about.html">About</a>

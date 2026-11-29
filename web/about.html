@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>About &mdash; SF Bay Urban Flood Map (v0.6.1)</title>
+    <title>About &mdash; SF Bay Urban Flood Map (v0.7.0)</title>
     <meta
       name="description"
       content="Plain-English guide to how the SF Bay Urban Flood Map models heavy rain, rising Bay tides, and street flooding in San Francisco using LiDAR and SFINCS."
@@ -43,7 +43,7 @@
             "name": "About the SF Bay Urban Flood Map",
             "url": "https://bay-urban-flood-map.pages.dev/about.html",
             "description": "Plain-English guide to how the SF Bay Urban Flood Map models heavy rain, rising Bay tides, and street flooding in San Francisco.",
-            "dateModified": "2026-11-24",
+            "dateModified": "2026-11-28",
             "inLanguage": "en",
             "isPartOf": {
               "@type": "WebSite",
@@ -262,7 +262,7 @@
               <text x="548" y="244" fill="#475569" font-size="11.5">SLR Delta map layers.</text>
             </svg>
             <figcaption>
-              How elevation, land cover, rain, and tide inputs flow through SFINCS into validation checks and web map layers (v0.6).
+              How elevation, land cover, rain, and tide inputs flow through SFINCS into validation checks and web map layers (v0.7.0).
             </figcaption>
           </figure>
 
@@ -303,10 +303,13 @@
             Every colored spot shows the deepest water reached at any point during the storm, not how long the street stays flooded. Puddles shallower than 2 inches are hidden so normal wet pavement does not clutter the map.
           </p>
           <p>
-            <strong>Total Depth</strong> (blue) shows all standing water from rain and Bay tides together. Switching to <strong>Added SLR Delta</strong> (orange to red) subtracts today's storm so only the extra flooding caused by sea level rise appears, making it easier to spot low streets where higher tides block drainage even away from the shore.
+            Use the <strong>Hazard Mode</strong> switch at the top of the sidebar to look at <strong>Rain Only</strong> (heavy rain with a calm average Bay), <strong>Compound</strong> (rain and Bay tides together, the default), or <strong>Coast Only</strong> (high winter storm tides or a 100-year coastal surge with no rain).
           </p>
           <p>
-            Click any flooded area to check its modeled depth in inches and feet, or turn on the <strong>Validation Overlays</strong> in the map sidebar to compare the model directly against real 311 calls, emergency road calls, NOAA tide gauges, and the San Francisco Public Utilities Commission (SFPUC) 100-year flood map.
+            <strong>Depth</strong> (blue) shows total standing water. Switching to <strong>SLR Delta</strong> (orange to red) subtracts today's storm so only the extra flooding caused by sea level rise appears. In Compound mode, switching to <strong>Synergy</strong> (pink to magenta) highlights spots where rain and high tides collide to make water deeper than either one alone.
+          </p>
+          <p>
+            Click any flooded area to check its modeled depth in inches and feet &mdash; in Compound mode, the popup also breaks down how much came from rain alone, the coast alone, and compound synergy. Turn on the <strong>Validation Overlays</strong> in the map sidebar to compare the model directly against real 311 calls, emergency road calls, NOAA tide gauges, and the San Francisco Public Utilities Commission (SFPUC) 100-year flood map.
           </p>
 
           <h3 id="validation">How Well Does It Match Real San Francisco Storms?</h3>
@@ -314,6 +317,7 @@
             The map was tested against five real San Francisco storms, including two storms kept completely untouched during setup as a fair check:
           </p>
           <ul>
+            <li>Separating rain from Bay tides shows that 54%&ndash;83% of flooded land during San Francisco's four major atmospheric rivers came from rainfall pooling on paved streets, and comparing the 100-year <strong>Rain Only</strong> run directly against SFPUC's rain-only map removes shoreline false alarms (improving the filtered overlap score to 0.26).</li>
             <li>During the three heaviest setup storms, the map caught 54%&ndash;59% of real <a href="https://data.sfgov.org/City-Infrastructure/311-Cases/vw6y-z8j6" target="_blank" rel="noopener noreferrer">SF 311 flood calls</a> within 80 feet (25 m), and 70%&ndash;83% within 165 feet (50 m) across all four major storms.</li>
             <li>On the untouched heavy November 22, 2024 storm (536 calls), the map caught 57% of calls within 80 feet and did 2.6&times; better than random street spots right on the exact spot.</li>
             <li>During a lighter untouched February 2024 storm, rain fell mostly slower than the model's steady drain setting, so the map missed isolated puddles caused by clogged drains or downed trees.</li>
@@ -337,7 +341,7 @@
 
     <footer class="site-footer">
       <div class="footer-inner">
-        <span>SF Bay Urban Flood Map &middot; v0.6.1 &middot; Code: Apache-2.0 &middot; Docs &amp; Data: CC BY 4.0</span>
+        <span>SF Bay Urban Flood Map &middot; v0.7.0 &middot; Code: Apache-2.0 &middot; Docs &amp; Data: CC BY 4.0</span>
         <nav class="footer-links" aria-label="Footer navigation">
           <a href="./">Flood Map</a>
           <a href="./about.html">About</a>
