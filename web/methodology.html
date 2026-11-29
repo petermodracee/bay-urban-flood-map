@@ -153,7 +153,7 @@
           </p>
 
           <div class="abstract-box">
-            <strong>Abstract.</strong> Existing San Francisco Bay Area flood maps treat coastal inundation and riverine floodplains separately, leaving localized urban stormwater ponding underrepresented, while fragmented storm-drain records across 101 municipalities preclude a uniform regional 1D&ndash;2D pipe model. This document describes the v0.7.0 formulation, hazard mode separation, and multi-tier validation of the SF Bay Urban Flood Map, an open-source 2D rain-on-grid screening model built on HydroMT-SFINCS. A 20 m local-inertial grid is paired with 2 m hydro-enforced USGS 3DEP LiDAR subgrid tables, four-gauge NOAA tidal boundaries, 1 km NOAA MRMS precipitation, and a uniform 5.0 mm/hr drainage abstraction alongside Soil Conservation Service (SCS) Curve Number infiltration. In v0.7.0, the model decomposes flood exposure into explicit <strong>Rain-Only</strong> (constant Mean Sea Level on coastal domains; free outflow on inland domains), <strong>Coast-Only</strong> (Winter Storm Tide and NOAA 1% AEP extreme coastal surge across 0 to +5 ft sea level rise), and <strong>Compound</strong> runs, isolating nonlinear compound interaction synergy. Evaluating the 100-year Rain-Only run as the closest like-for-like comparison to SFPUC's December 2024 storm-only benchmark lifts filtered CSI to 0.2626 (raw CSI 0.2139; mutually-wet depth <var>r</var> = 0.7310), and decomposition across the four major published ARs (excluding the sub-threshold February 2024 holdout, which produced negligible modeled ponding) shows 54%&ndash;83% of flooded land (&ge; 0.05 m) is rain-driven. On the two untouched holdout storms using right-of-way controls, 25 m capture reaches 57.09% (1.524&times; lift, 0.6125 ROC-AUC) on the heavy November 2024 AR (536 DataSF 311 reports) versus 0.71% (0.373&times; lift, 0.5057 ROC-AUC) on the moderate February 2024 AR (141 reports), with 0.0013&ndash;0.0019 m boundary-gauge RMSE.
+            <strong>Abstract.</strong> Existing San Francisco Bay Area flood maps treat coastal inundation and riverine floodplains separately, leaving localized urban stormwater ponding underrepresented, while fragmented storm-drain records across 101 municipalities preclude a uniform regional 1D&ndash;2D pipe model. This document describes the v0.7.0 formulation, hazard mode separation, and multi-tier validation of the SF Bay Urban Flood Map, an open-source 2D rain-on-grid screening model built on HydroMT-SFINCS. A 20 m local-inertial grid is paired with 2 m hydro-enforced USGS 3DEP LiDAR subgrid tables, four-gauge NOAA tidal boundaries, 1 km NOAA MRMS precipitation, and a uniform 5.0 mm/hr drainage abstraction alongside Soil Conservation Service (SCS) Curve Number infiltration. In v0.7.0, flood exposure is decomposed into Rain-Only (constant Mean Sea Level on coastal domains; free outflow on inland domains), Coast-Only (Winter Storm Tide and NOAA 1% AEP extreme coastal surge across 0 to +5 ft sea level rise), and Compound runs to quantify nonlinear compound interaction synergy. Evaluating the 100-year Rain-Only run as the closest like-for-like comparison to SFPUC's December 2024 storm-only benchmark yields a filtered CSI of 0.2626 (raw CSI 0.2139; mutually-wet depth <var>r</var> = 0.7310), and decomposition across the four major ARs (excluding the sub-threshold February 2024 holdout, which produced negligible modeled ponding) attributes 54%&ndash;83% of flooded valid-land area (&ge; 0.05 m) to rainfall alone. On the two untouched holdout storms using right-of-way controls, 25 m capture reaches 57.09% (1.524&times; lift, 0.6125 ROC-AUC) on the heavy November 2024 AR (536 DataSF 311 reports) versus 0.71% (0.373&times; lift, 0.5057 ROC-AUC) on the moderate February 2024 AR (141 reports), with 0.0013&ndash;0.0019 m boundary-gauge RMSE.
           </div>
         </section>
 
@@ -167,7 +167,7 @@
             Building a coupled 1D&ndash;2D storm-sewer model across all nine Bay Area counties is currently blocked by data fragmentation: subsurface pipe networks are split across 101 municipalities and nine county flood-control districts with inconsistent GIS schemas and legacy CAD or PDF drawings. As in other regional 2D flood frameworks where uniform 1D pipe-invert data are unavailable, urban drainage is parameterized at the grid scale using a design-standard abstraction approach (Wing et al., 2017; cf. Bates et al., 2021, who treat pluvial and coastal hazard as separate non-interacting layers). Simple terrain fill-sink methods avoid pipe data but produce false positives behind uncarved highway overpasses and ignore flow timing and tidal backwater. The SF Bay Urban Flood Map instead uses a standalone 2D local-inertial subgrid model, Deltares Super-Fast INundation of CoastS (SFINCS), that runs locally and exports static Cloud Optimized GeoTIFFs (COGs) for browser-based viewing (Bates et al., 2010; Leijnse et al., 2021; Eilander et al., 2023; van Ormondt et al., 2025).
           </p>
           <p>
-            Simulations use fixed sea-level increments (0, +1, +3, and +5 ft) mapped dynamically in metadata to 2024 California Ocean Protection Council (OPC) projections (California Ocean Protection Council, 2024) so raster outputs stay valid as state planning horizons change. Development and validation begin on San Francisco's combined-sewer core (v0.1 through v0.7) to verify hydro-enforcement, multi-tier scoring, and Rain-Only / Coast-Only / Compound decomposition before testing uncalibrated spatial transfer on a Municipal Separate Storm Sewer System (MS4) creek basin (San Francisquito Creek and East Palo Alto in v0.8). Each candidate physics change is tested through controlled one-factor-at-a-time ablations and temporal holdouts before adoption (Table 1).
+            Simulations use fixed sea-level increments (0, +1, +3, and +5 ft) mapped dynamically in metadata to 2024 California Ocean Protection Council (OPC) projections (California Ocean Protection Council, 2024) so raster outputs stay valid as state planning horizons change. Development and validation begin on San Francisco's combined-sewer core (v0.1 through v0.7) to verify hydro-enforcement, multi-tier scoring, and pluvial, coastal, and compound hazard decomposition before testing uncalibrated spatial transfer on a Municipal Separate Storm Sewer System (MS4) creek basin (San Francisquito Creek and East Palo Alto in v0.8). Each candidate physics change is tested through controlled one-factor-at-a-time ablations and temporal holdouts before adoption (Table 1).
           </p>
 
           <h3>Literature Basis</h3>
@@ -369,7 +369,21 @@
             Shoreline boundary cells (elevation &le; 0.5 m NAVD88) are driven by four National Oceanic and Atmospheric Administration (NOAA) Center for Operational Oceanographic Products and Services (CO-OPS) tide gauges: Presidio (9414290), Alameda (9414750), Richmond (9414863), and Redwood City (9414523), while upland cells along the southern San Mateo County border (&gt; 0.5 m NAVD88) act as open outflow boundaries (<code>msk</code> = 3). The four-gauge NOAA CO-OPS spatial interpolation is this project's own boundary-forcing choice, capturing San Francisco Bay's +0.34 m Mean Higher High Water (MHHW) amplification and +60 min phase lag toward the South Bay (Nederhoff et al., 2021). Coincident stress scenarios combine 24-hour NOAA Atlas 14 Vol. 6 precipitation depths (90.4 mm for the 10-year storm; 144.0 mm for the 100-year storm; Perica et al., 2011; rev. 2014) distributed via 15-minute alternating-block hyetographs (Chow et al., 1988) with semidiurnal tides (1.85 m MHHW plus 0.35 m storm surge) and 0, +1, +3, or +5 ft SLR. Because rain&ndash;surge dependence is not jointly modeled, the joint return period of these coincident stress scenarios is undefined (Wahl et al., 2015; Moftakhari et al., 2017; Gori &amp; Lin, 2022; cf. Bates et al., 2021), and they must not be interpreted as a joint "100-year flood." Historical AR hindcasts use hourly 1 km NOAA Multi-Radar Multi-Sensor (MRMS) Quantitative Precipitation Estimation (QPE) radar-gauge rainfall (<code>rain_source</code> = "mrms"; Zhang et al., 2016) and observed four-gauge tides.
           </p>
           <p>
-            In <strong>v0.7.0</strong>, the scenario matrix is decomposed into three explicit hazard modes on the same frozen Phase 2A terrain and v0.6 physics (Grimley et al., 2025; Eilander et al., 2023): (1) <strong>Rain Only</strong> holds coastal perimeter cells (<code>msk</code> = 2) at constant Mean Sea Level (MSL; e.g., 0.95 m NAVD88 at Presidio 9414290) so tidal creek mouths do not experience artificial free-fall drawdown while causing zero coastal overtopping, whereas inland non-tidal domains use <code>msk</code> = 3 open outflow along all perimeter edges with no tidal boundary files; (2) <strong>Coast Only</strong> disables rainfall (<code>rain: null</code>, initializing <code>zsini</code> cleanly at <var>t</var> = 0 tide level) across both <em>Winter Storm Tide</em> (MHHW + 0.35 m + 0/+1/+3/+5 ft SLR, matching the coastal boundary inside compound runs 1:1) and <em>100-Yr Extreme Coastal Surge</em> (NOAA CO-OPS 1% AEP stillwater levels from Zervas, 2013 for primary gauges and FEMA, 2016 tidal-amplification scaling for secondary gauges, ~MHHW + 0.87 m at Presidio + 0/+1/+3/+5 ft SLR) plus observed multi-gauge AR tides; and (3) <strong>Compound</strong> combines rainfall and tides. Nonlinear <strong>Compound Interaction Synergy</strong> is isolated as:
+            In v0.7.0, the scenario matrix is separated into three hazard modes on the same frozen Phase 2A terrain and v0.6 physics (Eilander et al., 2023; Grimley et al., 2025):
+          </p>
+          <ul>
+            <li>
+              <strong>Rain-Only.</strong> On coastal domains, perimeter boundary cells (<code>msk</code> = 2) are held at constant gauge Mean Sea Level (MSL; 0.95 m NAVD88 at Presidio 9414290) to prevent artificial free-fall drawdown at tidal creek mouths without introducing coastal overtopping. On inland non-tidal domains, all perimeter edges use open outflow (<code>msk</code> = 3) with no tidal boundary files.
+            </li>
+            <li>
+              <strong>Coast-Only.</strong> Precipitation is disabled and initial water levels (<code>zsini</code>) are set to the <var>t</var> = 0 boundary tide elevation to avoid startup bore waves. Coastal forcing spans two design tiers across 0, +1, +3, and +5 ft SLR&mdash;Winter Storm Tide (MHHW + 0.35 m, identical to the coastal forcing in compound design runs) and 100-year extreme coastal surge (NOAA CO-OPS 1% AEP stillwater levels from Zervas, 2013 for primary gauges and FEMA, 2016 tidal-amplification scaling for secondary gauges; approximately MHHW + 0.87 m at Presidio)&mdash;together with observed four-gauge AR tides.
+            </li>
+            <li>
+              <strong>Compound.</strong> Couples precipitation and coastal water-level forcing as described above.
+            </li>
+          </ul>
+          <p>
+            Following Grimley et al. (2025), compound interaction synergy (&Delta;d<sub>synergy</sub>) is defined as:
           </p>
           <div class="equation-block">
             <div>
@@ -884,7 +898,7 @@
 
           <h3 id="sec-res-v07-decomp">v0.7 Hazard Mode Decomposition &amp; Tier B Pluvial Benchmark</h3>
           <p>
-            Separating the frozen v0.6/v0.7 physics into Rain-Only, Coast-Only, and Compound runs resolves two methodological ambiguities. First, although SFPUC's published disclaimers differ across revisions (Table 7), the December 2024 disclaimer describes storm-only flooding and excludes inundation from the Bay or Pacific (SFPUC, 2024); evaluating <code>100yr_rain</code> (constant MSL) therefore provides the closest like-for-like Tier B comparison (Table 10), cutting false alarms along the shoreline (filtered FAR drops from 0.5961 to 0.4996 and filtered CSI rises from 0.2344 to 0.2626) while preserving mutually-wet depth correlation (<var>r</var> = 0.7310, <var>&rho;</var> = 0.7620).
+            Evaluating <code>100yr_rain</code> (constant MSL) alongside <code>100yr_slr0ft</code> isolates the coastal contribution to Tier B false alarms. Although SFPUC's published disclaimers differ across revisions (Table 7), the December 2024 disclaimer describes storm-only flooding and excludes Bay and Pacific inundation (SFPUC, 2024), making <code>100yr_rain</code> the closest like-for-like comparison (Table 10). Removing tidal overtopping reduces filtered FAR from 0.5961 to 0.4996 and raises filtered CSI from 0.2344 to 0.2626, while leaving mutually-wet depth agreement essentially unchanged (<var>r</var> = 0.7310 vs. 0.7361; <var>&rho;</var> = 0.7620 vs. 0.7626).
           </p>
           <p class="table-caption">
             <strong>Table 10.</strong> Tier B SFPUC 100-year benchmark comparison: v0.7 Rain-Only primary (<code>100yr_rain</code>) vs. Compound continuity (<code>100yr_slr0ft</code>).
@@ -902,14 +916,14 @@
               </thead>
               <tbody>
                 <tr>
-                  <td><code>100yr_rain</code> (Rain Only &mdash; Primary)</td>
+                  <td><code>100yr_rain</code> (Rain-Only, primary)</td>
                   <td class="num">0.3887 / 0.6776 / 0.2139</td>
                   <td class="num">0.3559 / 0.4996 / 0.2626</td>
                   <td class="num">0.3274 m / +0.0818 m</td>
                   <td class="num">0.4872 m / 0.7310 / 0.7620</td>
                 </tr>
                 <tr>
-                  <td><code>100yr_slr0ft</code> (Compound &mdash; Continuity)</td>
+                  <td><code>100yr_slr0ft</code> (Compound, continuity)</td>
                   <td class="num">0.3901 / 0.7188 / 0.1953</td>
                   <td class="num">0.3582 / 0.5961 / 0.2344</td>
                   <td class="num">0.3247 m / +0.0833 m</td>
@@ -920,10 +934,10 @@
           </div>
 
           <p>
-            Second, decomposing the four major published historical AR hindcasts (excluding the sub-threshold February 2024 holdout, which produced negligible modeled ponding) into four mutually exclusive driver classes following Grimley et al. (2025) confirms that 54.1%&ndash;82.5% of flooded valid-land area (&ge; 0.05 m) was driven by rainfall alone (Table 11). Nonlinear compound interaction synergy (&Delta;d<sub>synergy</sub> &ge; 0.05 m, Eq. 5) is largest during the Nov 22, 2024 AR (0.468 km<sup>2</sup>); its localized 1.477 m peak occurs at the Mission Creek shoreline mouth (37.777&deg;N, 122.389&deg;W; DEM 1.60 m NAVD88), reflecting shoreline/creek-mouth backwater and boundary interaction rather than widespread inland street synergy. Across the Coast-Only matrix, flooded valid-land area (&ge; 0.05 m) expands from 0.853 to 4.698 km<sup>2</sup> under Winter Storm Tide (0 to +5 ft SLR) and from 1.276 to 6.026 km<sup>2</sup> under the 100-Yr Extreme Coastal Surge (NOAA 1% AEP stillwater).
+            Partitioning the four major historical AR hindcasts (excluding the sub-threshold February 2024 holdout, which produced negligible modeled ponding) into mutually exclusive driver classes following Grimley et al. (2025) indicates that rainfall alone accounts for 54.1%&ndash;82.5% of flooded valid-land area (&ge; 0.05 m; Table 11). Total Eq. 5 compound interaction synergy (&Delta;d<sub>synergy</sub> &ge; 0.05 m) is largest during the November 22, 2024 AR (0.468 km<sup>2</sup>); its localized maximum (1.477 m) occurs at the Mission Creek shoreline mouth (37.777&deg;N, 122.389&deg;W; DEM 1.60 m NAVD88), pointing to localized creek-mouth backwater and boundary interaction rather than widespread inland street synergy. Under Coast-Only forcing, flooded valid-land area (&ge; 0.05 m) increases from 0.853 to 4.698 km<sup>2</sup> across 0 to +5 ft SLR for the Winter Storm Tide tier and from 1.276 to 6.026 km<sup>2</sup> for the 100-year extreme coastal surge tier (NOAA 1% AEP stillwater).
           </p>
           <p class="table-caption">
-            <strong>Table 11.</strong> v0.7 four-AR historical hazard decomposition over valid land (&ge; 0.05 m / 2 in) into four mutually exclusive driver classes (Rain Driver, Coast Driver, Both, and Synergy-Only New) plus total Eq. 5 synergy extent (Grimley et al., 2025).
+            <strong>Table 11.</strong> v0.7 four-AR historical hazard decomposition over valid land (&ge; 0.05 m / 2 in) into four mutually exclusive driver classes (Rain Driver, Coast Driver, Both, and Synergy-Only) plus total Eq. 5 synergy extent (Grimley et al., 2025).
           </p>
           <div class="table-wrap">
             <table>
@@ -936,7 +950,7 @@
                   <th class="num">Rain Driver</th>
                   <th class="num">Coast Driver</th>
                   <th class="num">Both</th>
-                  <th class="num">Synergy-Only New</th>
+                  <th class="num">Synergy-Only</th>
                   <th class="num">Eq. 5 Synergy &ge; 0.05 m (km<sup>2</sup>)</th>
                 </tr>
               </thead>
@@ -989,7 +1003,7 @@
             </table>
           </div>
           <p class="table-note">
-            <strong>Notes:</strong> The four mutually exclusive driver classes (<strong>Rain Driver</strong> + <strong>Coast Driver</strong> + <strong>Both</strong> + <strong>Synergy-Only New</strong>) partition the <strong>Compound</strong> flooded footprint and sum to 100% (percentages are computed from unrounded cell counts). <strong>Synergy-Only New</strong> cells are dry in both Rain-Only and Coast-Only runs but reach &ge; 0.05 m in Compound; <strong>Eq. 5 Synergy &ge; 0.05 m</strong> is a separate area measure covering all cells where &Delta;d<sub>synergy</sub> = max(0, d<sub>compound</sub> &minus; max(d<sub>rain</sub>, d<sub>coast</sub>)) &ge; 0.05 m, including cells already flooded by rain or coast alone.
+            <strong>Notes:</strong> The four mutually exclusive driver classes (<strong>Rain Driver</strong> + <strong>Coast Driver</strong> + <strong>Both</strong> + <strong>Synergy-Only</strong>) partition the <strong>Compound</strong> flooded footprint and sum to 100% (percentages are computed from unrounded cell counts). <strong>Synergy-Only</strong> cells are dry in both Rain-Only and Coast-Only runs but reach &ge; 0.05 m in Compound; <strong>Eq. 5 Synergy &ge; 0.05 m</strong> is a separate area measure covering all cells where &Delta;d<sub>synergy</sub> = max(0, d<sub>compound</sub> &minus; max(d<sub>rain</sub>, d<sub>coast</sub>)) &ge; 0.05 m, including cells already flooded by rain or coast alone.
           </p>
         </section>
 
