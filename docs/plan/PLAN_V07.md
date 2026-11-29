@@ -46,10 +46,10 @@
 ---
 
 ## Phase 2: SF Simulation Matrix, AR Decomposition & Validation (`pipeline/02_build_sfincs.py`, `03_validate_sf.py`)
-- [ ] Run the new SF `rain-only` (2 design + 4 ARs) and `coast-only` (8 design + 4 ARs) simulations via `deltares/sfincs-cpu` on the frozen Phase 2A terrain and `v0.6` physics.
-- [ ] Re-score **Tier B (SFPUC 100-Yr)** against `100yr` **rain-only** as the primary apples-to-apples pluvial benchmark (including deep-and-contiguous filter and `wppz-u2hi` depth comparison), reporting `100yr_slr0ft` compound alongside it for `v0.6.1` continuity.
-- [ ] Score the **4-AR historical decomposition** (`rain-only` vs. `coast-only` vs. `compound`) across Tiers A, C, and D (street right-of-way controls) and quantify flooded land area ($\ge 0.05\text{ m}$ and $\ge 0.1524\text{ m}$) attributable to rain, Bay tide, and compound synergy.
-- [ ] Record canonical `v0.7` scores against `benchmark/sf_v1` via `pipeline/check_scores.py` and publish [`docs/reports/sf_v07_hazard_decomposition_report.md`](../reports/sf_v07_hazard_decomposition_report.md).
+- [x] Run the new SF `rain-only` (2 design + 4 ARs) and `coast-only` (8 design + 4 ARs) simulations via `deltares/sfincs-cpu` on the frozen Phase 2A terrain and `v0.6` physics.
+- [x] Re-score **Tier B (SFPUC 100-Yr)** against `100yr` **rain-only** as the primary apples-to-apples pluvial benchmark (including deep-and-contiguous filter and `wppz-u2hi` depth comparison), reporting `100yr_slr0ft` compound alongside it for `v0.6.1` continuity.
+- [x] Score the **4-AR historical decomposition** (`rain-only` vs. `coast-only` vs. `compound`) across Tiers A, C, and D (street right-of-way controls) and quantify flooded land area ($\ge 0.05\text{ m}$ and $\ge 0.1524\text{ m}$) attributable to rain, Bay tide, and compound synergy.
+- [x] Record canonical `v0.7` scores against `benchmark/sf_v1` via `pipeline/check_scores.py` and publish [`docs/reports/sf_v07_hazard_decomposition_report.md`](../reports/sf_v07_hazard_decomposition_report.md).
 
 ---
 
