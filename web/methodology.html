@@ -44,7 +44,7 @@
             "url": "https://bay-urban-flood-map.pages.dev/methodology.html",
             "description": "Technical methodology for SF Bay Urban Flood Map v0.7.0: 2D SFINCS subgrid equations, Rain-Only/Coast-Only/Compound hazard decomposition, four-gauge Bay tides, NOAA MRMS rainfall, and multi-tier validation.",
             "datePublished": "2026-11-24",
-            "dateModified": "2026-11-28",
+            "dateModified": "2026-11-29",
             "version": "0.7.0",
             "inLanguage": "en",
             "keywords": "San Francisco flood map, urban stormwater flooding, compound flooding, sea level rise, SFINCS, HydroMT, NOAA MRMS, 2D flood modeling",
@@ -151,7 +151,7 @@
             Subgrid 2D Compound Pluvial&ndash;Coastal Flood Modeling and Multi-Tier Validation for San Francisco
           </h1>
           <p class="paper-meta">
-            Version 0.7.0 &middot; 28 Nov 2026
+            Version 0.7.0 &middot; 29 Nov 2026
           </p>
 
           <div class="abstract-box">
@@ -358,7 +358,7 @@
           </p>
           <ul>
             <li>
-              <strong>Tier 0 (Uniform scalar abstraction; default).</strong> Subtracts a constant 5.0 mm/hr from rainfall over land while retaining spatially distributed <code>scsfile</code> soil infiltration, following national surface-water screening practice (Environment Agency, 2021, 2025). Here, 5.0 mm/hr is a retained default effective parameter rather than a fitted optimum or physical pipe capacity (2.5 and 5.0 mm/hr are not distinguishable under the parsimony thresholds, and 5.0 mm/hr was retained rather than fitted); see Sensitivity Analyses (Table 8) for the full 2.5&ndash;20.0 mm/hr sweep and comparisons with UK defaults and SFPUC's Level of Service storm.
+              <strong>Tier 0 (Uniform scalar abstraction; default).</strong> Subtracts a constant 5.0 mm/hr from rainfall over land while retaining spatially distributed <code>scsfile</code> soil infiltration, following national surface-water screening practice (Environment Agency, 2021, 2025). Here, 5.0 mm/hr is a retained default effective parameter rather than a fitted optimum or physical pipe capacity (2.5 and 5.0 mm/hr are not distinguishable under the parsimony thresholds); see Sensitivity Analyses (Table 8) for the full 2.5&ndash;20.0 mm/hr sweep and comparisons with UK defaults and SFPUC's Level of Service storm.
             </li>
             <li>
               <strong>Tier 1a (Imperviousness-scaled 2D drainage).</strong> Extends the design-standard drainage concept of Wing et al. (2017), who scaled drainage capacity from night-time luminosity, by parameterizing spatially varying drainage from NLCD imperviousness via SFINCS <code>netamprfile</code>, tested both un-matched (2&ndash;10 mm/hr) and mean-rate-matched (scaled so the urban-land mean equals 5.0 mm/hr).
