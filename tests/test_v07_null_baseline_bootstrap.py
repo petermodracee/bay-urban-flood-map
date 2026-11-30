@@ -50,6 +50,22 @@ def test_compute_depression_depth_known_pit() -> None:
     assert dep[2, 2] == pytest.approx(0.0, abs=1e-5)
     assert np.all(dep[valid] >= 0.0)
 
+    # With building_mask covering the center cell, roof depression is zeroed while
+    # surrounding bare-earth pit cells retain their exact depression depth.
+    bldg = np.zeros((9, 9), dtype=bool)
+    bldg[4, 4] = True
+    dep_bare = null_mod.compute_depression_depth_m(
+        dem,
+        valid,
+        building_mask=bldg,
+        nodata_value=-9999.0,
+        outlets="edge",
+        connectivity=8,
+    )
+    assert dep_bare[4, 4] == pytest.approx(0.0, abs=1e-5)
+    assert dep_bare[3, 3] == pytest.approx(0.8, abs=1e-5)
+    assert np.all(dep_bare[0, :] == -9999.0)
+
 
 def test_select_area_matched_threshold_exact() -> None:
     """Area-matched threshold selects exact depression cutoff matching reference cell count."""

@@ -1,22 +1,26 @@
-"""Terrain-only depression-filling null baseline for benchmark/sf_v1.
+"""Terrain-only depression-filling null baselines for benchmark/sf_v1.
 
-Constructs a static terrain-only null baseline from the same 2 m hydro-enforced
-simulation DEM used for SFINCS downscaling (``data/processed/sf_citywide/
-sf_citywide_hydro_dem_2m.tif``, EPSG:26910, NAVD88, with building footprints
-raised +3.0 m and underpasses carved as in ``pipeline/01_prep_terrain.py``).
+Supports two variants via ``--variant {bare_earth, building_raised}`` (default
+``bare_earth``):
 
-Depression filling uses ``pyflwdir.dem.fill_depressions`` (Wang & Liu, 2006,
-8-connectivity priority-flood with ``outlets="edge"``) on the full topobathy
-DEM so coastal land drains naturally to Bay/Ocean bathymetry, then computes::
+- **``bare_earth`` (primary):** Reconstructs the 2 m hydro-enforced DEM
+  *without* the ``+3.0 m`` building elevation bump (reprojecting the raw
+  topobathy DEM and applying the exact same SFEI shoreline crest enforcement
+  and open-bridge underpass carving from ``pipeline/01_prep_terrain.py``),
+  runs Wang & Liu (2006) 8-connectivity priority-flood depression filling
+  (``pyflwdir.dem.fill_depressions``, ``outlets="edge"``), restricts to the
+  frozen ``benchmark/sf_v1/controls/valid_land_mask.tif``, and sets depression
+  depth to ``0.0`` inside building footprints so neither roofs nor artificial
+  enclosed courtyards between raised buildings count as depressions.
+  Outputs ``data/processed/sf_citywide/null_fillsink_bare_depth_2m.tif`` and
+  ``benchmark/sf_v1/scores/null_fillsink_bare_v0.7.0.json``.
 
-    depression_depth_m = max(0.0, filled_dem_m - dem_m)
-
-restricted to the frozen ``benchmark/sf_v1/controls/valid_land_mask.tif``
-(cells outside valid land are set to ``nodata_value = -9999.0``).
-
-Outputs:
-- ``data/processed/sf_citywide/null_fillsink_depth_2m.tif`` (EPSG:26910, gitignored)
-- ``benchmark/sf_v1/scores/null_fillsink_v0.7.0.json`` (tracked score file)
+- **``building_raised`` (sensitivity):** Runs ``pyflwdir.dem.fill_depressions``
+  directly on ``data/processed/sf_citywide/sf_citywide_hydro_dem_2m.tif``
+  (which includes the ``+3.0 m`` building elevation bump used for SFINCS
+  downscaling), restricted to ``valid_land_mask.tif``.
+  Outputs ``data/processed/sf_citywide/null_fillsink_depth_2m.tif`` and
+  ``benchmark/sf_v1/scores/null_fillsink_v0.7.0.json``.
 
 Note on Tier B (SFPUC) comparison:
     Depression depth is topographic storage capacity, not simulated flood depth,
@@ -26,7 +30,8 @@ Note on Tier B (SFPUC) comparison:
     are also reported for transparency.
 
 Usage:
-    conda run -n bay-urban-flood-map python pipeline/07_null_baseline.py
+    conda run -n bay-urban-flood-map python pipeline/07_null_baseline.py --variant bare_earth
+    conda run -n bay-urban-flood-map python pipeline/07_null_baseline.py --variant building_raised
 """
 
 from __future__ import annotations
@@ -35,6 +40,7 @@ import argparse
 import importlib.util
 import json
 import math
+import subprocess
 import sys
 import time
 from collections.abc import Mapping
@@ -45,41 +51,59 @@ from typing import Any
 import geopandas as gpd
 import numpy as np
 import pandas as pd
-import pyflwdir
 import rasterio
 import yaml
+from rasterio.enums import Resampling
+from rasterio.features import rasterize
 from rasterio.transform import Affine
 from scipy import stats
+from shapely.geometry import box
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CONFIG = REPO_ROOT / "configs" / "sf_citywide.yml"
 DEFAULT_BENCHMARK = REPO_ROOT / "benchmark" / "sf_v1"
-DEFAULT_OUTPUT_TIF = (
+DEFAULT_OUTPUT_TIF_BARE = (
+    REPO_ROOT / "data" / "processed" / "sf_citywide" / "null_fillsink_bare_depth_2m.tif"
+)
+DEFAULT_OUTPUT_JSON_BARE = (
+    REPO_ROOT / "benchmark" / "sf_v1" / "scores" / "null_fillsink_bare_v0.7.0.json"
+)
+DEFAULT_OUTPUT_TIF_RAISED = (
     REPO_ROOT / "data" / "processed" / "sf_citywide" / "null_fillsink_depth_2m.tif"
 )
-DEFAULT_OUTPUT_JSON = (
+DEFAULT_OUTPUT_JSON_RAISED = (
     REPO_ROOT / "benchmark" / "sf_v1" / "scores" / "null_fillsink_v0.7.0.json"
 )
 HALF_BLOCK_AREA_M2 = 5574.0
 DEFAULT_NODATA = -9999.0
+VALID_VARIANTS = ("bare_earth", "building_raised")
 
 
-def _load_validate_module() -> Any:
-    """Load pipeline/03_validate_sf.py without duplicating scoring primitives."""
-    script_path = Path(__file__).resolve().parent / "03_validate_sf.py"
-    spec = importlib.util.spec_from_file_location("validate_sf_mod", script_path)
+def _load_pipeline_module(script_name: str, module_name: str) -> Any:
+    """Load a sibling pipeline script without duplicating logic."""
+    script_path = Path(__file__).resolve().parent / script_name
+    spec = importlib.util.spec_from_file_location(module_name, script_path)
     if spec is None or spec.loader is None:
         raise RuntimeError(f"Unable to load {script_path}")
     mod = importlib.util.module_from_spec(spec)
-    sys.modules["validate_sf_mod"] = mod
+    sys.modules[module_name] = mod
     spec.loader.exec_module(mod)
     return mod
+
+
+def _load_validate_module() -> Any:
+    return _load_pipeline_module("03_validate_sf.py", "validate_sf_mod")
+
+
+def _load_prep_terrain_module() -> Any:
+    return _load_pipeline_module("01_prep_terrain.py", "prep_terrain_mod")
 
 
 def compute_depression_depth_m(
     dem_m: np.ndarray,
     valid_land_mask: np.ndarray,
     *,
+    building_mask: np.ndarray | None = None,
     nodata_value: float = DEFAULT_NODATA,
     outlets: str = "edge",
     connectivity: int = 8,
@@ -89,9 +113,13 @@ def compute_depression_depth_m(
     Parameters
     ----------
     dem_m : np.ndarray
-        2D elevation array (m NAVD88), same hydro-enforced DEM used for downscaling.
+        2D elevation array (m NAVD88).
     valid_land_mask : np.ndarray
         Boolean mask of valid urban land cells (same shape as ``dem_m``).
+    building_mask : np.ndarray | None
+        Optional boolean mask of building footprints. When provided (``bare_earth``
+        variant), depression depth is set to ``0.0`` inside building footprints
+        on valid land so roofs cannot count as depressions.
     nodata_value : float
         NoData sentinel value in ``dem_m`` and output outside ``valid_land_mask``.
     outlets : str
@@ -109,6 +137,13 @@ def compute_depression_depth_m(
         raise ValueError(
             f"DEM shape {dem_m.shape} != valid_land_mask shape {valid_land_mask.shape}"
         )
+    if building_mask is not None and building_mask.shape != dem_m.shape:
+        raise ValueError(
+            f"building_mask shape {building_mask.shape} != DEM shape {dem_m.shape}"
+        )
+
+    import pyflwdir
+
     dem_f32 = np.asarray(dem_m, dtype=np.float32)
     valid_dem = np.isfinite(dem_f32) & (dem_f32 != nodata_value)
     dem_clean = np.where(valid_dem, dem_f32, np.float32(nodata_value))
@@ -124,7 +159,147 @@ def compute_depression_depth_m(
     filled_f32 = np.asarray(filled_dem, dtype=np.float32)
     out = np.full(dem_f32.shape, np.float32(nodata_value), dtype=np.float32)
     out[keep] = np.maximum(np.float32(0.0), filled_f32[keep] - dem_clean[keep])
+    if building_mask is not None:
+        out[keep & np.asarray(building_mask, dtype=bool)] = np.float32(0.0)
     return out
+
+
+def build_bare_earth_hydro_dem(
+    cfg: Mapping[str, Any],
+    dst_shape: tuple[int, int],
+    dst_transform: Affine,
+    project_crs: str,
+    nodata_value: float,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Reconstruct the 2 m hydro-enforced DEM WITHOUT +3.0 m building raise.
+
+    Applies the exact same reprojection, SFEI shoreline crest enforcement, and
+    open-bridge underpass carving as ``pipeline/01_prep_terrain.py``, skipping
+    ``apply_building_footprints``. Also returns the rasterized ``building_mask``.
+    """
+    prep_mod = _load_prep_terrain_module()
+    domain = cfg["domain"]
+    tprep = cfg.get("terrain_prep", {})
+    bbox_utm = domain["bbox_epsg26910"]
+    study_poly = box(*bbox_utm)
+    roads_clip_poly = study_poly.buffer(50.0)
+
+    dem_m = prep_mod._reproject_to_grid(
+        src_path=REPO_ROOT / Path(domain["dem_source"]),
+        dst_shape=dst_shape,
+        dst_transform=dst_transform,
+        dst_crs=project_crs,
+        resampling=Resampling.bilinear,
+        dst_dtype=np.dtype(np.float32),
+        dst_nodata=nodata_value,
+        expected_src_crs=project_crs,
+    )
+
+    bldgs_gdf = gpd.read_file(REPO_ROOT / Path(domain["buildings_source"]))
+    if bldgs_gdf.crs is None:
+        raise ValueError("buildings_source is missing CRS")
+    bldgs_utm = bldgs_gdf.to_crs(project_crs)
+    bldgs_utm = bldgs_utm[bldgs_utm.intersects(study_poly)]
+    bldg_shapes = [
+        (geom, 1)
+        for geom in bldgs_utm.geometry
+        if geom is not None and not geom.is_empty
+    ]
+    building_mask = (
+        rasterize(
+            bldg_shapes,
+            out_shape=dst_shape,
+            transform=dst_transform,
+            fill=0,
+            dtype=np.uint8,
+        ).astype(bool)
+        if bldg_shapes
+        else np.zeros(dst_shape, dtype=bool)
+    )
+
+    shoreline_src = domain.get("shoreline_structures_source")
+    if shoreline_src:
+        shore_gdf = gpd.read_file(REPO_ROOT / Path(shoreline_src))
+        if shore_gdf.crs is None:
+            raise ValueError("shoreline_structures_source is missing CRS")
+        shore_utm = shore_gdf.to_crs(project_crs)
+        shore_utm = shore_utm[shore_utm.intersects(study_poly)].copy()
+        dem_m, _ = prep_mod.enforce_shoreline_crests(
+            dem_m=dem_m,
+            transform=dst_transform,
+            nodata_value=nodata_value,
+            structures_gdf_utm=shore_utm,
+            elevation_col=str(tprep.get("shoreline_elevation_col", "Z_Mean")),
+            half_width_m=float(tprep.get("shoreline_crest_half_width_m", 2.0)),
+        )
+
+    roads_gdf = gpd.read_file(REPO_ROOT / Path(domain["roads_rail_source"]))
+    if roads_gdf.crs is None:
+        raise ValueError("roads_rail_source is missing CRS")
+    roads_utm = roads_gdf.to_crs(project_crs)
+    roads_utm = roads_utm[roads_utm.intersects(roads_clip_poly)].copy()
+
+    corridors = prep_mod.identify_crossing_corridors(
+        roads_gdf_utm=roads_utm,
+        bridge_buffer_m=float(tprep.get("bridge_buffer_m", 12.0)),
+        approach_sample_m=float(tprep.get("approach_sample_m", 10.0)),
+        exclude_osm_ids=tprep.get("carve_exclude_osm_ids"),
+    )
+    manual_corridors = prep_mod.build_manual_underpass_corridors(
+        tprep.get("manual_underpass_cuts"),
+        target_crs=project_crs,
+    )
+    corridors.extend(manual_corridors)
+    raw_max_bump = tprep.get("max_bump_m", 6.0)
+    max_bump_m = float(raw_max_bump) if raw_max_bump is not None else None
+    bare_hydro_dem_m, _ = prep_mod.burn_underpasses_into_dem(
+        dem_m=dem_m,
+        transform=dst_transform,
+        nodata_value=nodata_value,
+        corridors=corridors,
+        carve_half_width_m=float(tprep.get("carve_half_width_m", 5.0)),
+        min_bump_m=float(tprep.get("min_bump_m", 0.15)),
+        max_bump_m=max_bump_m,
+    )
+    return bare_hydro_dem_m, building_mask
+
+
+def _run_fill_depressions_isolated(
+    dem_tif: Path,
+    valid_mask_tif: Path,
+    out_tif: Path,
+    *,
+    bldg_mask_tif: Path | None = None,
+) -> None:
+    """Run pyflwdir.dem.fill_depressions in a clean subprocess to avoid GDAL/numba heap clashes."""
+    code = (
+        "import numpy as np, rasterio, pyflwdir\n"
+        "from pathlib import Path\n"
+        f"with rasterio.open({str(dem_tif)!r}) as src:\n"
+        "    dem = src.read(1); tr = src.transform; crs = src.crs; nd = float(src.nodata)\n"
+        f"with rasterio.open({str(valid_mask_tif)!r}) as src:\n"
+        "    valid = src.read(1).astype(bool)\n"
+        "filled, _ = pyflwdir.dem.fill_depressions(dem, outlets='edge', nodata=nd, connectivity=8)\n"
+        "keep = valid & np.isfinite(dem) & (dem != nd)\n"
+        "out = np.full(dem.shape, np.float32(nd), dtype=np.float32)\n"
+        "out[keep] = np.maximum(np.float32(0.0), np.asarray(filled, dtype=np.float32)[keep] - dem[keep])\n"
+        "del filled, dem\n"
+    )
+    if bldg_mask_tif is not None:
+        code += (
+            f"with rasterio.open({str(bldg_mask_tif)!r}) as src:\n"
+            "    bldg = src.read(1).astype(bool)\n"
+            "out[keep & bldg] = np.float32(0.0)\n"
+        )
+    tmp_tif = out_tif.with_suffix(".tmp.tif")
+    code += (
+        f"with rasterio.open({str(tmp_tif)!r}, 'w', driver='GTiff', height=out.shape[0], "
+        "width=out.shape[1], count=1, dtype='float32', crs=crs, transform=tr, "
+        "nodata=nd, compress='LZW', tiled=True, blockxsize=256, blockysize=256, BIGTIFF='IF_SAFER') as dst:\n"
+        "    dst.write(out, 1)\n"
+        f"Path({str(tmp_tif)!r}).replace(Path({str(out_tif)!r}))\n"
+    )
+    subprocess.run([sys.executable, "-c", code], check=True)
 
 
 def select_area_matched_threshold_m(
@@ -236,16 +411,7 @@ def compute_nfip_normalized_metrics(
     *,
     min_tracts: int = 4,
 ) -> dict[str, Any]:
-    """Compute area-normalized and partial-Spearman Tier E NFIP associations.
-
-    Computes:
-    1. ``claims_per_km2_vs_flooded_fraction``: claims per km^2 of tract valid
-       land vs. flooded fraction of tract valid land (Spearman rho & Kendall
-       tau-b with p-values), restricted to tracts with ``valid_land_area_m2 > 0``.
-    2. ``partial_spearman_claims_vs_flooded_area_given_valid_land_area``:
-       partial Spearman correlation of ``claim_count`` vs. ``flooded_land_area_m2``
-       controlling for ``valid_land_area_m2``.
-    """
+    """Compute area-normalized and partial-Spearman Tier E NFIP associations."""
     required = {"claim_count", "flooded_land_area_m2", "valid_land_area_m2"}
     missing = required - set(tract_df.columns)
     if missing:
@@ -296,6 +462,8 @@ def _write_geotiff(
     arr: np.ndarray,
     transform: Affine,
     crs: str,
+    *,
+    dtype: str = "float32",
     nodata: float = DEFAULT_NODATA,
 ) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -307,14 +475,17 @@ def _write_geotiff(
         height=arr.shape[0],
         width=arr.shape[1],
         count=1,
-        dtype="float32",
+        dtype=dtype,
         crs=crs,
         transform=transform,
         nodata=nodata,
-        compress="deflate",
+        compress="LZW",
         tiled=True,
+        blockxsize=256,
+        blockysize=256,
+        BIGTIFF="IF_SAFER",
     ) as dst:
-        dst.write(arr.astype(np.float32), 1)
+        dst.write(arr.astype(dtype), 1)
     tmp_path.replace(path)
 
 
@@ -329,7 +500,7 @@ def score_null_baseline(
     nodata_value: float,
     val_mod: Any,
 ) -> dict[str, Any]:
-    """Score the static terrain-only null raster through benchmark/sf_v1."""
+    """Score a static terrain-only null raster through benchmark/sf_v1."""
     dem_shape = null_depth_m.shape
     cell_area_m2 = abs(float(dst_transform.a) * float(dst_transform.e))
 
@@ -561,36 +732,47 @@ def score_null_baseline(
 def run_null_baseline(
     config_path: Path = DEFAULT_CONFIG,
     benchmark_dir: Path = DEFAULT_BENCHMARK,
-    output_tif: Path = DEFAULT_OUTPUT_TIF,
-    output_json: Path = DEFAULT_OUTPUT_JSON,
+    output_tif: Path | None = None,
+    output_json: Path | None = None,
     *,
+    variant: str = "bare_earth",
     force_dem_fill: bool = False,
 ) -> dict[str, Any]:
     """Compute (or load) the null fillsink raster and score it on benchmark/sf_v1."""
+    if variant not in VALID_VARIANTS:
+        raise ValueError(f"Unsupported variant {variant!r}; expected {VALID_VARIANTS}")
+
+    if output_tif is None:
+        output_tif = (
+            DEFAULT_OUTPUT_TIF_BARE
+            if variant == "bare_earth"
+            else DEFAULT_OUTPUT_TIF_RAISED
+        )
+    if output_json is None:
+        output_json = (
+            DEFAULT_OUTPUT_JSON_BARE
+            if variant == "bare_earth"
+            else DEFAULT_OUTPUT_JSON_RAISED
+        )
+
     t0 = time.perf_counter()
     cfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     val_mod = _load_validate_module()
     project_crs = str(cfg["project"]["crs"])
+    processed_dir = REPO_ROOT / cfg["paths"]["processed_dir"]
 
-    dem_path = (
-        REPO_ROOT
-        / cfg["paths"]["processed_dir"]
-        / f"{cfg['project']['name']}_hydro_dem_2m.tif"
-    )
-    rain100_path = (
-        REPO_ROOT
-        / cfg["paths"]["processed_dir"]
-        / f"{cfg['project']['name']}_100yr_rain_depth_2m.tif"
-    )
+    dem_path = processed_dir / f"{cfg['project']['name']}_hydro_dem_2m.tif"
+    rain100_path = processed_dir / f"{cfg['project']['name']}_100yr_rain_depth_2m.tif"
+    valid_mask_tif = benchmark_dir / "controls" / "valid_land_mask.tif"
 
     with rasterio.open(dem_path) as src:
         val_mod.assert_crs_equals(src.crs, project_crs, str(dem_path))
-        dem_m = src.read(1)
+        dst_shape = (src.height, src.width)
         dst_transform = src.transform
         dem_nodata = float(src.nodata) if src.nodata is not None else DEFAULT_NODATA
 
     land_valid_mask = val_mod.load_benchmark_valid_land_mask(
-        benchmark_dir, project_crs, dem_m.shape
+        benchmark_dir, project_crs, dst_shape
     )
 
     if output_tif.exists() and not force_dem_fill:
@@ -600,18 +782,44 @@ def run_null_baseline(
             null_nodata = (
                 float(src.nodata) if src.nodata is not None else DEFAULT_NODATA
             )
-    else:
-        null_depth_m = compute_depression_depth_m(
-            dem_m,
-            land_valid_mask,
-            nodata_value=dem_nodata,
-            outlets="edge",
-            connectivity=8,
+    elif variant == "bare_earth":
+        bare_dem_tif = processed_dir / f"{cfg['project']['name']}_bare_hydro_dem_2m.tif"
+        bldg_mask_tif = processed_dir / f"{cfg['project']['name']}_building_mask_2m.tif"
+        bare_hydro_dem_m, building_mask = build_bare_earth_hydro_dem(
+            cfg, dst_shape, dst_transform, project_crs, dem_nodata
         )
-        null_nodata = dem_nodata
         _write_geotiff(
-            output_tif, null_depth_m, dst_transform, project_crs, nodata=null_nodata
+            bare_dem_tif,
+            bare_hydro_dem_m,
+            dst_transform,
+            project_crs,
+            dtype="float32",
+            nodata=dem_nodata,
         )
+        _write_geotiff(
+            bldg_mask_tif,
+            building_mask.astype(np.uint8),
+            dst_transform,
+            project_crs,
+            dtype="uint8",
+            nodata=0,
+        )
+        del bare_hydro_dem_m, building_mask
+        _run_fill_depressions_isolated(
+            bare_dem_tif, valid_mask_tif, output_tif, bldg_mask_tif=bldg_mask_tif
+        )
+        with rasterio.open(output_tif) as src:
+            null_depth_m = src.read(1)
+            null_nodata = (
+                float(src.nodata) if src.nodata is not None else DEFAULT_NODATA
+            )
+    else:
+        _run_fill_depressions_isolated(dem_path, valid_mask_tif, output_tif)
+        with rasterio.open(output_tif) as src:
+            null_depth_m = src.read(1)
+            null_nodata = (
+                float(src.nodata) if src.nodata is not None else DEFAULT_NODATA
+            )
 
     with rasterio.open(rain100_path) as src:
         val_mod.assert_crs_equals(src.crs, project_crs, str(rain100_path))
@@ -629,21 +837,33 @@ def run_null_baseline(
         val_mod=val_mod,
     )
 
+    model_version = (
+        "null_fillsink_bare_v0.7.0"
+        if variant == "bare_earth"
+        else "null_fillsink_v0.7.0"
+    )
+    dem_desc = (
+        "Reconstructed 2 m hydro-enforced DEM WITHOUT +3.0 m building raise "
+        "(same SFEI shoreline crests and OSM/manual underpass carving as "
+        "01_prep_terrain.py); depression depth zeroed inside building footprints"
+        if variant == "bare_earth"
+        else str(dem_path.relative_to(REPO_ROOT))
+    )
+
     payload: dict[str, Any] = {
         "benchmark_version": benchmark_dir.name,
-        "model_version": "null_fillsink_v0.7.0",
+        "model_version": model_version,
+        "variant": variant,
         "generated_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "null_baseline_spec": {
+            "variant": variant,
             "method": "pyflwdir.dem.fill_depressions (Wang & Liu 2006, 8-connectivity, outlets='edge')",
-            "dem_source": str(dem_path.relative_to(REPO_ROOT)),
+            "dem_source": dem_desc,
+            "buildings_zeroed": variant == "bare_earth",
             "output_raster": str(output_tif.relative_to(REPO_ROOT)),
             "crs": project_crs,
             "resolution_m": abs(float(dst_transform.a)),
-            "valid_land_mask": str(
-                (benchmark_dir / "controls" / "valid_land_mask.tif").relative_to(
-                    REPO_ROOT
-                )
-            ),
+            "valid_land_mask": str(valid_mask_tif.relative_to(REPO_ROOT)),
             "hand_variant": "skipped (streamless piped urban peninsula lacks non-arbitrary stream initiation threshold)",
         },
         "rescore_metrics": rescore_metrics,
@@ -652,18 +872,24 @@ def run_null_baseline(
     output_json.parent.mkdir(parents=True, exist_ok=True)
     output_json.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     elapsed = time.perf_counter() - t0
-    print(f"[07_null_baseline] Done in {elapsed:.1f}s -> {output_json}")
+    print(f"[07_null_baseline:{variant}] Done in {elapsed:.1f}s -> {output_json}")
     return payload
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Compute and score the terrain-only depression-filling null baseline."
+        description="Compute and score terrain-only depression-filling null baselines."
+    )
+    parser.add_argument(
+        "--variant",
+        choices=VALID_VARIANTS,
+        default="bare_earth",
+        help="Null baseline variant: bare_earth (default, primary) or building_raised.",
     )
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--benchmark", type=Path, default=DEFAULT_BENCHMARK)
-    parser.add_argument("--output-tif", type=Path, default=DEFAULT_OUTPUT_TIF)
-    parser.add_argument("--output-json", type=Path, default=DEFAULT_OUTPUT_JSON)
+    parser.add_argument("--output-tif", type=Path, default=None)
+    parser.add_argument("--output-json", type=Path, default=None)
     parser.add_argument(
         "--force-fill",
         action="store_true",
@@ -675,6 +901,7 @@ def main() -> None:
         benchmark_dir=args.benchmark,
         output_tif=args.output_tif,
         output_json=args.output_json,
+        variant=args.variant,
         force_dem_fill=args.force_fill,
     )
 

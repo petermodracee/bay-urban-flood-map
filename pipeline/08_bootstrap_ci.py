@@ -56,6 +56,12 @@ from scipy import stats
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CONFIG = REPO_ROOT / "configs" / "sf_citywide.yml"
 DEFAULT_BENCHMARK = REPO_ROOT / "benchmark" / "sf_v1"
+DEFAULT_NULL_BARE_TIF = (
+    REPO_ROOT / "data" / "processed" / "sf_citywide" / "null_fillsink_bare_depth_2m.tif"
+)
+DEFAULT_NULL_BARE_JSON = (
+    REPO_ROOT / "benchmark" / "sf_v1" / "scores" / "null_fillsink_bare_v0.7.0.json"
+)
 DEFAULT_NULL_TIF = (
     REPO_ROOT / "data" / "processed" / "sf_citywide" / "null_fillsink_depth_2m.tif"
 )
@@ -987,6 +993,8 @@ def _load_scenario_depth(
 def run_bootstrap_ci(
     config_path: Path = DEFAULT_CONFIG,
     benchmark_dir: Path = DEFAULT_BENCHMARK,
+    null_bare_tif: Path = DEFAULT_NULL_BARE_TIF,
+    null_bare_json: Path = DEFAULT_NULL_BARE_JSON,
     null_tif: Path = DEFAULT_NULL_TIF,
     null_json: Path = DEFAULT_NULL_JSON,
     sweep_d2p5_dir: Path = DEFAULT_SWEEP_D2P5_DIR,
@@ -1026,6 +1034,19 @@ def run_bootstrap_ci(
     )
     cell_size_m = abs(float(dst_transform.a))
     cell_area_m2 = abs(float(dst_transform.a) * float(dst_transform.e))
+
+    with rasterio.open(null_bare_tif) as src:
+        val_mod.assert_crs_equals(src.crs, project_crs, str(null_bare_tif))
+        null_bare_depth_m = src.read(1)
+        null_bare_nodata = (
+            float(src.nodata) if src.nodata is not None else DEFAULT_NODATA
+        )
+    null_bare_scores = json.loads(null_bare_json.read_text(encoding="utf-8"))
+    null_bare_matched_thr = float(
+        null_bare_scores["rescore_metrics"]["tier_b_sfpuc"]["area_matched_100yr_rain"][
+            "matched_threshold_m"
+        ]
+    )
 
     with rasterio.open(null_tif) as src:
         val_mod.assert_crs_equals(src.crs, project_crs, str(null_tif))
@@ -1091,6 +1112,8 @@ def run_bootstrap_ci(
     tb_arms_specs = [
         ("sfincs_100yr_rain", rain100_depth_m, 0.1524),
         ("sfincs_100yr_slr0ft", slr0_depth_m, 0.1524),
+        ("null_bare_area_matched", null_bare_depth_m, null_bare_matched_thr),
+        ("null_bare_native_0p1524m", null_bare_depth_m, 0.1524),
         ("null_area_matched", null_depth_m, null_matched_thr),
         ("null_native_0p1524m", null_depth_m, 0.1524),
     ]
@@ -1162,6 +1185,12 @@ def run_bootstrap_ci(
         return out
 
     tb_paired: dict[str, Any] = {
+        "sfincs_100yr_rain_vs_null_bare_area_matched": _paired_tb(
+            "sfincs_100yr_rain", "null_bare_area_matched"
+        ),
+        "sfincs_100yr_slr0ft_vs_null_bare_area_matched": _paired_tb(
+            "sfincs_100yr_slr0ft", "null_bare_area_matched"
+        ),
         "sfincs_100yr_rain_vs_null_area_matched": _paired_tb(
             "sfincs_100yr_rain", "null_area_matched"
         ),
@@ -1260,13 +1289,34 @@ def run_bootstrap_ci(
     events_df = pd.read_csv(benchmark_dir / "storm_events.csv")
     radii = (0.0, 25.0)
 
-    # Pre-sample null baseline at control points once (static raster!)
+    # Pre-sample both null baselines at control points once (static rasters!)
+    null_bare_ctrl_land = val_mod.sample_max_depth_within_buffers(
+        null_bare_depth_m,
+        dst_transform,
+        null_bare_nodata,
+        land_ctrl[0],
+        land_ctrl[1],
+        radii,
+    )
+    null_bare_ctrl_row = val_mod.sample_max_depth_within_buffers(
+        null_bare_depth_m,
+        dst_transform,
+        null_bare_nodata,
+        row_ctrl[0],
+        row_ctrl[1],
+        radii,
+    )
     null_ctrl_land = val_mod.sample_max_depth_within_buffers(
         null_depth_m, dst_transform, null_nodata, land_ctrl[0], land_ctrl[1], radii
     )
     null_ctrl_row = val_mod.sample_max_depth_within_buffers(
         null_depth_m, dst_transform, null_nodata, row_ctrl[0], row_ctrl[1], radii
     )
+
+    tier_d_row_bare_events: list[dict[str, Any]] = []
+    tier_d_land_bare_events: list[dict[str, Any]] = []
+    tier_c_row_bare_events: list[dict[str, Any]] = []
+    tier_c_land_bare_events: list[dict[str, Any]] = []
 
     tier_d_row_events: list[dict[str, Any]] = []
     tier_d_land_events: list[dict[str, Any]] = []
@@ -1309,8 +1359,37 @@ def run_bootstrap_ci(
         sf_d_pts = val_mod.sample_max_depth_within_buffers(
             ar_depth, dst_transform, dem_nodata, xs_d, ys_d, radii
         )
+        null_bare_d_pts = val_mod.sample_max_depth_within_buffers(
+            null_bare_depth_m, dst_transform, null_bare_nodata, xs_d, ys_d, radii
+        )
         null_d_pts = val_mod.sample_max_depth_within_buffers(
             null_depth_m, dst_transform, null_nodata, xs_d, ys_d, radii
+        )
+        tier_d_row_bare_events.append(
+            {
+                "id": ev_id,
+                "xs_pts": xs_d,
+                "ys_pts": ys_d,
+                "xs_ctrl": row_ctrl[0],
+                "ys_ctrl": row_ctrl[1],
+                "arm_a_pts": sf_d_pts,
+                "arm_a_ctrl": sf_ctrl_row,
+                "arm_b_pts": null_bare_d_pts,
+                "arm_b_ctrl": null_bare_ctrl_row,
+            }
+        )
+        tier_d_land_bare_events.append(
+            {
+                "id": ev_id,
+                "xs_pts": xs_d,
+                "ys_pts": ys_d,
+                "xs_ctrl": land_ctrl[0],
+                "ys_ctrl": land_ctrl[1],
+                "arm_a_pts": sf_d_pts,
+                "arm_a_ctrl": sf_ctrl_land,
+                "arm_b_pts": null_bare_d_pts,
+                "arm_b_ctrl": null_bare_ctrl_land,
+            }
         )
         tier_d_row_events.append(
             {
@@ -1349,8 +1428,37 @@ def run_bootstrap_ci(
         sf_c_pts = val_mod.sample_max_depth_within_buffers(
             ar_depth, dst_transform, dem_nodata, xs_c, ys_c, radii
         )
+        null_bare_c_pts = val_mod.sample_max_depth_within_buffers(
+            null_bare_depth_m, dst_transform, null_bare_nodata, xs_c, ys_c, radii
+        )
         null_c_pts = val_mod.sample_max_depth_within_buffers(
             null_depth_m, dst_transform, null_nodata, xs_c, ys_c, radii
+        )
+        tier_c_row_bare_events.append(
+            {
+                "id": ev_id,
+                "xs_pts": xs_c,
+                "ys_pts": ys_c,
+                "xs_ctrl": row_ctrl[0],
+                "ys_ctrl": row_ctrl[1],
+                "arm_a_pts": sf_c_pts,
+                "arm_a_ctrl": sf_ctrl_row,
+                "arm_b_pts": null_bare_c_pts,
+                "arm_b_ctrl": null_bare_ctrl_row,
+            }
+        )
+        tier_c_land_bare_events.append(
+            {
+                "id": ev_id,
+                "xs_pts": xs_c,
+                "ys_pts": ys_c,
+                "xs_ctrl": land_ctrl[0],
+                "ys_ctrl": land_ctrl[1],
+                "arm_a_pts": sf_c_pts,
+                "arm_a_ctrl": sf_ctrl_land,
+                "arm_b_pts": null_bare_c_pts,
+                "arm_b_ctrl": null_bare_ctrl_land,
+            }
         )
         tier_c_row_events.append(
             {
@@ -1433,6 +1541,27 @@ def run_bootstrap_ci(
 
     tier_d_ci = {
         "right_of_way_controls": bootstrap_point_ensemble(
+            tier_d_row_bare_events,
+            radii_m=radii,
+            block_size_m=point_block_m,
+            n_replicates=n_replicates,
+            seed=seed,
+            arm_a_key="sfincs",
+            arm_b_key="null_bare_earth",
+        ),
+        "valid_land_controls": bootstrap_point_ensemble(
+            tier_d_land_bare_events,
+            radii_m=radii,
+            block_size_m=point_block_m,
+            n_replicates=n_replicates,
+            seed=seed,
+            arm_a_key="sfincs",
+            arm_b_key="null_bare_earth",
+        ),
+    }
+
+    tier_d_raised_ci = {
+        "right_of_way_controls": bootstrap_point_ensemble(
             tier_d_row_events,
             radii_m=radii,
             block_size_m=point_block_m,
@@ -1453,6 +1582,27 @@ def run_bootstrap_ci(
     }
 
     tier_c_ci = {
+        "right_of_way_controls": bootstrap_point_ensemble(
+            tier_c_row_bare_events,
+            radii_m=radii,
+            block_size_m=point_block_m,
+            n_replicates=n_replicates,
+            seed=seed,
+            arm_a_key="sfincs",
+            arm_b_key="null_bare_earth",
+        ),
+        "valid_land_controls": bootstrap_point_ensemble(
+            tier_c_land_bare_events,
+            radii_m=radii,
+            block_size_m=point_block_m,
+            n_replicates=n_replicates,
+            seed=seed,
+            arm_a_key="sfincs",
+            arm_b_key="null_bare_earth",
+        ),
+    }
+
+    tier_c_raised_ci = {
         "right_of_way_controls": bootstrap_point_ensemble(
             tier_c_row_events,
             radii_m=radii,
@@ -1478,22 +1628,22 @@ def run_bootstrap_ci(
     for b_m in (250.0, 1000.0):
         key = f"{int(b_m)}m"
         td_sens = bootstrap_point_ensemble(
-            tier_d_row_events,
+            tier_d_row_bare_events,
             radii_m=(25.0,),
             block_size_m=b_m,
             n_replicates=n_replicates,
             seed=seed,
             arm_a_key="sfincs",
-            arm_b_key="null_fillsink",
+            arm_b_key="null_bare_earth",
         )
         tc_sens = bootstrap_point_ensemble(
-            tier_c_row_events,
+            tier_c_row_bare_events,
             radii_m=(25.0,),
             block_size_m=b_m,
             n_replicates=n_replicates,
             seed=seed,
             arm_a_key="sfincs",
-            arm_b_key="null_fillsink",
+            arm_b_key="null_bare_earth",
         )
         block_sensitivity[key] = {
             "block_size_m": b_m,
@@ -1559,6 +1709,15 @@ def run_bootstrap_ci(
         depth_threshold_m=0.05,
         nodata_value=dem_nodata,
     )
+    tract_df_null_bare = val_mod.compute_tract_building_exposure(
+        tracts_gdf_utm=tracts_utm,
+        buildings_gdf_utm=bldgs_utm,
+        modeled_depth_m=null_bare_depth_m,
+        valid_land_mask=land_valid_mask,
+        transform=dst_transform,
+        depth_threshold_m=0.05,
+        nodata_value=null_bare_nodata,
+    )
     tract_df_null = val_mod.compute_tract_building_exposure(
         tracts_gdf_utm=tracts_utm,
         buildings_gdf_utm=bldgs_utm,
@@ -1569,6 +1728,14 @@ def run_bootstrap_ci(
         nodata_value=null_nodata,
     )
     tier_e_ci = bootstrap_tier_e_paired(
+        tract_df_sf,
+        tract_df_null_bare,
+        val_mod,
+        null_mod,
+        n_replicates=n_replicates,
+        seed=seed,
+    )
+    tier_e_raised_ci = bootstrap_tier_e_paired(
         tract_df_sf,
         tract_df_null,
         val_mod,
@@ -1582,6 +1749,7 @@ def run_bootstrap_ci(
     payload: dict[str, Any] = {
         "benchmark_version": benchmark_dir.name,
         "model_version": "v0.7.0",
+        "primary_null_baseline_version": "null_fillsink_bare_v0.7.0",
         "null_baseline_version": "null_fillsink_v0.7.0",
         "generated_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "runtime_seconds": round(total_elapsed, 2),
@@ -1604,9 +1772,12 @@ def run_bootstrap_ci(
             "mutually_wet_depth_wppz_u2hi": tb_depth_ci,
         },
         "tier_d_311": tier_d_ci,
+        "tier_d_311_building_raised": tier_d_raised_ci,
         "tier_c_dispatches": tier_c_ci,
+        "tier_c_dispatches_building_raised": tier_c_raised_ci,
         "block_size_sensitivity": block_sensitivity,
         "tier_e_nfip": tier_e_ci,
+        "tier_e_nfip_building_raised": tier_e_raised_ci,
         "drainage_5p0_vs_2p5_paired": drainage_paired,
     }
 
@@ -1622,6 +1793,8 @@ def main() -> None:
     )
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--benchmark", type=Path, default=DEFAULT_BENCHMARK)
+    parser.add_argument("--null-bare-tif", type=Path, default=DEFAULT_NULL_BARE_TIF)
+    parser.add_argument("--null-bare-json", type=Path, default=DEFAULT_NULL_BARE_JSON)
     parser.add_argument("--null-tif", type=Path, default=DEFAULT_NULL_TIF)
     parser.add_argument("--null-json", type=Path, default=DEFAULT_NULL_JSON)
     parser.add_argument("--sweep-d2p5-dir", type=Path, default=DEFAULT_SWEEP_D2P5_DIR)
@@ -1634,6 +1807,8 @@ def main() -> None:
     run_bootstrap_ci(
         config_path=args.config,
         benchmark_dir=args.benchmark,
+        null_bare_tif=args.null_bare_tif,
+        null_bare_json=args.null_bare_json,
         null_tif=args.null_tif,
         null_json=args.null_json,
         sweep_d2p5_dir=args.sweep_d2p5_dir,
