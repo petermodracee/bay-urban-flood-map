@@ -22,5 +22,5 @@ def _load_checker():
 def test_methodology_html_matches_canonical_scores() -> None:
     checker = _load_checker()
     n_checked, errors = checker.verify_methodology_numbers()
-    assert n_checked >= 390, f"Expected >= 390 checks, got {n_checked}"
+    assert n_checked >= 440, f"Expected >= 440 checks, got {n_checked}"
     assert errors == [], "Methodology number mismatches:\n" + "\n".join(errors)

@@ -25,7 +25,7 @@ DEFAULT_BOOTSTRAP_JSON = (
     REPO_ROOT / "benchmark" / "sf_v1" / "scores" / "model_v0.7.0_bootstrap.json"
 )
 DEFAULT_NULL_JSON = (
-    REPO_ROOT / "benchmark" / "sf_v1" / "scores" / "null_fillsink_v0.7.0.json"
+    REPO_ROOT / "benchmark" / "sf_v1" / "scores" / "null_fillsink_bare_v0.7.0.json"
 )
 DEFAULT_DECOMP_MD = (
     REPO_ROOT / "docs" / "reports" / "sf_v07_hazard_decomposition_report.md"
@@ -787,18 +787,93 @@ def verify_methodology_numbers(
     )["by_radius"]["25m"]
     te_area = boot["tier_e_nfip"]["claim_count_vs_flooded_land_area_m2"]
 
+    # Building-raised sensitivity arms
+    td_p25_r = boot["tier_d_311_building_raised"]["right_of_way_controls"]["pooled"][
+        "25m"
+    ]
+    tc_p25_r = boot["tier_c_dispatches_building_raised"]["right_of_way_controls"][
+        "pooled"
+    ]["25m"]
+    nov_25_r = next(
+        e
+        for e in boot["tier_d_311_building_raised"]["right_of_way_controls"]["events"]
+        if e["id"] == "ar_20241122"
+    )["by_radius"]["25m"]
+    te_area_r = boot["tier_e_nfip_building_raised"][
+        "claim_count_vs_flooded_land_area_m2"
+    ]
+
     t12_expected: list[tuple[str, dict, dict, dict, int]] = [
         (
-            "TierB_raw_CSI",
+            "TierB_raw_CSI_bare",
             tb_b["arms"]["sfincs_100yr_rain"]["raw"]["csi"],
-            tb_b["arms"]["null_area_matched"]["raw"]["csi"],
-            tb_b["paired_deltas"]["sfincs_100yr_rain_vs_null_area_matched"]["raw"][
+            tb_b["arms"]["null_bare_area_matched"]["raw"]["csi"],
+            tb_b["paired_deltas"]["sfincs_100yr_rain_vs_null_bare_area_matched"]["raw"][
                 "csi"
             ],
             4,
         ),
         (
-            "TierB_filt_CSI",
+            "TierB_filt_CSI_bare",
+            tb_b["arms"]["sfincs_100yr_rain"]["deep_and_contiguous_5574m2"]["csi"],
+            tb_b["arms"]["null_bare_area_matched"]["deep_and_contiguous_5574m2"]["csi"],
+            tb_b["paired_deltas"]["sfincs_100yr_rain_vs_null_bare_area_matched"][
+                "deep_and_contiguous_5574m2"
+            ]["csi"],
+            4,
+        ),
+        (
+            "TierD_5AR_lift_bare",
+            td_p25["sfincs"]["lift"],
+            td_p25["null_bare_earth"]["lift"],
+            td_p25["paired_delta"]["lift"],
+            3,
+        ),
+        (
+            "TierD_5AR_AUC_bare",
+            td_p25["sfincs"]["roc_auc"],
+            td_p25["null_bare_earth"]["roc_auc"],
+            td_p25["paired_delta"]["roc_auc"],
+            4,
+        ),
+        (
+            "TierC_5AR_lift_bare",
+            tc_p25["sfincs"]["lift"],
+            tc_p25["null_bare_earth"]["lift"],
+            tc_p25["paired_delta"]["lift"],
+            3,
+        ),
+        (
+            "TierC_5AR_AUC_bare",
+            tc_p25["sfincs"]["roc_auc"],
+            tc_p25["null_bare_earth"]["roc_auc"],
+            tc_p25["paired_delta"]["roc_auc"],
+            4,
+        ),
+        (
+            "Nov2024_lift_bare",
+            nov_25["sfincs"]["lift"],
+            nov_25["null_bare_earth"]["lift"],
+            nov_25["paired_delta"]["lift"],
+            3,
+        ),
+        (
+            "Nov2024_AUC_bare",
+            nov_25["sfincs"]["roc_auc"],
+            nov_25["null_bare_earth"]["roc_auc"],
+            nov_25["paired_delta"]["roc_auc"],
+            4,
+        ),
+        (
+            "TierE_area_tau_b_bare",
+            te_area["sfincs"]["kendall_tau_b"],
+            te_area["null_fillsink"]["kendall_tau_b"],
+            te_area["paired_delta"]["kendall_tau_b"],
+            4,
+        ),
+        # Sensitivity rows (building-raised)
+        (
+            "TierB_filt_CSI_raised",
             tb_b["arms"]["sfincs_100yr_rain"]["deep_and_contiguous_5574m2"]["csi"],
             tb_b["arms"]["null_area_matched"]["deep_and_contiguous_5574m2"]["csi"],
             tb_b["paired_deltas"]["sfincs_100yr_rain_vs_null_area_matched"][
@@ -807,52 +882,31 @@ def verify_methodology_numbers(
             4,
         ),
         (
-            "TierD_5AR_lift",
-            td_p25["sfincs"]["lift"],
-            td_p25["null_fillsink"]["lift"],
-            td_p25["paired_delta"]["lift"],
-            3,
-        ),
-        (
-            "TierD_5AR_AUC",
-            td_p25["sfincs"]["roc_auc"],
-            td_p25["null_fillsink"]["roc_auc"],
-            td_p25["paired_delta"]["roc_auc"],
+            "TierD_5AR_AUC_raised",
+            td_p25_r["sfincs"]["roc_auc"],
+            td_p25_r["null_fillsink"]["roc_auc"],
+            td_p25_r["paired_delta"]["roc_auc"],
             4,
         ),
         (
-            "TierC_5AR_lift",
-            tc_p25["sfincs"]["lift"],
-            tc_p25["null_fillsink"]["lift"],
-            tc_p25["paired_delta"]["lift"],
-            3,
-        ),
-        (
-            "TierC_5AR_AUC",
-            tc_p25["sfincs"]["roc_auc"],
-            tc_p25["null_fillsink"]["roc_auc"],
-            tc_p25["paired_delta"]["roc_auc"],
+            "TierC_5AR_AUC_raised",
+            tc_p25_r["sfincs"]["roc_auc"],
+            tc_p25_r["null_fillsink"]["roc_auc"],
+            tc_p25_r["paired_delta"]["roc_auc"],
             4,
         ),
         (
-            "Nov2024_lift",
-            nov_25["sfincs"]["lift"],
-            nov_25["null_fillsink"]["lift"],
-            nov_25["paired_delta"]["lift"],
-            3,
-        ),
-        (
-            "Nov2024_AUC",
-            nov_25["sfincs"]["roc_auc"],
-            nov_25["null_fillsink"]["roc_auc"],
-            nov_25["paired_delta"]["roc_auc"],
+            "Nov2024_AUC_raised",
+            nov_25_r["sfincs"]["roc_auc"],
+            nov_25_r["null_fillsink"]["roc_auc"],
+            nov_25_r["paired_delta"]["roc_auc"],
             4,
         ),
         (
-            "TierE_area_tau_b",
-            te_area["sfincs"]["kendall_tau_b"],
-            te_area["null_fillsink"]["kendall_tau_b"],
-            te_area["paired_delta"]["kendall_tau_b"],
+            "TierE_area_tau_b_raised",
+            te_area_r["sfincs"]["kendall_tau_b"],
+            te_area_r["null_fillsink"]["kendall_tau_b"],
+            te_area_r["paired_delta"]["kendall_tau_b"],
             4,
         ),
     ]
@@ -941,7 +995,7 @@ def verify_methodology_numbers(
         )
 
     te_null_m = re.search(
-        r"terrain-only null baseline yields normalized rho = (\d+\.\d+) "
+        r"bare-earth null baseline yields normalized rho = (\d+\.\d+) "
         r"\(\s*p = (\d+\.\d+);\s*tau b = (\d+\.\d+), p = (\d+\.\d+)\) and partial Spearman rho = (\d+\.\d+)",
         plain_text,
     )
