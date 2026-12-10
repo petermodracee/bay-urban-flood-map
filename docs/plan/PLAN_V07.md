@@ -82,9 +82,9 @@
 ---
 
 ## Phase 5: Cloudflare R2 (`v0.7.0/`) + Pages Publish & First Zenodo DOI Release
-- [ ] Upload `data/web_outputs/` under the immutable `v0.7.0/` prefix on Cloudflare R2 (`deploy/upload_r2.sh`) and update `latest.json`; deploy `web/` to Cloudflare Pages and verify live HTTP `Range` / CORS streaming across all three hazard modes.
-- [ ] Enable GitHub → Zenodo integration, verify `CITATION.cff` metadata for `v0.7.0`, and publish the companion **Zenodo Dataset** (`CC BY 4.0`, derived COGs + `manifest.json` + validation JSONs + `ATTRIBUTION.md`, no raw SFEI/OSM vectors).
-- [ ] Maintainer cuts `v0.7.0` (`--prerelease`) GitHub Release on `main` linking `docs/plan/PLAN_V07.md` and `docs/reports/sf_v07_hazard_decomposition_report.md` (minting the project's first permanent Zenodo DOI), then badges both Code and Dataset DOIs in `README.md`.
+- [x] Upload `data/web_outputs/` under the immutable `v0.7.0/` prefix on Cloudflare R2 (`deploy/upload_r2.sh`) and update `latest.json`; deploy `web/` to Cloudflare Pages and verify live HTTP `Range` / CORS streaming across all three hazard modes.
+- [x] Enable GitHub → Zenodo integration, verify `CITATION.cff` metadata for `v0.7.0`, and publish the companion **Zenodo Dataset** (`CC BY 4.0`, derived COGs + `manifest.json` + validation JSONs + `ATTRIBUTION.md`, no raw SFEI/OSM vectors) — Concept DOI [`10.5281/zenodo.25041526`](https://doi.org/10.5281/zenodo.25041526) (`v0.7.0`: [`10.5281/zenodo.25041527`](https://doi.org/10.5281/zenodo.25041527)).
+- [x] Maintainer cuts `v0.7.0` (`--prerelease`) GitHub Release on `main` linking `docs/plan/PLAN_V07.md` and `docs/reports/sf_v07_hazard_decomposition_report.md` (minting the project's first permanent Zenodo Code DOI: Concept [`10.5281/zenodo.25042164`](https://doi.org/10.5281/zenodo.25042164), `v0.7.0`: [`10.5281/zenodo.25042165`](https://doi.org/10.5281/zenodo.25042165)), then badges both Code and Dataset DOIs in `README.md`.
 
 ---
 
