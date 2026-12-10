@@ -133,6 +133,27 @@ def test_select_positive_area_matched_threshold_clamps_zero() -> None:
     assert res["achieved_cells"] == 2
 
 
+def test_select_positive_area_matched_threshold_tiny_positives() -> None:
+    """Tiny positive values (< 5e-7) must not round matched_threshold_m to 0.0."""
+    valid = np.ones((2, 4), dtype=bool)
+    ref = np.array(
+        [[0.2, 0.2, 0.2, 0.2], [0.2, 0.0, 0.0, 0.0]], dtype=np.float32
+    )  # 5 cells
+    score = np.array([[0.0, 0.0, 1e-7, 2e-7], [0.0, 0.0, 0.0, 0.0]], dtype=np.float32)
+
+    res = comb_mod.select_positive_area_matched_threshold(
+        score,
+        ref,
+        valid,
+        ref_threshold_m=0.1524,
+        cell_area_m2=4.0,
+        nodata_value=-9999.0,
+    )
+    assert res["matched_threshold_m"] > 0.0
+    assert res["achieved_cells"] == 2
+    assert int(np.sum(score[valid] >= res["matched_threshold_m"])) == 2
+
+
 def test_evaluate_decision_rule() -> None:
     """Decision rule passes iff all three paired 95% CIs have ci_high >= 0."""
     ok = comb_mod.evaluate_decision_rule(

@@ -218,12 +218,22 @@ def select_positive_area_matched_threshold(
     )
     vals = np.asarray(score_arr, dtype=np.float32)[valid]
     pos_vals = vals[vals > 0.0]
-    pos_thr = float(np.min(pos_vals)) if pos_vals.size > 0 else 1e-9
-    achieved_cells = int(np.sum(vals >= pos_thr))
+    target_cells = int(res["target_cells"])
+    if pos_vals.size == 0:
+        pos_thr = 1e-9
+    elif pos_vals.size >= target_cells > 0:
+        idx = int(pos_vals.size) - target_cells
+        pos_thr = float(np.partition(pos_vals, idx)[idx])
+    else:
+        pos_thr = float(np.min(pos_vals))
+
+    pos_thr_rounded = round(pos_thr, 6)
+    pos_thr_out = pos_thr_rounded if pos_thr_rounded > 0.0 else float(pos_thr)
+    achieved_cells = int(np.sum(vals >= pos_thr_out))
     return {
-        "matched_threshold_m": round(pos_thr, 6),
+        "matched_threshold_m": pos_thr_out,
         "ref_threshold_m": float(ref_threshold_m),
-        "target_cells": int(res["target_cells"]),
+        "target_cells": target_cells,
         "achieved_cells": achieved_cells,
         "target_area_km2": float(res["target_area_km2"]),
         "achieved_area_km2": round(achieved_cells * cell_area_m2 / 1e6, 6),
