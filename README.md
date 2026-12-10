@@ -4,7 +4,7 @@ An open-source, screening-level 2D urban stormwater and compound sea level rise 
 
 [Live Flood Map](https://bay-urban-flood-map.pages.dev) · [About](https://bay-urban-flood-map.pages.dev/about.html) · [Methodology](https://bay-urban-flood-map.pages.dev/methodology.html) · v0.7.0 (San Francisco) · [Apache-2.0](LICENSE)
 
-[![Code DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25042164.svg)](https://doi.org/10.5281/zenodo.25042164) [![Dataset DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25041526.svg)](https://doi.org/10.5281/zenodo.25041526)
+**Code:** [![Code DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25042164.svg)](https://doi.org/10.5281/zenodo.25042164) · **Dataset (`CC BY 4.0`):** [![Dataset DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25041526.svg)](https://doi.org/10.5281/zenodo.25041526)
 
 [![SF Bay Urban Flood Map preview](web/public/og-preview.jpg)](https://bay-urban-flood-map.pages.dev)
 
