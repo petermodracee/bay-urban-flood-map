@@ -4,6 +4,7 @@ type: software
 title: "bay-urban-flood-map: San Francisco Bay Area Urban Stormwater and Compound Sea Level Rise Flood Model"
 version: "0.7.0"
 date-released: "2026-12-10"
+doi: "10.5281/zenodo.25042164"
 license: "Apache-2.0"
 repository-code: "https://github.com/petermodracee/bay-urban-flood-map"
 url: "https://bay-urban-flood-map.pages.dev"
