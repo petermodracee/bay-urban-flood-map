@@ -4,6 +4,8 @@ An open-source, screening-level 2D urban stormwater and compound sea level rise 
 
 [Live Flood Map](https://bay-urban-flood-map.pages.dev) · [About](https://bay-urban-flood-map.pages.dev/about.html) · [Methodology](https://bay-urban-flood-map.pages.dev/methodology.html) · v0.7.0 (San Francisco) · [Apache-2.0](LICENSE)
 
+**Code:** [![Code DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25042164.svg)](https://doi.org/10.5281/zenodo.25042164) · **Outputs (`CC BY 4.0`):** [![Dataset DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25041526.svg)](https://doi.org/10.5281/zenodo.25041526) · **Benchmark (`sf_v1`):** [![Benchmark DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25045446.svg)](https://doi.org/10.5281/zenodo.25045446)
+
 [![SF Bay Urban Flood Map preview](web/public/og-preview.jpg)](https://bay-urban-flood-map.pages.dev)
 
 ## Overview
@@ -96,11 +98,14 @@ npm run build
 | [tests/](tests/) | Offline `pytest` unit and regression suites |
 | [CITATION.cff](CITATION.cff), [AGENTS.md](AGENTS.md) | Citation metadata and coding-agent invariants |
 
-**v0.7.0** (Hazard Mode Separation: Rain-Only, Coast-Only & Compound) Phases 1–4 are complete, with Phase 5 Cloudflare R2/Pages publish and the first permanent Zenodo Code + `CC BY 4.0` Dataset DOIs next; followed by the **v0.8** San Francisquito Creek / East Palo Alto separate-MS4 & fluvial pilot and **v1.0** Urban Bay Core mosaic. See [docs/plan/ROADMAP.md](docs/plan/ROADMAP.md).
+**v0.7.0** (Hazard Mode Separation: Rain-Only, Coast-Only & Compound) is live on Cloudflare R2/Pages and archived with permanent Zenodo Code and `CC BY 4.0` Dataset DOIs; next up is the **v0.8** San Francisquito Creek / East Palo Alto separate-MS4 & fluvial pilot, followed by the **v1.0** Urban Bay Core mosaic. See [docs/plan/ROADMAP.md](docs/plan/ROADMAP.md).
 
 ## Citation
 
-If you use this software or methodology, please cite it via GitHub's "Cite this repository" button or [CITATION.cff](CITATION.cff).
+If you use this software, model outputs, or validation benchmark, please cite via GitHub's "Cite this repository" button, [CITATION.cff](CITATION.cff), or the permanent Zenodo DOIs (use the concept DOI to cite a record across all versions, or the version-specific DOI to pin exact results):
+- **Code (concept / v0.7.0):** [`10.5281/zenodo.25042164`](https://doi.org/10.5281/zenodo.25042164) / [`10.5281/zenodo.25042165`](https://doi.org/10.5281/zenodo.25042165) (Apache-2.0)
+- **San Francisco Model Outputs (concept / v0.7.0):** [`10.5281/zenodo.25041526`](https://doi.org/10.5281/zenodo.25041526) / [`10.5281/zenodo.25041527`](https://doi.org/10.5281/zenodo.25041527) (CC BY 4.0)
+- **San Francisco Validation Benchmark `sf_v1` (concept / v1.0):** [`10.5281/zenodo.25045446`](https://doi.org/10.5281/zenodo.25045446) / [`10.5281/zenodo.25045447`](https://doi.org/10.5281/zenodo.25045447) (CC BY 4.0 — versioned separately from the model code so `sf_v1` stays fixed across model releases)
 
 ## License & Attribution
 
