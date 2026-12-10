@@ -2,8 +2,8 @@
   "benchmark_version": "sf_v1",
   "experiment": "issue_95_combined_sfincs_bare_earth_ranking",
   "version": "v0.7.1",
-  "generated_utc": "2026-12-10T10:37:47Z",
-  "runtime_seconds": 180.58,
+  "generated_utc": "2026-12-10T22:11:05Z",
+  "runtime_seconds": 188.81,
   "spec": {
     "pre_registered_variants": [
       "max_rank",
@@ -278,63 +278,63 @@
       "gated": {
         "depth_or_score_threshold": 0.0,
         "raw_full": {
-          "tp": 927371,
-          "fp": 29212262,
-          "fn": 0,
-          "hit_rate": 1.0,
-          "false_alarm_ratio": 0.969231,
-          "csi": 0.030769
+          "tp": 196457,
+          "fp": 674504,
+          "fn": 730914,
+          "hit_rate": 0.211843,
+          "false_alarm_ratio": 0.774437,
+          "csi": 0.122642
         },
         "deep_and_contiguous_5574m2_full": {
-          "tp": 927371,
-          "fp": 29208758,
-          "fn": 0,
-          "hit_rate": 1.0,
-          "false_alarm_ratio": 0.969227,
-          "csi": 0.030773
+          "tp": 122712,
+          "fp": 228500,
+          "fn": 804659,
+          "hit_rate": 0.132322,
+          "false_alarm_ratio": 0.650604,
+          "csi": 0.106164
         },
         "raw": {
           "hit_rate": {
-            "point": 1.0,
-            "ci_low": 1.0,
-            "ci_high": 1.0,
+            "point": 0.2118,
+            "ci_low": 0.1818,
+            "ci_high": 0.2438,
             "n_valid_replicates": 1000
           },
           "false_alarm_ratio": {
-            "point": 0.9692,
-            "ci_low": 0.9547,
-            "ci_high": 0.9817,
+            "point": 0.7744,
+            "ci_low": 0.6898,
+            "ci_high": 0.8599,
             "n_valid_replicates": 1000
           },
           "csi": {
-            "point": 0.0308,
-            "ci_low": 0.0183,
-            "ci_high": 0.0453,
+            "point": 0.1226,
+            "ci_low": 0.0883,
+            "ci_high": 0.1527,
             "n_valid_replicates": 1000
           }
         },
         "deep_and_contiguous_5574m2": {
           "hit_rate": {
-            "point": 1.0,
-            "ci_low": 1.0,
-            "ci_high": 1.0,
+            "point": 0.1323,
+            "ci_low": 0.099,
+            "ci_high": 0.1678,
             "n_valid_replicates": 1000
           },
           "false_alarm_ratio": {
-            "point": 0.9692,
-            "ci_low": 0.9547,
-            "ci_high": 0.9817,
+            "point": 0.6506,
+            "ci_low": 0.5159,
+            "ci_high": 0.7863,
             "n_valid_replicates": 1000
           },
           "csi": {
-            "point": 0.0308,
-            "ci_low": 0.0183,
-            "ci_high": 0.0453,
+            "point": 0.1062,
+            "ci_low": 0.0745,
+            "ci_high": 0.1372,
             "n_valid_replicates": 1000
           }
         },
         "area_matched_100yr_rain": {
-          "matched_threshold_m": 0.0,
+          "matched_threshold_m": 2.384185791015625e-07,
           "ref_threshold_m": 0.1524,
           "target_cells": 1116005,
           "achieved_cells": 870961,
@@ -345,63 +345,63 @@
       "reverse_gated": {
         "depth_or_score_threshold": 0.0,
         "raw_full": {
-          "tp": 927371,
-          "fp": 29212262,
-          "fn": 0,
-          "hit_rate": 1.0,
-          "false_alarm_ratio": 0.969231,
-          "csi": 0.030769
+          "tp": 162888,
+          "fp": 624917,
+          "fn": 764483,
+          "hit_rate": 0.175645,
+          "false_alarm_ratio": 0.793238,
+          "csi": 0.104934
         },
         "deep_and_contiguous_5574m2_full": {
-          "tp": 927371,
-          "fp": 29208758,
-          "fn": 0,
-          "hit_rate": 1.0,
-          "false_alarm_ratio": 0.969227,
-          "csi": 0.030773
+          "tp": 102536,
+          "fp": 228972,
+          "fn": 824835,
+          "hit_rate": 0.110566,
+          "false_alarm_ratio": 0.690698,
+          "csi": 0.088673
         },
         "raw": {
           "hit_rate": {
-            "point": 1.0,
-            "ci_low": 1.0,
-            "ci_high": 1.0,
+            "point": 0.1756,
+            "ci_low": 0.1483,
+            "ci_high": 0.204,
             "n_valid_replicates": 1000
           },
           "false_alarm_ratio": {
-            "point": 0.9692,
-            "ci_low": 0.9547,
-            "ci_high": 0.9817,
+            "point": 0.7932,
+            "ci_low": 0.7099,
+            "ci_high": 0.8746,
             "n_valid_replicates": 1000
           },
           "csi": {
-            "point": 0.0308,
-            "ci_low": 0.0183,
-            "ci_high": 0.0453,
+            "point": 0.1049,
+            "ci_low": 0.0752,
+            "ci_high": 0.1305,
             "n_valid_replicates": 1000
           }
         },
         "deep_and_contiguous_5574m2": {
           "hit_rate": {
-            "point": 1.0,
-            "ci_low": 1.0,
-            "ci_high": 1.0,
+            "point": 0.1106,
+            "ci_low": 0.0801,
+            "ci_high": 0.1398,
             "n_valid_replicates": 1000
           },
           "false_alarm_ratio": {
-            "point": 0.9692,
-            "ci_low": 0.9547,
-            "ci_high": 0.9817,
+            "point": 0.6907,
+            "ci_low": 0.5593,
+            "ci_high": 0.8191,
             "n_valid_replicates": 1000
           },
           "csi": {
-            "point": 0.0308,
-            "ci_low": 0.0183,
-            "ci_high": 0.0453,
+            "point": 0.0887,
+            "ci_low": 0.0611,
+            "ci_high": 0.1142,
             "n_valid_replicates": 1000
           }
         },
         "area_matched_100yr_rain": {
-          "matched_threshold_m": 0.0,
+          "matched_threshold_m": 4.76837158203125e-07,
           "ref_threshold_m": 0.1524,
           "target_cells": 1116005,
           "achieved_cells": 787805,
@@ -616,46 +616,46 @@
           "sign_convention": "gated minus sfincs_100yr_rain",
           "raw": {
             "hit_rate": {
-              "point": 0.6103,
-              "ci_low": 0.575,
-              "ci_high": 0.6676,
+              "point": -0.1778,
+              "ci_low": -0.2077,
+              "ci_high": -0.1352,
               "n_valid_replicates": 1000,
               "excludes_zero": true
             },
             "false_alarm_ratio": {
-              "point": 0.293,
-              "ci_low": 0.1861,
-              "ci_high": 0.3787,
+              "point": 0.0982,
+              "ci_low": 0.0604,
+              "ci_high": 0.1267,
               "n_valid_replicates": 1000,
               "excludes_zero": true
             },
             "csi": {
-              "point": -0.1841,
-              "ci_low": -0.2225,
-              "ci_high": -0.1278,
+              "point": -0.0922,
+              "ci_low": -0.1201,
+              "ci_high": -0.0544,
               "n_valid_replicates": 1000,
               "excludes_zero": true
             }
           },
           "deep_and_contiguous_5574m2": {
             "hit_rate": {
-              "point": 0.6435,
-              "ci_low": 0.6007,
-              "ci_high": 0.7112,
+              "point": -0.2241,
+              "ci_low": -0.265,
+              "ci_high": -0.1666,
               "n_valid_replicates": 1000,
               "excludes_zero": true
             },
             "false_alarm_ratio": {
-              "point": 0.4719,
-              "ci_low": 0.3298,
-              "ci_high": 0.5734,
+              "point": 0.1532,
+              "ci_low": 0.0786,
+              "ci_high": 0.2214,
               "n_valid_replicates": 1000,
               "excludes_zero": true
             },
             "csi": {
-              "point": -0.2327,
-              "ci_low": -0.2734,
-              "ci_high": -0.1703,
+              "point": -0.1573,
+              "ci_low": -0.1993,
+              "ci_high": -0.1015,
               "n_valid_replicates": 1000,
               "excludes_zero": true
             }
@@ -665,46 +665,46 @@
           "sign_convention": "gated minus null_bare_earth",
           "raw": {
             "hit_rate": {
-              "point": 0.8431,
-              "ci_low": 0.8165,
-              "ci_high": 0.8675,
+              "point": 0.055,
+              "ci_low": 0.0396,
+              "ci_high": 0.065,
               "n_valid_replicates": 1000,
               "excludes_zero": true
             },
             "false_alarm_ratio": {
-              "point": 0.0996,
-              "ci_low": 0.0555,
-              "ci_high": 0.1524,
+              "point": -0.0952,
+              "ci_low": -0.1299,
+              "ci_high": -0.0577,
               "n_valid_replicates": 1000,
               "excludes_zero": true
             },
             "csi": {
-              "point": -0.0459,
-              "ci_low": -0.0613,
-              "ci_high": -0.0303,
+              "point": 0.046,
+              "ci_low": 0.032,
+              "ci_high": 0.0574,
               "n_valid_replicates": 1000,
               "excludes_zero": true
             }
           },
           "deep_and_contiguous_5574m2": {
             "hit_rate": {
-              "point": 0.9008,
-              "ci_low": 0.8726,
-              "ci_high": 0.9266,
+              "point": 0.0331,
+              "ci_low": 0.0121,
+              "ci_high": 0.05,
               "n_valid_replicates": 1000,
               "excludes_zero": true
             },
             "false_alarm_ratio": {
-              "point": 0.105,
-              "ci_low": 0.0514,
-              "ci_high": 0.1788,
+              "point": -0.2136,
+              "ci_low": -0.2868,
+              "ci_high": -0.1323,
               "n_valid_replicates": 1000,
               "excludes_zero": true
             },
             "csi": {
-              "point": -0.03,
-              "ci_low": -0.0482,
-              "ci_high": -0.0133,
+              "point": 0.0453,
+              "ci_low": 0.0286,
+              "ci_high": 0.0612,
               "n_valid_replicates": 1000,
               "excludes_zero": true
             }
@@ -716,46 +716,46 @@
           "sign_convention": "reverse_gated minus sfincs_100yr_rain",
           "raw": {
             "hit_rate": {
-              "point": 0.6103,
-              "ci_low": 0.575,
-              "ci_high": 0.6676,
+              "point": -0.214,
+              "ci_low": -0.2466,
+              "ci_high": -0.1659,
               "n_valid_replicates": 1000,
               "excludes_zero": true
             },
             "false_alarm_ratio": {
-              "point": 0.293,
-              "ci_low": 0.1861,
-              "ci_high": 0.3787,
+              "point": 0.1171,
+              "ci_low": 0.0716,
+              "ci_high": 0.151,
               "n_valid_replicates": 1000,
               "excludes_zero": true
             },
             "csi": {
-              "point": -0.1841,
-              "ci_low": -0.2225,
-              "ci_high": -0.1278,
+              "point": -0.1099,
+              "ci_low": -0.1416,
+              "ci_high": -0.0664,
               "n_valid_replicates": 1000,
               "excludes_zero": true
             }
           },
           "deep_and_contiguous_5574m2": {
             "hit_rate": {
-              "point": 0.6435,
-              "ci_low": 0.6007,
-              "ci_high": 0.7112,
+              "point": -0.2459,
+              "ci_low": -0.2837,
+              "ci_high": -0.186,
               "n_valid_replicates": 1000,
               "excludes_zero": true
             },
             "false_alarm_ratio": {
-              "point": 0.4719,
-              "ci_low": 0.3298,
-              "ci_high": 0.5734,
+              "point": 0.1933,
+              "ci_low": 0.1149,
+              "ci_high": 0.2592,
               "n_valid_replicates": 1000,
               "excludes_zero": true
             },
             "csi": {
-              "point": -0.2327,
-              "ci_low": -0.2734,
-              "ci_high": -0.1703,
+              "point": -0.1748,
+              "ci_low": -0.2165,
+              "ci_high": -0.1161,
               "n_valid_replicates": 1000,
               "excludes_zero": true
             }
@@ -765,46 +765,46 @@
           "sign_convention": "reverse_gated minus null_bare_earth",
           "raw": {
             "hit_rate": {
-              "point": 0.8431,
-              "ci_low": 0.8165,
-              "ci_high": 0.8675,
+              "point": 0.0188,
+              "ci_low": 0.0079,
+              "ci_high": 0.0253,
               "n_valid_replicates": 1000,
               "excludes_zero": true
             },
             "false_alarm_ratio": {
-              "point": 0.0996,
-              "ci_low": 0.0555,
-              "ci_high": 0.1524,
+              "point": -0.0764,
+              "ci_low": -0.1064,
+              "ci_high": -0.0448,
               "n_valid_replicates": 1000,
               "excludes_zero": true
             },
             "csi": {
-              "point": -0.0459,
-              "ci_low": -0.0613,
-              "ci_high": -0.0303,
+              "point": 0.0283,
+              "ci_low": 0.0194,
+              "ci_high": 0.0361,
               "n_valid_replicates": 1000,
               "excludes_zero": true
             }
           },
           "deep_and_contiguous_5574m2": {
             "hit_rate": {
-              "point": 0.9008,
-              "ci_low": 0.8726,
-              "ci_high": 0.9266,
+              "point": 0.0113,
+              "ci_low": -0.0039,
+              "ci_high": 0.0217,
               "n_valid_replicates": 1000,
-              "excludes_zero": true
+              "excludes_zero": false
             },
             "false_alarm_ratio": {
-              "point": 0.105,
-              "ci_low": 0.0514,
-              "ci_high": 0.1788,
+              "point": -0.1735,
+              "ci_low": -0.2428,
+              "ci_high": -0.1007,
               "n_valid_replicates": 1000,
               "excludes_zero": true
             },
             "csi": {
-              "point": -0.03,
-              "ci_low": -0.0482,
-              "ci_high": -0.0133,
+              "point": 0.0279,
+              "ci_low": 0.016,
+              "ci_high": 0.0378,
               "n_valid_replicates": 1000,
               "excludes_zero": true
             }
