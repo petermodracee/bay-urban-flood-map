@@ -2,42 +2,42 @@
 
 An open-source, screening-level 2D urban stormwater and compound sea level rise (SLR) flood model and static web viewer for the San Francisco Bay Area, built with HydroMT-SFINCS and MapLibre GL JS + Cloud Optimized GeoTIFFs (COGs).
 
-[Live Flood Map](https://bay-urban-flood-map.pages.dev) · [About](https://bay-urban-flood-map.pages.dev/about.html) · [Methodology](https://bay-urban-flood-map.pages.dev/methodology.html) · v0.6.1 (San Francisco) · [Apache-2.0](LICENSE)
+[Live Flood Map](https://bay-urban-flood-map.pages.dev) · [About](https://bay-urban-flood-map.pages.dev/about.html) · [Methodology](https://bay-urban-flood-map.pages.dev/methodology.html) · v0.7.0 (San Francisco) · [Apache-2.0](LICENSE)
 
 [![SF Bay Urban Flood Map preview](web/public/og-preview.jpg)](https://bay-urban-flood-map.pages.dev)
 
 ## Overview
 
-FEMA floodplains focus on rivers and open coasts without modeling localized urban stormwater ponding, while coastal SLR viewers model rising Bay tides without rainfall runoff. `bay-urban-flood-map` couples 2D rain-on-grid overland flow (20 m computational grid with 2 m hydro-enforced LiDAR subgrid terrain) with dynamic Bay tidal boundaries to map where heavy rain pools in impervious urban bowls and where rising tides back up coastal outfalls.
+FEMA floodplains focus on rivers and open coasts without modeling localized urban stormwater ponding, while coastal SLR viewers model rising Bay tides without rainfall runoff. `bay-urban-flood-map` couples 2D rain-on-grid overland flow (20 m computational grid with 2 m hydro-enforced LiDAR subgrid terrain) with dynamic Bay tidal boundaries—and separates **Rain Only**, **Compound**, and **Coast Only** hazard modes plus nonlinear **Compound Synergy**—to map where heavy rain pools in impervious urban bowls and where rising tides overtop shorelines or back up coastal outfalls.
 
-Everything is served as static files. The Python pipeline (`pipeline/`) runs Deltares SFINCS locally in Docker and exports `EPSG:3857` COGs and lightweight GeoJSON overlays; the frontend (`web/`) streams those COGs directly in the browser over HTTP Range requests with client-side color ramps, 3D LiDAR terrain, and click-to-query flood depths.
+Everything is served as static files. The Python pipeline (`pipeline/`) runs Deltares SFINCS locally in Docker and exports `EPSG:3857` COGs and lightweight GeoJSON overlays; the frontend (`web/`) streams those COGs directly in the browser over HTTP Range requests with client-side color ramps, 3D LiDAR terrain, a 3-way hazard mode toggle, and click-to-query flood attribution.
 
 > **Note:** This is an experimental, screening-level 2D overland pooling and coastal-compound flood model (see [docs/METHODS.md](docs/METHODS.md) and [docs/DECISIONS.md](docs/DECISIONS.md)). It does not model 1D underground storm-pipe networks and is not a regulatory FEMA flood map.
 
-## Scenarios (San Francisco, v0.6.1)
+## Scenarios (San Francisco, v0.7.0)
 
-- **Coincident stress scenarios (8 depth + 6 SLR delta COGs):** 10-year (90.4 mm / 24 hr) and 100-year (144.0 mm / 24 hr) NOAA Atlas 14 15-minute alternating-block rainfall paired with a 24-hr semidiurnal tide (MHHW + 0.35 m surge; undefined joint return period), crossed with fixed 0, +1, +3, and +5 ft water-level increments mapped to 2024 California Ocean Protection Council (OPC) guidance (NOAA SF gauge `9414290`, 2000 baseline):
+- **Rain Only (6 depth COGs):** 10-year (90.4 mm / 24 hr) and 100-year (144.0 mm / 24 hr) NOAA Atlas 14 storms plus 4 published historical atmospheric rivers (`constant_msl` Bay boundary; inland non-tidal domains use `msk = 3` open outflow).
+- **Coast Only (12 depth + 6 SLR delta COGs):** Zero rainfall across two design coastal tiers—**Winter Storm Tide** (`MHHW + 0.35 m`, matching compound design runs) and **100-Yr Coastal Surge** (NOAA CO-OPS 1% AEP stillwater)—crossed with `0 / +1 / +3 / +5 ft` SLR, plus 4 observed multi-gauge AR tides.
+- **Compound (12 depth + 6 SLR delta + 12 synergy COGs):** Coincident stress scenarios pairing 10-year and 100-year NOAA Atlas 14 15-minute alternating-block rainfall with Winter Storm Tide (`MHHW + 0.35 m`; undefined joint return period) across `0 / +1 / +3 / +5 ft` SLR, plus 4 published historical atmospheric river hindcasts forced with hourly 1 km NOAA MRMS radar-gauge QPE and 4-gauge observed NOAA Bay tides. Feb 4, 2024 is kept as a documented sub-threshold holdout.
 
-| SLR Increment | 2024 CA OPC Mapping |
+| SLR Increment | 2024 CA OPC Mapping (NOAA SF `9414290`, 2000 baseline) |
 | :--- | :--- |
 | 0 ft (0.00 m) | Baseline (Present Day) |
 | +1 ft (0.30 m) | 2050 Intermediate (0.8 ft) / Intermediate-High (1.0 ft) |
 | +3 ft (0.91 m) | 2100 Intermediate (3.1 ft) |
 | +5 ft (1.52 m) | 2100 Intermediate-High (4.8 ft) |
 
-- **Historical atmospheric river hindcasts (4 published COGs):** Oct 24, 2021; Dec 31, 2022; Jan 9, 2023; and Nov 22, 2024, forced with hourly 1 km NOAA MRMS gauge-corrected radar QPE and 4-gauge observed NOAA Bay tides. Feb 4, 2024 is kept as a documented sub-threshold holdout.
+## Validation Summary (v0.7.0)
 
-## Validation Summary (v0.6.1)
+Evaluated against four open-data validation tiers plus a tide-boundary check. Full tables, hazard decomposition, sensitivity sweeps, and caveats are in the [Methodology page](https://bay-urban-flood-map.pages.dev/methodology.html) and reports ([v0.7 hazard decomposition](docs/reports/sf_v07_hazard_decomposition_report.md), [calibration](docs/reports/sf_v06_calibration_report.md), [v0.6.1 rescore](docs/reports/sf_v061_rescore_report.md), [sensitivity](docs/reports/sf_v061_phase3_report.md)):
 
-Evaluated against four open-data validation tiers plus a tide-boundary check. Full tables, sensitivity sweeps, and caveats are in the [Methodology page](https://bay-urban-flood-map.pages.dev/methodology.html) and reports ([calibration](docs/reports/sf_v06_calibration_report.md), [v0.6.1 rescore](docs/reports/sf_v061_rescore_report.md), [sensitivity](docs/reports/sf_v061_phase3_report.md)):
-
-| Tier | Dataset | San Francisco Result (v0.6.1) |
+| Tier | Dataset | San Francisco Result (v0.7.0) |
 | :--- | :--- | :--- |
 | Boundary QA (Tier A) | NOAA CO-OPS `9414290` (Presidio, 5 ARs) | RMSE 0.0013–0.0019 m, 0.0 min peak timing error (forcing-gauge QA) |
-| Hydraulic Benchmark (Tier B) | SFPUC 100-Yr Risk Map (`jzu3-4yxp`) & Elevations (`wppz-u2hi`) | Filtered (>= 5,574 m²) CSI 0.2344, FAR 0.5961 (raw CSI 0.1953); mutually wet depth Pearson r = 0.739 |
-| Emergency Dispatches (Tier C) | SF DEM Traffic Hazards & SFFD Water Rescues (310 pts, 5 ARs) | Pooled 25 m right-of-way capture 32.90%, 1.346x lift, ROC-AUC 0.5567 |
-| Civic Flood Reports (Tier D) | DataSF 311 Flood/Sewer Logs (2,071 pts, 5 ARs) | Pooled 25 m right-of-way capture 48.29%, 1.516x lift, ROC-AUC 0.6004 (Nov 22, 2024 holdout: 57.09%, 1.524x, 0.6125) |
-| Insured Flood Losses (Tier E) | OpenFEMA NFIP Claims (259 tracts, 92 claims) | Flooded land area vs. claim count Spearman ρ = 0.2289 (p = 0.0002), Kendall τb = 0.1823, binary AUC 0.6765 |
+| Hydraulic Benchmark (Tier B) | SFPUC 100-Yr Risk Map (`jzu3-4yxp`) & Elevations (`wppz-u2hi`) | `100yr` Rain-Only primary: filtered (>= 5,574 m²) CSI 0.2635, FAR 0.4974 (raw CSI 0.2149; mutually wet depth r = 0.731); `100yr_slr0ft` compound: filtered CSI 0.2351 (raw 0.1961) |
+| Emergency Dispatches (Tier C) | SF Dept. of Emergency Management Traffic Hazards & SFFD Water Rescues (310 pts, 5 ARs) | Pooled 25 m right-of-way capture 32.90%, 1.341x lift, ROC-AUC 0.5560 |
+| Civic Flood Reports (Tier D) | DataSF 311 Flood/Sewer Logs (2,071 pts, 5 ARs) | Pooled 25 m right-of-way capture 48.24%, 1.509x lift, ROC-AUC 0.5996 (Nov 22, 2024 holdout: 56.90%, 1.517x, 0.6110); 4-AR decomposition attributes 54%–83% of flooded land (>= 0.05 m) to rain alone |
+| Insured Flood Losses (Tier E) | OpenFEMA NFIP Claims (259 tracts, 92 claims) | Flooded land area vs. claim count Spearman ρ = 0.2300 (p = 0.0002), Kendall τb = 0.1831, binary AUC 0.6774 |
 
 ## Quick Start
 
@@ -96,7 +96,7 @@ npm run build
 | [tests/](tests/) | Offline `pytest` unit and regression suites |
 | [CITATION.cff](CITATION.cff), [AGENTS.md](AGENTS.md) | Citation metadata and coding-agent invariants |
 
-`v0.6.1` is live on Cloudflare R2 and Cloudflare Pages; next up on the roadmap is **v0.7** Hazard Mode Separation (Rain-Only, Coast-Only & Compound) with the first permanent Zenodo Code and Dataset DOIs, followed by the **v0.8** San Francisquito Creek / East Palo Alto separate-MS4 & fluvial pilot and **v1.0** Urban Bay Core mosaic. See [docs/plan/ROADMAP.md](docs/plan/ROADMAP.md).
+**v0.7.0** (Hazard Mode Separation: Rain-Only, Coast-Only & Compound) Phases 1–4 are complete, with Phase 5 Cloudflare R2/Pages publish and the first permanent Zenodo Code + `CC BY 4.0` Dataset DOIs next; followed by the **v0.8** San Francisquito Creek / East Palo Alto separate-MS4 & fluvial pilot and **v1.0** Urban Bay Core mosaic. See [docs/plan/ROADMAP.md](docs/plan/ROADMAP.md).
 
 ## Citation
 

@@ -282,7 +282,18 @@ def parse_sda_hsg_response(payload: Mapping[str, Any]) -> gpd.GeoDataFrame:
 
 def parse_overpass_lines(payload: Mapping[str, Any]) -> gpd.GeoDataFrame:
     """Parse Overpass `out geom;` JSON road/rail ways into an EPSG:4326 LineString GeoDataFrame."""
-    columns = ["osm_id", "highway", "railway", "bridge", "tunnel", "layer", "name"]
+    columns = [
+        "osm_id",
+        "highway",
+        "railway",
+        "bridge",
+        "tunnel",
+        "covered",
+        "lanes",
+        "width",
+        "layer",
+        "name",
+    ]
     records: list[dict[str, Any]] = []
     geometries: list[LineString] = []
 
@@ -301,6 +312,9 @@ def parse_overpass_lines(payload: Mapping[str, Any]) -> gpd.GeoDataFrame:
                 "railway": tags.get("railway"),
                 "bridge": tags.get("bridge"),
                 "tunnel": tags.get("tunnel"),
+                "covered": tags.get("covered"),
+                "lanes": tags.get("lanes"),
+                "width": tags.get("width"),
                 "layer": tags.get("layer"),
                 "name": tags.get("name"),
             }
@@ -436,6 +450,21 @@ def parse_overpass_buildings(payload: Mapping[str, Any]) -> gpd.GeoDataFrame:
             crs="EPSG:4326",
         )
     return gpd.GeoDataFrame(records, geometry=geometries, crs="EPSG:4326")
+
+
+def generate_constant_tidal_hydrograph(
+    duration_hr: float,
+    timestep_min: float,
+    level_m: float,
+) -> list[tuple[float, float]]:
+    """Generate a constant NAVD88 water-level hydrograph (e.g., constant MSL for rain-only runs)."""
+    if duration_hr <= 0 or timestep_min <= 0:
+        raise ValueError("duration_hr and timestep_min must be positive.")
+    total_min = duration_hr * 60.0
+    n_steps = round(total_min / timestep_min)
+    if not math.isclose(total_min / timestep_min, n_steps, abs_tol=1e-9):
+        raise ValueError("duration_hr * 60 must be divisible by timestep_min.")
+    return [(idx * timestep_min, float(level_m)) for idx in range(n_steps + 1)]
 
 
 def generate_design_tidal_hydrograph(
@@ -1323,6 +1352,25 @@ def _fetch_tidal_hydrographs(cfg: Mapping[str, Any], force: bool) -> None:
                         peak_time_hr=float(slr_cfg.get("peak_time_hr", 12.0)),
                         phase_lag_min=float(gauge.get("phase_lag_min", 0.0)),
                     )
+                elif tide_method == "surge_100yr":
+                    station_series[gid] = generate_design_tidal_hydrograph(
+                        duration_hr=float(slr_cfg["duration_hr"]),
+                        timestep_min=float(slr_cfg["timestep_min"]),
+                        mhhw_m=float(gauge.get("mhhw_m", slr_cfg["mhhw_m"])),
+                        surge_m=float(gauge.get("surge_100yr_m", slr_cfg["surge_m"])),
+                        tidal_amp_m=float(
+                            gauge.get("tidal_amp_m", slr_cfg["tidal_amp_m"])
+                        ),
+                        slr_m=float(slr_cfg["slr_m"]),
+                        peak_time_hr=float(slr_cfg.get("peak_time_hr", 12.0)),
+                        phase_lag_min=float(gauge.get("phase_lag_min", 0.0)),
+                    )
+                elif tide_method == "constant_msl":
+                    station_series[gid] = generate_constant_tidal_hydrograph(
+                        duration_hr=float(slr_cfg["duration_hr"]),
+                        timestep_min=float(slr_cfg["timestep_min"]),
+                        level_m=float(gauge.get("msl_m", slr_cfg["msl_m"])),
+                    )
                 elif tide_method == "noaa_coops":
                     station_series[gid] = _fetch_noaa_coops_series(
                         station=gid,
@@ -1358,6 +1406,22 @@ def _fetch_tidal_hydrographs(cfg: Mapping[str, Any], force: bool) -> None:
                 tidal_amp_m=float(slr_cfg["tidal_amp_m"]),
                 slr_m=float(slr_cfg["slr_m"]),
                 peak_time_hr=float(slr_cfg.get("peak_time_hr", 12.0)),
+            )
+        elif tide_method == "surge_100yr":
+            rows = generate_design_tidal_hydrograph(
+                duration_hr=float(slr_cfg["duration_hr"]),
+                timestep_min=float(slr_cfg["timestep_min"]),
+                mhhw_m=float(slr_cfg["mhhw_m"]),
+                surge_m=float(slr_cfg.get("surge_100yr_m", slr_cfg["surge_m"])),
+                tidal_amp_m=float(slr_cfg["tidal_amp_m"]),
+                slr_m=float(slr_cfg["slr_m"]),
+                peak_time_hr=float(slr_cfg.get("peak_time_hr", 12.0)),
+            )
+        elif tide_method == "constant_msl":
+            rows = generate_constant_tidal_hydrograph(
+                duration_hr=float(slr_cfg["duration_hr"]),
+                timestep_min=float(slr_cfg["timestep_min"]),
+                level_m=float(slr_cfg["msl_m"]),
             )
         elif tide_method == "noaa_coops":
             rows = _fetch_noaa_coops_series(

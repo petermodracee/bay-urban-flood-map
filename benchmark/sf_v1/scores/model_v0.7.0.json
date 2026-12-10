@@ -1,0 +1,4523 @@
+{
+  "benchmark_version": "sf_v1",
+  "model_version": "v0.7.0",
+  "rescore_metrics": {
+    "tier_b_sfpuc": {
+      "slr_comparison": {
+        "0ft": {
+          "raw": {
+            "tp": 362651,
+            "fp": 921787,
+            "fn": 564720,
+            "hit_rate": 0.391053,
+            "false_alarm_ratio": 0.717658,
+            "csi": 0.196117
+          },
+          "deep_and_contiguous_5574m2": {
+            "tp": 332709,
+            "fp": 487758,
+            "fn": 594662,
+            "hit_rate": 0.358766,
+            "false_alarm_ratio": 0.594488,
+            "csi": 0.235109
+          },
+          "depth_diagnostics": {
+            "inside_benchmark": {
+              "n_cells": 927371,
+              "mean_m": 0.2829,
+              "median_m": 0.0,
+              "p75_m": 0.445,
+              "p90_m": 0.8579,
+              "frac_ge_05m": 0.4378,
+              "frac_ge_1524m": 0.3911
+            },
+            "outside_benchmark": {
+              "n_cells": 29212262,
+              "mean_m": 0.0212,
+              "median_m": 0.0,
+              "p75_m": 0.0,
+              "p90_m": 0.0,
+              "frac_ge_05m": 0.0492,
+              "frac_ge_1524m": 0.0316
+            }
+          },
+          "area_sensitivity": {
+            "4500m2": {
+              "tp": 333703,
+              "fp": 515865,
+              "fn": 593668,
+              "hit_rate": 0.359838,
+              "false_alarm_ratio": 0.607209,
+              "csi": 0.231219
+            },
+            "5574m2": {
+              "tp": 332709,
+              "fp": 487758,
+              "fn": 594662,
+              "hit_rate": 0.358766,
+              "false_alarm_ratio": 0.594488,
+              "csi": 0.235109
+            },
+            "6500m2": {
+              "tp": 329585,
+              "fp": 464931,
+              "fn": 597786,
+              "hit_rate": 0.355397,
+              "false_alarm_ratio": 0.585175,
+              "csi": 0.236719
+            }
+          }
+        },
+        "1ft": {
+          "raw": {
+            "tp": 366707,
+            "fp": 985630,
+            "fn": 560664,
+            "hit_rate": 0.395426,
+            "false_alarm_ratio": 0.728835,
+            "csi": 0.191692
+          },
+          "deep_and_contiguous_5574m2": {
+            "tp": 336874,
+            "fp": 555339,
+            "fn": 590497,
+            "hit_rate": 0.363257,
+            "false_alarm_ratio": 0.622429,
+            "csi": 0.227202
+          },
+          "depth_diagnostics": {
+            "inside_benchmark": {
+              "n_cells": 927371,
+              "mean_m": 0.2856,
+              "median_m": 0.0,
+              "p75_m": 0.4504,
+              "p90_m": 0.8602,
+              "frac_ge_05m": 0.4417,
+              "frac_ge_1524m": 0.3954
+            },
+            "outside_benchmark": {
+              "n_cells": 29212262,
+              "mean_m": 0.0241,
+              "median_m": 0.0,
+              "p75_m": 0.0,
+              "p90_m": 0.0,
+              "frac_ge_05m": 0.0515,
+              "frac_ge_1524m": 0.0337
+            }
+          }
+        },
+        "3ft": {
+          "raw": {
+            "tp": 377060,
+            "fp": 1210886,
+            "fn": 550311,
+            "hit_rate": 0.40659,
+            "false_alarm_ratio": 0.762549,
+            "csi": 0.17634
+          },
+          "deep_and_contiguous_5574m2": {
+            "tp": 348455,
+            "fp": 806080,
+            "fn": 578916,
+            "hit_rate": 0.375745,
+            "false_alarm_ratio": 0.698186,
+            "csi": 0.201018
+          },
+          "depth_diagnostics": {
+            "inside_benchmark": {
+              "n_cells": 927371,
+              "mean_m": 0.2986,
+              "median_m": 0.0,
+              "p75_m": 0.4756,
+              "p90_m": 0.9044,
+              "frac_ge_05m": 0.4511,
+              "frac_ge_1524m": 0.4066
+            },
+            "outside_benchmark": {
+              "n_cells": 29212262,
+              "mean_m": 0.0327,
+              "median_m": 0.0,
+              "p75_m": 0.0,
+              "p90_m": 0.0,
+              "frac_ge_05m": 0.0593,
+              "frac_ge_1524m": 0.0415
+            }
+          }
+        },
+        "5ft": {
+          "raw": {
+            "tp": 392368,
+            "fp": 1578589,
+            "fn": 535003,
+            "hit_rate": 0.423097,
+            "false_alarm_ratio": 0.800925,
+            "csi": 0.156574
+          },
+          "deep_and_contiguous_5574m2": {
+            "tp": 364623,
+            "fp": 1216792,
+            "fn": 562748,
+            "hit_rate": 0.393179,
+            "false_alarm_ratio": 0.769432,
+            "csi": 0.170054
+          },
+          "depth_diagnostics": {
+            "inside_benchmark": {
+              "n_cells": 927371,
+              "mean_m": 0.3226,
+              "median_m": 0.0,
+              "p75_m": 0.5249,
+              "p90_m": 0.9652,
+              "frac_ge_05m": 0.4616,
+              "frac_ge_1524m": 0.4231
+            },
+            "outside_benchmark": {
+              "n_cells": 29212262,
+              "mean_m": 0.0467,
+              "median_m": 0.0,
+              "p75_m": 0.0,
+              "p90_m": 0.0,
+              "frac_ge_05m": 0.0699,
+              "frac_ge_1524m": 0.054
+            }
+          }
+        }
+      },
+      "flood_elevations_2024": {
+        "status": "available",
+        "dataset_id": "wppz-u2hi",
+        "n_polygons": 1450,
+        "raw_rounded_up_contourmax": {
+          "all_zone_cells": {
+            "n_cells": 687985,
+            "sfpuc_depth_mean_m": 0.1624,
+            "sfpuc_depth_median_m": 0.0,
+            "model_depth_mean_m": 0.2003,
+            "model_depth_median_m": 0.0,
+            "depth_rmse_m": 0.3057,
+            "depth_mae_m": 0.0956,
+            "depth_bias_m": 0.0379,
+            "depth_spearman_rho": 0.8464
+          },
+          "mutually_wet_cells": {
+            "n_cells": 187158,
+            "wse_rmse_m": 0.4122,
+            "wse_mae_m": 0.2225,
+            "wse_bias_m": 0.132,
+            "wse_pearson_r": 0.9997,
+            "wse_spearman_rho": 0.9906,
+            "depth_rmse_m": 0.4122,
+            "depth_mae_m": 0.2225,
+            "depth_bias_m": 0.132,
+            "depth_pearson_r": 0.7395,
+            "depth_spearman_rho": 0.7677
+          }
+        },
+        "approx_rounding_corrected_midpoint": {
+          "all_zone_cells": {
+            "n_cells": 687985,
+            "sfpuc_depth_mean_m": 0.1165,
+            "sfpuc_depth_median_m": 0.0,
+            "model_depth_mean_m": 0.2003,
+            "model_depth_median_m": 0.0,
+            "depth_rmse_m": 0.3252,
+            "depth_mae_m": 0.1168,
+            "depth_bias_m": 0.0838,
+            "depth_spearman_rho": 0.7957
+          },
+          "mutually_wet_cells": {
+            "n_cells": 150174,
+            "wse_rmse_m": 0.4857,
+            "wse_mae_m": 0.323,
+            "wse_bias_m": 0.2727,
+            "wse_pearson_r": 0.9997,
+            "wse_spearman_rho": 0.9899,
+            "depth_rmse_m": 0.4857,
+            "depth_mae_m": 0.323,
+            "depth_bias_m": 0.2727,
+            "depth_pearson_r": 0.7357,
+            "depth_spearman_rho": 0.7619
+          }
+        }
+      }
+    },
+    "groundsource": {
+      "n_groundsource_records": 332,
+      "n_subbasins": 41,
+      "subbasin_id_col": "subbasin_id",
+      "depth_threshold_m": 0.05,
+      "n_gs_present": 37,
+      "n_model_present": 41,
+      "n_both_present": 37,
+      "n_gs_only": 0,
+      "n_model_only": 4,
+      "n_neither": 0,
+      "presence_hit_rate": 1.0,
+      "specificity": 0.0,
+      "confusion_matrix": {
+        "tp": 37,
+        "fp": 4,
+        "fn": 0,
+        "tn": 0
+      },
+      "presence_accuracy": 0.9024,
+      "matched_ensemble_events": [
+        "ar_20211024",
+        "ar_20221231",
+        "ar_20230109",
+        "ar_20240204",
+        "ar_20241122"
+      ],
+      "holdout_storm_candidates": [
+        {
+          "start_date": "2019-12-07",
+          "end_date": "2019-12-08",
+          "n_records": 12,
+          "total_area_km2": 40.519
+        },
+        {
+          "start_date": "2024-06-21",
+          "end_date": "2024-06-21",
+          "n_records": 7,
+          "total_area_km2": 2.975
+        },
+        {
+          "start_date": "2025-10-13",
+          "end_date": "2025-10-13",
+          "n_records": 7,
+          "total_area_km2": 2.482
+        },
+        {
+          "start_date": "2024-02-20",
+          "end_date": "2024-02-20",
+          "n_records": 6,
+          "total_area_km2": 4.578
+        },
+        {
+          "start_date": "2009-12-12",
+          "end_date": "2009-12-12",
+          "n_records": 6,
+          "total_area_km2": 3.014
+        },
+        {
+          "start_date": "2014-12-02",
+          "end_date": "2014-12-04",
+          "n_records": 5,
+          "total_area_km2": 8.119
+        },
+        {
+          "start_date": "2021-12-13",
+          "end_date": "2021-12-15",
+          "n_records": 5,
+          "total_area_km2": 5.568
+        },
+        {
+          "start_date": "2019-01-05",
+          "end_date": "2019-01-06",
+          "n_records": 5,
+          "total_area_km2": 4.463
+        },
+        {
+          "start_date": "2009-10-19",
+          "end_date": "2009-10-19",
+          "n_records": 5,
+          "total_area_km2": 4.139
+        },
+        {
+          "start_date": "2004-02-25",
+          "end_date": "2004-02-25",
+          "n_records": 5,
+          "total_area_km2": 4.105
+        },
+        {
+          "start_date": "2024-10-13",
+          "end_date": "2024-10-13",
+          "n_records": 5,
+          "total_area_km2": 1.554
+        },
+        {
+          "start_date": "2019-12-03",
+          "end_date": "2019-12-03",
+          "n_records": 4,
+          "total_area_km2": 10.967
+        },
+        {
+          "start_date": "2024-01-31",
+          "end_date": "2024-02-01",
+          "n_records": 4,
+          "total_area_km2": 5.738
+        },
+        {
+          "start_date": "2012-04-12",
+          "end_date": "2012-04-12",
+          "n_records": 4,
+          "total_area_km2": 5.689
+        },
+        {
+          "start_date": "2014-12-10",
+          "end_date": "2014-12-12",
+          "n_records": 4,
+          "total_area_km2": 5.171
+        },
+        {
+          "start_date": "2023-03-11",
+          "end_date": "2023-03-11",
+          "n_records": 4,
+          "total_area_km2": 3.077
+        },
+        {
+          "start_date": "2014-10-03",
+          "end_date": "2014-10-03",
+          "n_records": 4,
+          "total_area_km2": 2.841
+        },
+        {
+          "start_date": "2021-09-15",
+          "end_date": "2021-09-15",
+          "n_records": 4,
+          "total_area_km2": 2.653
+        },
+        {
+          "start_date": "2025-11-13",
+          "end_date": "2025-11-13",
+          "n_records": 4,
+          "total_area_km2": 2.111
+        },
+        {
+          "start_date": "2023-09-10",
+          "end_date": "2023-09-11",
+          "n_records": 4,
+          "total_area_km2": 1.017
+        },
+        {
+          "start_date": "2014-07-12",
+          "end_date": "2014-07-12",
+          "n_records": 4,
+          "total_area_km2": 0.591
+        },
+        {
+          "start_date": "2012-08-28",
+          "end_date": "2012-08-29",
+          "n_records": 4,
+          "total_area_km2": 0.283
+        },
+        {
+          "start_date": "2023-01-14",
+          "end_date": "2023-01-15",
+          "n_records": 3,
+          "total_area_km2": 20.849
+        },
+        {
+          "start_date": "2014-12-11",
+          "end_date": "2014-12-12",
+          "n_records": 3,
+          "total_area_km2": 20.317
+        },
+        {
+          "start_date": "2025-08-25",
+          "end_date": "2025-08-26",
+          "n_records": 3,
+          "total_area_km2": 10.49
+        },
+        {
+          "start_date": "2022-12-01",
+          "end_date": "2022-12-01",
+          "n_records": 3,
+          "total_area_km2": 5.9
+        },
+        {
+          "start_date": "2014-12-03",
+          "end_date": "2014-12-04",
+          "n_records": 3,
+          "total_area_km2": 3.262
+        },
+        {
+          "start_date": "2025-08-26",
+          "end_date": "2025-08-26",
+          "n_records": 3,
+          "total_area_km2": 2.949
+        },
+        {
+          "start_date": "2016-12-23",
+          "end_date": "2016-12-23",
+          "n_records": 3,
+          "total_area_km2": 0.578
+        },
+        {
+          "start_date": "2020-01-16",
+          "end_date": "2020-01-16",
+          "n_records": 3,
+          "total_area_km2": 0.549
+        },
+        {
+          "start_date": "2019-02-13",
+          "end_date": "2019-02-14",
+          "n_records": 3,
+          "total_area_km2": 0.198
+        },
+        {
+          "start_date": "2021-12-04",
+          "end_date": "2021-12-05",
+          "n_records": 2,
+          "total_area_km2": 2.446
+        },
+        {
+          "start_date": "2024-11-15",
+          "end_date": "2024-11-17",
+          "n_records": 2,
+          "total_area_km2": 2.446
+        },
+        {
+          "start_date": "2019-11-28",
+          "end_date": "2019-11-28",
+          "n_records": 2,
+          "total_area_km2": 2.263
+        },
+        {
+          "start_date": "2016-12-12",
+          "end_date": "2016-12-15",
+          "n_records": 2,
+          "total_area_km2": 1.703
+        },
+        {
+          "start_date": "2014-12-01",
+          "end_date": "2014-12-01",
+          "n_records": 2,
+          "total_area_km2": 1.131
+        },
+        {
+          "start_date": "2022-12-17",
+          "end_date": "2022-12-17",
+          "n_records": 2,
+          "total_area_km2": 1.004
+        },
+        {
+          "start_date": "2018-04-06",
+          "end_date": "2018-04-06",
+          "n_records": 2,
+          "total_area_km2": 0.782
+        },
+        {
+          "start_date": "2016-03-05",
+          "end_date": "2016-03-05",
+          "n_records": 2,
+          "total_area_km2": 0.765
+        },
+        {
+          "start_date": "2017-08-31",
+          "end_date": "2017-08-31",
+          "n_records": 2,
+          "total_area_km2": 0.64
+        },
+        {
+          "start_date": "2024-07-04",
+          "end_date": "2024-07-04",
+          "n_records": 2,
+          "total_area_km2": 0.618
+        },
+        {
+          "start_date": "2014-12-19",
+          "end_date": "2014-12-19",
+          "n_records": 2,
+          "total_area_km2": 0.45
+        },
+        {
+          "start_date": "2025-10-27",
+          "end_date": "2025-10-27",
+          "n_records": 2,
+          "total_area_km2": 0.379
+        },
+        {
+          "start_date": "2023-09-11",
+          "end_date": "2023-09-11",
+          "n_records": 2,
+          "total_area_km2": 0.358
+        },
+        {
+          "start_date": "2024-01-30",
+          "end_date": "2024-02-01",
+          "n_records": 2,
+          "total_area_km2": 0.324
+        },
+        {
+          "start_date": "2015-11-19",
+          "end_date": "2015-11-19",
+          "n_records": 2,
+          "total_area_km2": 0.291
+        },
+        {
+          "start_date": "2021-08-23",
+          "end_date": "2021-08-23",
+          "n_records": 2,
+          "total_area_km2": 0.282
+        },
+        {
+          "start_date": "2014-06-24",
+          "end_date": "2014-06-24",
+          "n_records": 2,
+          "total_area_km2": 0.239
+        },
+        {
+          "start_date": "2019-10-21",
+          "end_date": "2019-10-21",
+          "n_records": 2,
+          "total_area_km2": 0.16
+        },
+        {
+          "start_date": "2012-11-13",
+          "end_date": "2012-11-13",
+          "n_records": 1,
+          "total_area_km2": 19.152
+        },
+        {
+          "start_date": "2015-04-07",
+          "end_date": "2015-04-07",
+          "n_records": 1,
+          "total_area_km2": 19.152
+        },
+        {
+          "start_date": "2016-08-25",
+          "end_date": "2016-08-25",
+          "n_records": 1,
+          "total_area_km2": 19.152
+        },
+        {
+          "start_date": "2021-01-26",
+          "end_date": "2021-01-26",
+          "n_records": 1,
+          "total_area_km2": 19.152
+        },
+        {
+          "start_date": "2021-12-23",
+          "end_date": "2021-12-23",
+          "n_records": 1,
+          "total_area_km2": 19.152
+        },
+        {
+          "start_date": "2025-12-04",
+          "end_date": "2025-12-04",
+          "n_records": 1,
+          "total_area_km2": 19.152
+        },
+        {
+          "start_date": "2025-12-21",
+          "end_date": "2025-12-21",
+          "n_records": 1,
+          "total_area_km2": 19.152
+        },
+        {
+          "start_date": "2025-12-23",
+          "end_date": "2025-12-25",
+          "n_records": 1,
+          "total_area_km2": 19.152
+        },
+        {
+          "start_date": "2022-10-04",
+          "end_date": "2022-10-04",
+          "n_records": 1,
+          "total_area_km2": 5.477
+        },
+        {
+          "start_date": "2019-11-26",
+          "end_date": "2019-11-27",
+          "n_records": 1,
+          "total_area_km2": 2.955
+        },
+        {
+          "start_date": "2023-04-13",
+          "end_date": "2023-04-14",
+          "n_records": 1,
+          "total_area_km2": 2.955
+        },
+        {
+          "start_date": "2024-09-03",
+          "end_date": "2024-09-04",
+          "n_records": 1,
+          "total_area_km2": 2.955
+        },
+        {
+          "start_date": "2014-06-26",
+          "end_date": "2014-06-26",
+          "n_records": 1,
+          "total_area_km2": 2.569
+        },
+        {
+          "start_date": "2025-10-14",
+          "end_date": "2025-10-14",
+          "n_records": 1,
+          "total_area_km2": 2.569
+        },
+        {
+          "start_date": "2004-12-27",
+          "end_date": "2004-12-27",
+          "n_records": 1,
+          "total_area_km2": 1.677
+        },
+        {
+          "start_date": "2015-02-08",
+          "end_date": "2015-02-08",
+          "n_records": 1,
+          "total_area_km2": 1.677
+        },
+        {
+          "start_date": "2015-12-23",
+          "end_date": "2015-12-23",
+          "n_records": 1,
+          "total_area_km2": 1.677
+        },
+        {
+          "start_date": "2016-01-21",
+          "end_date": "2016-01-21",
+          "n_records": 1,
+          "total_area_km2": 1.677
+        },
+        {
+          "start_date": "2016-09-05",
+          "end_date": "2016-09-05",
+          "n_records": 1,
+          "total_area_km2": 1.677
+        },
+        {
+          "start_date": "2017-01-07",
+          "end_date": "2017-01-11",
+          "n_records": 1,
+          "total_area_km2": 1.677
+        },
+        {
+          "start_date": "2017-02-07",
+          "end_date": "2017-02-07",
+          "n_records": 1,
+          "total_area_km2": 1.677
+        },
+        {
+          "start_date": "2017-02-09",
+          "end_date": "2017-02-10",
+          "n_records": 1,
+          "total_area_km2": 1.677
+        },
+        {
+          "start_date": "2017-02-13",
+          "end_date": "2017-02-13",
+          "n_records": 1,
+          "total_area_km2": 1.677
+        },
+        {
+          "start_date": "2017-02-20",
+          "end_date": "2017-02-21",
+          "n_records": 1,
+          "total_area_km2": 1.677
+        },
+        {
+          "start_date": "2020-12-14",
+          "end_date": "2020-12-14",
+          "n_records": 1,
+          "total_area_km2": 1.677
+        },
+        {
+          "start_date": "2021-09-17",
+          "end_date": "2021-09-17",
+          "n_records": 1,
+          "total_area_km2": 1.677
+        },
+        {
+          "start_date": "2023-03-09",
+          "end_date": "2023-03-10",
+          "n_records": 1,
+          "total_area_km2": 1.677
+        },
+        {
+          "start_date": "2023-03-14",
+          "end_date": "2023-03-14",
+          "n_records": 1,
+          "total_area_km2": 1.677
+        },
+        {
+          "start_date": "2023-12-20",
+          "end_date": "2023-12-20",
+          "n_records": 1,
+          "total_area_km2": 1.677
+        },
+        {
+          "start_date": "2024-12-13",
+          "end_date": "2024-12-15",
+          "n_records": 1,
+          "total_area_km2": 1.677
+        },
+        {
+          "start_date": "2025-07-25",
+          "end_date": "2025-07-25",
+          "n_records": 1,
+          "total_area_km2": 1.677
+        },
+        {
+          "start_date": "2026-01-02",
+          "end_date": "2026-01-06",
+          "n_records": 1,
+          "total_area_km2": 1.677
+        },
+        {
+          "start_date": "2017-08-09",
+          "end_date": "2017-08-09",
+          "n_records": 1,
+          "total_area_km2": 1.281
+        },
+        {
+          "start_date": "2018-06-17",
+          "end_date": "2018-06-17",
+          "n_records": 1,
+          "total_area_km2": 1.281
+        },
+        {
+          "start_date": "2024-09-26",
+          "end_date": "2024-09-27",
+          "n_records": 1,
+          "total_area_km2": 1.281
+        },
+        {
+          "start_date": "2025-02-03",
+          "end_date": "2025-02-04",
+          "n_records": 1,
+          "total_area_km2": 1.281
+        },
+        {
+          "start_date": "2012-08-27",
+          "end_date": "2012-08-29",
+          "n_records": 1,
+          "total_area_km2": 1.063
+        },
+        {
+          "start_date": "2019-02-14",
+          "end_date": "2019-02-15",
+          "n_records": 1,
+          "total_area_km2": 0.83
+        },
+        {
+          "start_date": "2017-01-08",
+          "end_date": "2017-01-08",
+          "n_records": 1,
+          "total_area_km2": 0.816
+        },
+        {
+          "start_date": "2018-04-15",
+          "end_date": "2018-04-15",
+          "n_records": 1,
+          "total_area_km2": 0.814
+        },
+        {
+          "start_date": "2020-11-08",
+          "end_date": "2020-11-08",
+          "n_records": 1,
+          "total_area_km2": 0.814
+        },
+        {
+          "start_date": "2020-11-11",
+          "end_date": "2020-11-11",
+          "n_records": 1,
+          "total_area_km2": 0.814
+        },
+        {
+          "start_date": "2022-09-28",
+          "end_date": "2022-09-29",
+          "n_records": 1,
+          "total_area_km2": 0.814
+        },
+        {
+          "start_date": "2024-01-09",
+          "end_date": "2024-01-09",
+          "n_records": 1,
+          "total_area_km2": 0.814
+        },
+        {
+          "start_date": "2013-02-20",
+          "end_date": "2013-02-20",
+          "n_records": 1,
+          "total_area_km2": 0.775
+        },
+        {
+          "start_date": "2016-01-09",
+          "end_date": "2016-01-09",
+          "n_records": 1,
+          "total_area_km2": 0.769
+        },
+        {
+          "start_date": "2019-02-12",
+          "end_date": "2019-02-13",
+          "n_records": 1,
+          "total_area_km2": 0.769
+        },
+        {
+          "start_date": "2022-01-15",
+          "end_date": "2022-01-15",
+          "n_records": 1,
+          "total_area_km2": 0.769
+        },
+        {
+          "start_date": "2024-06-10",
+          "end_date": "2024-06-11",
+          "n_records": 1,
+          "total_area_km2": 0.724
+        },
+        {
+          "start_date": "2018-01-09",
+          "end_date": "2018-01-09",
+          "n_records": 1,
+          "total_area_km2": 0.515
+        },
+        {
+          "start_date": "2019-01-16",
+          "end_date": "2019-01-16",
+          "n_records": 1,
+          "total_area_km2": 0.515
+        },
+        {
+          "start_date": "2025-12-13",
+          "end_date": "2025-12-13",
+          "n_records": 1,
+          "total_area_km2": 0.515
+        },
+        {
+          "start_date": "2022-11-07",
+          "end_date": "2022-11-07",
+          "n_records": 1,
+          "total_area_km2": 0.465
+        },
+        {
+          "start_date": "2025-02-24",
+          "end_date": "2025-02-25",
+          "n_records": 1,
+          "total_area_km2": 0.351
+        },
+        {
+          "start_date": "2019-01-31",
+          "end_date": "2019-01-31",
+          "n_records": 1,
+          "total_area_km2": 0.307
+        },
+        {
+          "start_date": "2013-09-12",
+          "end_date": "2013-09-13",
+          "n_records": 1,
+          "total_area_km2": 0.294
+        },
+        {
+          "start_date": "2013-09-18",
+          "end_date": "2013-09-18",
+          "n_records": 1,
+          "total_area_km2": 0.294
+        },
+        {
+          "start_date": "2022-10-11",
+          "end_date": "2022-10-12",
+          "n_records": 1,
+          "total_area_km2": 0.277
+        },
+        {
+          "start_date": "2024-02-19",
+          "end_date": "2024-02-20",
+          "n_records": 1,
+          "total_area_km2": 0.277
+        },
+        {
+          "start_date": "2019-11-27",
+          "end_date": "2019-11-27",
+          "n_records": 1,
+          "total_area_km2": 0.237
+        },
+        {
+          "start_date": "2015-05-11",
+          "end_date": "2015-05-11",
+          "n_records": 1,
+          "total_area_km2": 0.218
+        },
+        {
+          "start_date": "2016-12-09",
+          "end_date": "2016-12-09",
+          "n_records": 1,
+          "total_area_km2": 0.213
+        },
+        {
+          "start_date": "2021-10-21",
+          "end_date": "2021-10-21",
+          "n_records": 1,
+          "total_area_km2": 0.205
+        },
+        {
+          "start_date": "2024-03-08",
+          "end_date": "2024-03-08",
+          "n_records": 1,
+          "total_area_km2": 0.185
+        },
+        {
+          "start_date": "2024-12-27",
+          "end_date": "2024-12-28",
+          "n_records": 1,
+          "total_area_km2": 0.184
+        },
+        {
+          "start_date": "2011-10-21",
+          "end_date": "2011-10-21",
+          "n_records": 1,
+          "total_area_km2": 0.154
+        },
+        {
+          "start_date": "2023-12-18",
+          "end_date": "2023-12-18",
+          "n_records": 1,
+          "total_area_km2": 0.154
+        },
+        {
+          "start_date": "2025-01-01",
+          "end_date": "2025-01-01",
+          "n_records": 1,
+          "total_area_km2": 0.154
+        },
+        {
+          "start_date": "2009-08-13",
+          "end_date": "2009-08-13",
+          "n_records": 1,
+          "total_area_km2": 0.15
+        },
+        {
+          "start_date": "2014-11-28",
+          "end_date": "2014-12-03",
+          "n_records": 1,
+          "total_area_km2": 0.144
+        },
+        {
+          "start_date": "2025-12-24",
+          "end_date": "2025-12-25",
+          "n_records": 1,
+          "total_area_km2": 0.144
+        },
+        {
+          "start_date": "2023-07-26",
+          "end_date": "2023-07-27",
+          "n_records": 1,
+          "total_area_km2": 0.142
+        },
+        {
+          "start_date": "2018-04-27",
+          "end_date": "2018-04-27",
+          "n_records": 1,
+          "total_area_km2": 0.141
+        },
+        {
+          "start_date": "2024-08-26",
+          "end_date": "2024-08-26",
+          "n_records": 1,
+          "total_area_km2": 0.087
+        },
+        {
+          "start_date": "2022-04-21",
+          "end_date": "2022-04-21",
+          "n_records": 1,
+          "total_area_km2": 0.066
+        },
+        {
+          "start_date": "2023-08-20",
+          "end_date": "2023-08-21",
+          "n_records": 1,
+          "total_area_km2": 0.046
+        },
+        {
+          "start_date": "2023-09-03",
+          "end_date": "2023-09-04",
+          "n_records": 1,
+          "total_area_km2": 0.046
+        },
+        {
+          "start_date": "2025-02-12",
+          "end_date": "2025-02-12",
+          "n_records": 1,
+          "total_area_km2": 0.046
+        },
+        {
+          "start_date": "2024-01-06",
+          "end_date": "2024-01-07",
+          "n_records": 1,
+          "total_area_km2": 0.037
+        },
+        {
+          "start_date": "2023-01-17",
+          "end_date": "2023-01-17",
+          "n_records": 1,
+          "total_area_km2": 0.036
+        },
+        {
+          "start_date": "2017-01-10",
+          "end_date": "2017-01-11",
+          "n_records": 1,
+          "total_area_km2": 0.026
+        },
+        {
+          "start_date": "2026-01-03",
+          "end_date": "2026-01-03",
+          "n_records": 1,
+          "total_area_km2": 0.026
+        },
+        {
+          "start_date": "2012-12-12",
+          "end_date": "2012-12-13",
+          "n_records": 1,
+          "total_area_km2": 0.019
+        },
+        {
+          "start_date": "2025-12-22",
+          "end_date": "2025-12-22",
+          "n_records": 1,
+          "total_area_km2": 0.017
+        },
+        {
+          "start_date": "2021-12-15",
+          "end_date": "2021-12-16",
+          "n_records": 1,
+          "total_area_km2": 0.002
+        }
+      ]
+    },
+    "tier_d_311": {
+      "n_events": 5,
+      "valid_land_controls": {
+        "events": [
+          {
+            "id": "ar_20211024",
+            "label": "Oct 24, 2021 Atmospheric River",
+            "scenario": "sf_citywide_ar_20211024",
+            "total_raw_points": 567,
+            "valid_land_points": 567,
+            "dropped_outside_land": 0,
+            "n_controls": 2000,
+            "eval_buffer_m": 50.0,
+            "by_buffer": [
+              {
+                "radius_m": 0.0,
+                "ar_roc_auc": 0.512945,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 23,
+                    "capture_rate": 0.0406,
+                    "control_rate": 0.0235,
+                    "lift": 1.726
+                  },
+                  "0.1524m": {
+                    "hit_count": 10,
+                    "capture_rate": 0.0176,
+                    "control_rate": 0.0115,
+                    "lift": 1.534
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 32,
+                  "capture_rate": 0.0564,
+                  "control_rate": 0.0225,
+                  "lift": 2.508
+                },
+                "combined_ar05_or_sfpuc_rate": 0.0811,
+                "ar05_only_not_sfpuc_count": 14,
+                "sfpuc_only_not_ar05_count": 23
+              },
+              {
+                "radius_m": 25.0,
+                "ar_roc_auc": 0.613333,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 304,
+                    "capture_rate": 0.5362,
+                    "control_rate": 0.3315,
+                    "lift": 1.617
+                  },
+                  "0.1524m": {
+                    "hit_count": 166,
+                    "capture_rate": 0.2928,
+                    "control_rate": 0.219,
+                    "lift": 1.337
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 52,
+                  "capture_rate": 0.0917,
+                  "control_rate": 0.044,
+                  "lift": 2.084
+                },
+                "combined_ar05_or_sfpuc_rate": 0.5379,
+                "ar05_only_not_sfpuc_count": 253,
+                "sfpuc_only_not_ar05_count": 1
+              },
+              {
+                "radius_m": 50.0,
+                "ar_roc_auc": 0.594182,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 448,
+                    "capture_rate": 0.7901,
+                    "control_rate": 0.615,
+                    "lift": 1.285
+                  },
+                  "0.1524m": {
+                    "hit_count": 341,
+                    "capture_rate": 0.6014,
+                    "control_rate": 0.467,
+                    "lift": 1.288
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 66,
+                  "capture_rate": 0.1164,
+                  "control_rate": 0.06,
+                  "lift": 1.94
+                },
+                "combined_ar05_or_sfpuc_rate": 0.7937,
+                "ar05_only_not_sfpuc_count": 384,
+                "sfpuc_only_not_ar05_count": 2
+              }
+            ],
+            "subtype_breakdown": [
+              {
+                "category": "Flooding",
+                "count": 430,
+                "ar_05_capture": 0.8279,
+                "ar_15_capture": 0.6256,
+                "sfpuc_capture": 0.1395,
+                "ar_05_capture_25m": 0.5953
+              },
+              {
+                "category": "Sewage_back_up",
+                "count": 99,
+                "ar_05_capture": 0.6869,
+                "ar_15_capture": 0.5354,
+                "sfpuc_capture": 0.0404,
+                "ar_05_capture_25m": 0.3333
+              },
+              {
+                "category": "other",
+                "count": 16,
+                "ar_05_capture": 0.6875,
+                "ar_15_capture": 0.5,
+                "sfpuc_capture": 0.0625,
+                "ar_05_capture_25m": 0.4375
+              },
+              {
+                "category": "Water_leak",
+                "count": 13,
+                "ar_05_capture": 0.3846,
+                "ar_15_capture": 0.3846,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.1538
+              },
+              {
+                "category": "Odor",
+                "count": 6,
+                "ar_05_capture": 0.8333,
+                "ar_15_capture": 0.6667,
+                "sfpuc_capture": 0.1667,
+                "ar_05_capture_25m": 0.6667
+              },
+              {
+                "category": "Building - Light_Wells_Dirty_Flooded",
+                "count": 1,
+                "ar_05_capture": 1.0,
+                "ar_15_capture": 0.0,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.0
+              },
+              {
+                "category": "Shared_SpacesObstruction_Hazard",
+                "count": 1,
+                "ar_05_capture": 1.0,
+                "ar_15_capture": 1.0,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 1.0
+              },
+              {
+                "category": "flooding",
+                "count": 1,
+                "ar_05_capture": 1.0,
+                "ar_15_capture": 1.0,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 1.0
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20211024",
+                "count": 567,
+                "ar_05_capture": 0.7901,
+                "ar_15_capture": 0.6014,
+                "sfpuc_capture": 0.1164,
+                "ar_05_capture_25m": 0.5362
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20211024",
+                "missed_count": 119,
+                "total_count": 567,
+                "sfpuc_captured_count": 2,
+                "sample_addresses": []
+              }
+            ]
+          },
+          {
+            "id": "ar_20221231",
+            "label": "Dec 31, 2022 Atmospheric River",
+            "scenario": "sf_citywide_ar_20221231",
+            "total_raw_points": 424,
+            "valid_land_points": 424,
+            "dropped_outside_land": 0,
+            "n_controls": 2000,
+            "eval_buffer_m": 50.0,
+            "by_buffer": [
+              {
+                "radius_m": 0.0,
+                "ar_roc_auc": 0.528368,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 30,
+                    "capture_rate": 0.0708,
+                    "control_rate": 0.0205,
+                    "lift": 3.451
+                  },
+                  "0.1524m": {
+                    "hit_count": 18,
+                    "capture_rate": 0.0425,
+                    "control_rate": 0.0095,
+                    "lift": 4.469
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 92,
+                  "capture_rate": 0.217,
+                  "control_rate": 0.0225,
+                  "lift": 9.644
+                },
+                "combined_ar05_or_sfpuc_rate": 0.2406,
+                "ar05_only_not_sfpuc_count": 10,
+                "sfpuc_only_not_ar05_count": 72
+              },
+              {
+                "radius_m": 25.0,
+                "ar_roc_auc": 0.660541,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 249,
+                    "capture_rate": 0.5873,
+                    "control_rate": 0.309,
+                    "lift": 1.901
+                  },
+                  "0.1524m": {
+                    "hit_count": 158,
+                    "capture_rate": 0.3726,
+                    "control_rate": 0.2025,
+                    "lift": 1.84
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 115,
+                  "capture_rate": 0.2712,
+                  "control_rate": 0.044,
+                  "lift": 6.164
+                },
+                "combined_ar05_or_sfpuc_rate": 0.6108,
+                "ar05_only_not_sfpuc_count": 144,
+                "sfpuc_only_not_ar05_count": 10
+              },
+              {
+                "radius_m": 50.0,
+                "ar_roc_auc": 0.634443,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 329,
+                    "capture_rate": 0.7759,
+                    "control_rate": 0.596,
+                    "lift": 1.302
+                  },
+                  "0.1524m": {
+                    "hit_count": 273,
+                    "capture_rate": 0.6439,
+                    "control_rate": 0.4455,
+                    "lift": 1.445
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 127,
+                  "capture_rate": 0.2995,
+                  "control_rate": 0.06,
+                  "lift": 4.992
+                },
+                "combined_ar05_or_sfpuc_rate": 0.7783,
+                "ar05_only_not_sfpuc_count": 203,
+                "sfpuc_only_not_ar05_count": 1
+              }
+            ],
+            "subtype_breakdown": [
+              {
+                "category": "Flooding",
+                "count": 356,
+                "ar_05_capture": 0.7978,
+                "ar_15_capture": 0.6742,
+                "sfpuc_capture": 0.3315,
+                "ar_05_capture_25m": 0.618
+              },
+              {
+                "category": "Sewage_back_up",
+                "count": 51,
+                "ar_05_capture": 0.6471,
+                "ar_15_capture": 0.451,
+                "sfpuc_capture": 0.1373,
+                "ar_05_capture_25m": 0.3922
+              },
+              {
+                "category": "other",
+                "count": 15,
+                "ar_05_capture": 0.7333,
+                "ar_15_capture": 0.6,
+                "sfpuc_capture": 0.1333,
+                "ar_05_capture_25m": 0.5333
+              },
+              {
+                "category": "Odor",
+                "count": 1,
+                "ar_05_capture": 1.0,
+                "ar_15_capture": 1.0,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 1.0
+              },
+              {
+                "category": "Water_leak",
+                "count": 1,
+                "ar_05_capture": 0.0,
+                "ar_15_capture": 0.0,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.0
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20221231",
+                "count": 424,
+                "ar_05_capture": 0.7759,
+                "ar_15_capture": 0.6439,
+                "sfpuc_capture": 0.2995,
+                "ar_05_capture_25m": 0.5873
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20221231",
+                "missed_count": 95,
+                "total_count": 424,
+                "sfpuc_captured_count": 1,
+                "sample_addresses": []
+              }
+            ]
+          },
+          {
+            "id": "ar_20230109",
+            "label": "Jan 9, 2023 Atmospheric River",
+            "scenario": "sf_citywide_ar_20230109",
+            "total_raw_points": 403,
+            "valid_land_points": 403,
+            "dropped_outside_land": 0,
+            "n_controls": 2000,
+            "eval_buffer_m": 50.0,
+            "by_buffer": [
+              {
+                "radius_m": 0.0,
+                "ar_roc_auc": 0.50658,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 4,
+                    "capture_rate": 0.0099,
+                    "control_rate": 0.009,
+                    "lift": 1.103
+                  },
+                  "0.1524m": {
+                    "hit_count": 2,
+                    "capture_rate": 0.005,
+                    "control_rate": 0.006,
+                    "lift": 0.827
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 18,
+                  "capture_rate": 0.0447,
+                  "control_rate": 0.0225,
+                  "lift": 1.985
+                },
+                "combined_ar05_or_sfpuc_rate": 0.0546,
+                "ar05_only_not_sfpuc_count": 4,
+                "sfpuc_only_not_ar05_count": 18
+              },
+              {
+                "radius_m": 25.0,
+                "ar_roc_auc": 0.625315,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 140,
+                    "capture_rate": 0.3474,
+                    "control_rate": 0.225,
+                    "lift": 1.544
+                  },
+                  "0.1524m": {
+                    "hit_count": 80,
+                    "capture_rate": 0.1985,
+                    "control_rate": 0.149,
+                    "lift": 1.332
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 52,
+                  "capture_rate": 0.129,
+                  "control_rate": 0.044,
+                  "lift": 2.933
+                },
+                "combined_ar05_or_sfpuc_rate": 0.4243,
+                "ar05_only_not_sfpuc_count": 119,
+                "sfpuc_only_not_ar05_count": 31
+              },
+              {
+                "radius_m": 50.0,
+                "ar_roc_auc": 0.625375,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 284,
+                    "capture_rate": 0.7047,
+                    "control_rate": 0.495,
+                    "lift": 1.424
+                  },
+                  "0.1524m": {
+                    "hit_count": 199,
+                    "capture_rate": 0.4938,
+                    "control_rate": 0.3605,
+                    "lift": 1.37
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 63,
+                  "capture_rate": 0.1563,
+                  "control_rate": 0.06,
+                  "lift": 2.605
+                },
+                "combined_ar05_or_sfpuc_rate": 0.7543,
+                "ar05_only_not_sfpuc_count": 241,
+                "sfpuc_only_not_ar05_count": 20
+              }
+            ],
+            "subtype_breakdown": [
+              {
+                "category": "Flooding",
+                "count": 310,
+                "ar_05_capture": 0.7097,
+                "ar_15_capture": 0.5065,
+                "sfpuc_capture": 0.1548,
+                "ar_05_capture_25m": 0.3452
+              },
+              {
+                "category": "Sewage_back_up",
+                "count": 63,
+                "ar_05_capture": 0.7143,
+                "ar_15_capture": 0.4921,
+                "sfpuc_capture": 0.1587,
+                "ar_05_capture_25m": 0.3968
+              },
+              {
+                "category": "other",
+                "count": 26,
+                "ar_05_capture": 0.6154,
+                "ar_15_capture": 0.3462,
+                "sfpuc_capture": 0.1538,
+                "ar_05_capture_25m": 0.2692
+              },
+              {
+                "category": "Odor",
+                "count": 2,
+                "ar_05_capture": 1.0,
+                "ar_15_capture": 1.0,
+                "sfpuc_capture": 0.5,
+                "ar_05_capture_25m": 0.5
+              },
+              {
+                "category": "Water_leak",
+                "count": 2,
+                "ar_05_capture": 0.5,
+                "ar_15_capture": 0.0,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.0
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20230109",
+                "count": 403,
+                "ar_05_capture": 0.7047,
+                "ar_15_capture": 0.4938,
+                "sfpuc_capture": 0.1563,
+                "ar_05_capture_25m": 0.3474
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20230109",
+                "missed_count": 119,
+                "total_count": 403,
+                "sfpuc_captured_count": 20,
+                "sample_addresses": []
+              }
+            ]
+          },
+          {
+            "id": "ar_20240204",
+            "label": "Feb 4, 2024 Atmospheric River",
+            "scenario": "sf_citywide_ar_20240204",
+            "total_raw_points": 141,
+            "valid_land_points": 141,
+            "dropped_outside_land": 0,
+            "n_controls": 2000,
+            "eval_buffer_m": 50.0,
+            "by_buffer": [
+              {
+                "radius_m": 0.0,
+                "ar_roc_auc": 0.49825,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 0,
+                    "capture_rate": 0.0,
+                    "control_rate": 0.0035,
+                    "lift": 0.0
+                  },
+                  "0.1524m": {
+                    "hit_count": 0,
+                    "capture_rate": 0.0,
+                    "control_rate": 0.0035,
+                    "lift": 0.0
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 6,
+                  "capture_rate": 0.0426,
+                  "control_rate": 0.0225,
+                  "lift": 1.891
+                },
+                "combined_ar05_or_sfpuc_rate": 0.0426,
+                "ar05_only_not_sfpuc_count": 0,
+                "sfpuc_only_not_ar05_count": 6
+              },
+              {
+                "radius_m": 25.0,
+                "ar_roc_auc": 0.497977,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 1,
+                    "capture_rate": 0.0071,
+                    "control_rate": 0.0265,
+                    "lift": 0.268
+                  },
+                  "0.1524m": {
+                    "hit_count": 1,
+                    "capture_rate": 0.0071,
+                    "control_rate": 0.021,
+                    "lift": 0.338
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 11,
+                  "capture_rate": 0.078,
+                  "control_rate": 0.044,
+                  "lift": 1.773
+                },
+                "combined_ar05_or_sfpuc_rate": 0.0851,
+                "ar05_only_not_sfpuc_count": 1,
+                "sfpuc_only_not_ar05_count": 11
+              },
+              {
+                "radius_m": 50.0,
+                "ar_roc_auc": 0.47827,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 3,
+                    "capture_rate": 0.0213,
+                    "control_rate": 0.0505,
+                    "lift": 0.421
+                  },
+                  "0.1524m": {
+                    "hit_count": 3,
+                    "capture_rate": 0.0213,
+                    "control_rate": 0.0425,
+                    "lift": 0.501
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 12,
+                  "capture_rate": 0.0851,
+                  "control_rate": 0.06,
+                  "lift": 1.418
+                },
+                "combined_ar05_or_sfpuc_rate": 0.1064,
+                "ar05_only_not_sfpuc_count": 3,
+                "sfpuc_only_not_ar05_count": 12
+              }
+            ],
+            "subtype_breakdown": [
+              {
+                "category": "Flooding",
+                "count": 64,
+                "ar_05_capture": 0.0469,
+                "ar_15_capture": 0.0469,
+                "sfpuc_capture": 0.1406,
+                "ar_05_capture_25m": 0.0156
+              },
+              {
+                "category": "Sewage_back_up",
+                "count": 43,
+                "ar_05_capture": 0.0,
+                "ar_15_capture": 0.0,
+                "sfpuc_capture": 0.0233,
+                "ar_05_capture_25m": 0.0
+              },
+              {
+                "category": "other",
+                "count": 19,
+                "ar_05_capture": 0.0,
+                "ar_15_capture": 0.0,
+                "sfpuc_capture": 0.0526,
+                "ar_05_capture_25m": 0.0
+              },
+              {
+                "category": "Water_leak",
+                "count": 9,
+                "ar_05_capture": 0.0,
+                "ar_15_capture": 0.0,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.0
+              },
+              {
+                "category": "Odor",
+                "count": 4,
+                "ar_05_capture": 0.0,
+                "ar_15_capture": 0.0,
+                "sfpuc_capture": 0.25,
+                "ar_05_capture_25m": 0.0
+              },
+              {
+                "category": "Shared_SpacesObstruction_Hazard",
+                "count": 1,
+                "ar_05_capture": 0.0,
+                "ar_15_capture": 0.0,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.0
+              },
+              {
+                "category": "flooding",
+                "count": 1,
+                "ar_05_capture": 0.0,
+                "ar_15_capture": 0.0,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.0
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20240204",
+                "count": 141,
+                "ar_05_capture": 0.0213,
+                "ar_15_capture": 0.0213,
+                "sfpuc_capture": 0.0851,
+                "ar_05_capture_25m": 0.0071
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20240204",
+                "missed_count": 138,
+                "total_count": 141,
+                "sfpuc_captured_count": 12,
+                "sample_addresses": []
+              }
+            ]
+          },
+          {
+            "id": "ar_20241122",
+            "label": "Nov 22, 2024 Atmospheric River",
+            "scenario": "sf_citywide_ar_20241122",
+            "total_raw_points": 536,
+            "valid_land_points": 536,
+            "dropped_outside_land": 0,
+            "n_controls": 2000,
+            "eval_buffer_m": 50.0,
+            "by_buffer": [
+              {
+                "radius_m": 0.0,
+                "ar_roc_auc": 0.55372,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 57,
+                    "capture_rate": 0.1063,
+                    "control_rate": 0.0285,
+                    "lift": 3.731
+                  },
+                  "0.1524m": {
+                    "hit_count": 38,
+                    "capture_rate": 0.0709,
+                    "control_rate": 0.013,
+                    "lift": 5.454
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 58,
+                  "capture_rate": 0.1082,
+                  "control_rate": 0.0225,
+                  "lift": 4.809
+                },
+                "combined_ar05_or_sfpuc_rate": 0.166,
+                "ar05_only_not_sfpuc_count": 31,
+                "sfpuc_only_not_ar05_count": 32
+              },
+              {
+                "radius_m": 25.0,
+                "ar_roc_auc": 0.641199,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 305,
+                    "capture_rate": 0.569,
+                    "control_rate": 0.326,
+                    "lift": 1.745
+                  },
+                  "0.1524m": {
+                    "hit_count": 190,
+                    "capture_rate": 0.3545,
+                    "control_rate": 0.2235,
+                    "lift": 1.586
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 92,
+                  "capture_rate": 0.1716,
+                  "control_rate": 0.044,
+                  "lift": 3.901
+                },
+                "combined_ar05_or_sfpuc_rate": 0.5784,
+                "ar05_only_not_sfpuc_count": 218,
+                "sfpuc_only_not_ar05_count": 5
+              },
+              {
+                "radius_m": 50.0,
+                "ar_roc_auc": 0.62848,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 443,
+                    "capture_rate": 0.8265,
+                    "control_rate": 0.5985,
+                    "lift": 1.381
+                  },
+                  "0.1524m": {
+                    "hit_count": 343,
+                    "capture_rate": 0.6399,
+                    "control_rate": 0.4575,
+                    "lift": 1.399
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 113,
+                  "capture_rate": 0.2108,
+                  "control_rate": 0.06,
+                  "lift": 3.514
+                },
+                "combined_ar05_or_sfpuc_rate": 0.8284,
+                "ar05_only_not_sfpuc_count": 331,
+                "sfpuc_only_not_ar05_count": 1
+              }
+            ],
+            "subtype_breakdown": [
+              {
+                "category": "flooding",
+                "count": 357,
+                "ar_05_capture": 0.8683,
+                "ar_15_capture": 0.6835,
+                "sfpuc_capture": 0.2717,
+                "ar_05_capture_25m": 0.6359
+              },
+              {
+                "category": "sewage_back-up_discharge",
+                "count": 86,
+                "ar_05_capture": 0.7093,
+                "ar_15_capture": 0.5116,
+                "sfpuc_capture": 0.093,
+                "ar_05_capture_25m": 0.4186
+              },
+              {
+                "category": "catch_basin",
+                "count": 51,
+                "ar_05_capture": 0.7255,
+                "ar_15_capture": 0.5882,
+                "sfpuc_capture": 0.098,
+                "ar_05_capture_25m": 0.4902
+              },
+              {
+                "category": "other",
+                "count": 18,
+                "ar_05_capture": 0.7222,
+                "ar_15_capture": 0.3889,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.1667
+              },
+              {
+                "category": "water_leak",
+                "count": 17,
+                "ar_05_capture": 0.8824,
+                "ar_15_capture": 0.7059,
+                "sfpuc_capture": 0.0588,
+                "ar_05_capture_25m": 0.5882
+              },
+              {
+                "category": "sewer_odor",
+                "count": 6,
+                "ar_05_capture": 1.0,
+                "ar_15_capture": 0.8333,
+                "sfpuc_capture": 0.3333,
+                "ar_05_capture_25m": 0.5
+              },
+              {
+                "category": "\"roadway\"",
+                "count": 1,
+                "ar_05_capture": 1.0,
+                "ar_15_capture": 1.0,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 1.0
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20241122",
+                "count": 536,
+                "ar_05_capture": 0.8265,
+                "ar_15_capture": 0.6399,
+                "sfpuc_capture": 0.2108,
+                "ar_05_capture_25m": 0.569
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20241122",
+                "missed_count": 93,
+                "total_count": 536,
+                "sfpuc_captured_count": 1,
+                "sample_addresses": []
+              }
+            ]
+          }
+        ],
+        "unweighted_mean": {
+          "by_buffer": [
+            {
+              "radius_m": 0.0,
+              "ar_roc_auc": 0.519973,
+              "thresholds": {
+                "0.05m": {
+                  "capture_rate": 0.0455,
+                  "control_rate": 0.017,
+                  "lift": 2.002
+                },
+                "0.1524m": {
+                  "capture_rate": 0.0272,
+                  "control_rate": 0.0087,
+                  "lift": 2.457
+                }
+              }
+            },
+            {
+              "radius_m": 25.0,
+              "ar_roc_auc": 0.607673,
+              "thresholds": {
+                "0.05m": {
+                  "capture_rate": 0.4094,
+                  "control_rate": 0.2436,
+                  "lift": 1.415
+                },
+                "0.1524m": {
+                  "capture_rate": 0.2451,
+                  "control_rate": 0.163,
+                  "lift": 1.287
+                }
+              }
+            },
+            {
+              "radius_m": 50.0,
+              "ar_roc_auc": 0.59215,
+              "thresholds": {
+                "0.05m": {
+                  "capture_rate": 0.6237,
+                  "control_rate": 0.471,
+                  "lift": 1.163
+                },
+                "0.1524m": {
+                  "capture_rate": 0.4801,
+                  "control_rate": 0.3546,
+                  "lift": 1.201
+                }
+              }
+            }
+          ]
+        },
+        "pooled": {
+          "total_points": 2071,
+          "by_buffer": [
+            {
+              "radius_m": 0.0,
+              "ar_roc_auc_weighted": 0.524417,
+              "thresholds": {
+                "0.05m": {
+                  "hit_count": 114,
+                  "total_points": 2071,
+                  "capture_rate": 0.055,
+                  "control_rate": 0.02,
+                  "lift": 2.753
+                },
+                "0.1524m": {
+                  "hit_count": 68,
+                  "total_points": 2071,
+                  "capture_rate": 0.0328,
+                  "control_rate": 0.0099,
+                  "lift": 3.329
+                }
+              }
+            },
+            {
+              "radius_m": 25.0,
+              "ar_roc_auc_weighted": 0.624688,
+              "thresholds": {
+                "0.05m": {
+                  "hit_count": 999,
+                  "total_points": 2071,
+                  "capture_rate": 0.4824,
+                  "control_rate": 0.284,
+                  "lift": 1.699
+                },
+                "0.1524m": {
+                  "hit_count": 595,
+                  "total_points": 2071,
+                  "capture_rate": 0.2873,
+                  "control_rate": 0.1897,
+                  "lift": 1.515
+                }
+              }
+            },
+            {
+              "radius_m": 50.0,
+              "ar_roc_auc_weighted": 0.60948,
+              "thresholds": {
+                "0.05m": {
+                  "hit_count": 1507,
+                  "total_points": 2071,
+                  "capture_rate": 0.7277,
+                  "control_rate": 0.5451,
+                  "lift": 1.335
+                },
+                "0.1524m": {
+                  "hit_count": 1159,
+                  "total_points": 2071,
+                  "capture_rate": 0.5596,
+                  "control_rate": 0.4105,
+                  "lift": 1.363
+                }
+              }
+            }
+          ]
+        }
+      },
+      "right_of_way_controls": {
+        "events": [
+          {
+            "id": "ar_20211024",
+            "label": "Oct 24, 2021 Atmospheric River",
+            "scenario": "sf_citywide_ar_20211024",
+            "total_raw_points": 567,
+            "valid_land_points": 567,
+            "dropped_outside_land": 0,
+            "n_controls": 2000,
+            "eval_buffer_m": 50.0,
+            "by_buffer": [
+              {
+                "radius_m": 0.0,
+                "ar_roc_auc": 0.50226,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 23,
+                    "capture_rate": 0.0406,
+                    "control_rate": 0.0385,
+                    "lift": 1.054
+                  },
+                  "0.1524m": {
+                    "hit_count": 10,
+                    "capture_rate": 0.0176,
+                    "control_rate": 0.0265,
+                    "lift": 0.666
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 32,
+                  "capture_rate": 0.0564,
+                  "control_rate": 0.04,
+                  "lift": 1.411
+                },
+                "combined_ar05_or_sfpuc_rate": 0.0811,
+                "ar05_only_not_sfpuc_count": 14,
+                "sfpuc_only_not_ar05_count": 23
+              },
+              {
+                "radius_m": 25.0,
+                "ar_roc_auc": 0.582982,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 304,
+                    "capture_rate": 0.5362,
+                    "control_rate": 0.3805,
+                    "lift": 1.409
+                  },
+                  "0.1524m": {
+                    "hit_count": 166,
+                    "capture_rate": 0.2928,
+                    "control_rate": 0.237,
+                    "lift": 1.235
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 52,
+                  "capture_rate": 0.0917,
+                  "control_rate": 0.075,
+                  "lift": 1.223
+                },
+                "combined_ar05_or_sfpuc_rate": 0.5379,
+                "ar05_only_not_sfpuc_count": 253,
+                "sfpuc_only_not_ar05_count": 1
+              },
+              {
+                "radius_m": 50.0,
+                "ar_roc_auc": 0.549001,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 448,
+                    "capture_rate": 0.7901,
+                    "control_rate": 0.6945,
+                    "lift": 1.138
+                  },
+                  "0.1524m": {
+                    "hit_count": 341,
+                    "capture_rate": 0.6014,
+                    "control_rate": 0.528,
+                    "lift": 1.139
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 66,
+                  "capture_rate": 0.1164,
+                  "control_rate": 0.097,
+                  "lift": 1.2
+                },
+                "combined_ar05_or_sfpuc_rate": 0.7937,
+                "ar05_only_not_sfpuc_count": 384,
+                "sfpuc_only_not_ar05_count": 2
+              }
+            ],
+            "subtype_breakdown": [
+              {
+                "category": "Flooding",
+                "count": 430,
+                "ar_05_capture": 0.8279,
+                "ar_15_capture": 0.6256,
+                "sfpuc_capture": 0.1395,
+                "ar_05_capture_25m": 0.5953
+              },
+              {
+                "category": "Sewage_back_up",
+                "count": 99,
+                "ar_05_capture": 0.6869,
+                "ar_15_capture": 0.5354,
+                "sfpuc_capture": 0.0404,
+                "ar_05_capture_25m": 0.3333
+              },
+              {
+                "category": "other",
+                "count": 16,
+                "ar_05_capture": 0.6875,
+                "ar_15_capture": 0.5,
+                "sfpuc_capture": 0.0625,
+                "ar_05_capture_25m": 0.4375
+              },
+              {
+                "category": "Water_leak",
+                "count": 13,
+                "ar_05_capture": 0.3846,
+                "ar_15_capture": 0.3846,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.1538
+              },
+              {
+                "category": "Odor",
+                "count": 6,
+                "ar_05_capture": 0.8333,
+                "ar_15_capture": 0.6667,
+                "sfpuc_capture": 0.1667,
+                "ar_05_capture_25m": 0.6667
+              },
+              {
+                "category": "Building - Light_Wells_Dirty_Flooded",
+                "count": 1,
+                "ar_05_capture": 1.0,
+                "ar_15_capture": 0.0,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.0
+              },
+              {
+                "category": "Shared_SpacesObstruction_Hazard",
+                "count": 1,
+                "ar_05_capture": 1.0,
+                "ar_15_capture": 1.0,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 1.0
+              },
+              {
+                "category": "flooding",
+                "count": 1,
+                "ar_05_capture": 1.0,
+                "ar_15_capture": 1.0,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 1.0
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20211024",
+                "count": 567,
+                "ar_05_capture": 0.7901,
+                "ar_15_capture": 0.6014,
+                "sfpuc_capture": 0.1164,
+                "ar_05_capture_25m": 0.5362
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20211024",
+                "missed_count": 119,
+                "total_count": 567,
+                "sfpuc_captured_count": 2,
+                "sample_addresses": []
+              }
+            ]
+          },
+          {
+            "id": "ar_20221231",
+            "label": "Dec 31, 2022 Atmospheric River",
+            "scenario": "sf_citywide_ar_20221231",
+            "total_raw_points": 424,
+            "valid_land_points": 424,
+            "dropped_outside_land": 0,
+            "n_controls": 2000,
+            "eval_buffer_m": 50.0,
+            "by_buffer": [
+              {
+                "radius_m": 0.0,
+                "ar_roc_auc": 0.521863,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 30,
+                    "capture_rate": 0.0708,
+                    "control_rate": 0.031,
+                    "lift": 2.282
+                  },
+                  "0.1524m": {
+                    "hit_count": 18,
+                    "capture_rate": 0.0425,
+                    "control_rate": 0.0185,
+                    "lift": 2.295
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 92,
+                  "capture_rate": 0.217,
+                  "control_rate": 0.04,
+                  "lift": 5.425
+                },
+                "combined_ar05_or_sfpuc_rate": 0.2406,
+                "ar05_only_not_sfpuc_count": 10,
+                "sfpuc_only_not_ar05_count": 72
+              },
+              {
+                "radius_m": 25.0,
+                "ar_roc_auc": 0.634163,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 249,
+                    "capture_rate": 0.5873,
+                    "control_rate": 0.3595,
+                    "lift": 1.634
+                  },
+                  "0.1524m": {
+                    "hit_count": 158,
+                    "capture_rate": 0.3726,
+                    "control_rate": 0.2235,
+                    "lift": 1.667
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 115,
+                  "capture_rate": 0.2712,
+                  "control_rate": 0.075,
+                  "lift": 3.616
+                },
+                "combined_ar05_or_sfpuc_rate": 0.6108,
+                "ar05_only_not_sfpuc_count": 144,
+                "sfpuc_only_not_ar05_count": 10
+              },
+              {
+                "radius_m": 50.0,
+                "ar_roc_auc": 0.594972,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 329,
+                    "capture_rate": 0.7759,
+                    "control_rate": 0.6705,
+                    "lift": 1.157
+                  },
+                  "0.1524m": {
+                    "hit_count": 273,
+                    "capture_rate": 0.6439,
+                    "control_rate": 0.506,
+                    "lift": 1.272
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 127,
+                  "capture_rate": 0.2995,
+                  "control_rate": 0.097,
+                  "lift": 3.088
+                },
+                "combined_ar05_or_sfpuc_rate": 0.7783,
+                "ar05_only_not_sfpuc_count": 203,
+                "sfpuc_only_not_ar05_count": 1
+              }
+            ],
+            "subtype_breakdown": [
+              {
+                "category": "Flooding",
+                "count": 356,
+                "ar_05_capture": 0.7978,
+                "ar_15_capture": 0.6742,
+                "sfpuc_capture": 0.3315,
+                "ar_05_capture_25m": 0.618
+              },
+              {
+                "category": "Sewage_back_up",
+                "count": 51,
+                "ar_05_capture": 0.6471,
+                "ar_15_capture": 0.451,
+                "sfpuc_capture": 0.1373,
+                "ar_05_capture_25m": 0.3922
+              },
+              {
+                "category": "other",
+                "count": 15,
+                "ar_05_capture": 0.7333,
+                "ar_15_capture": 0.6,
+                "sfpuc_capture": 0.1333,
+                "ar_05_capture_25m": 0.5333
+              },
+              {
+                "category": "Odor",
+                "count": 1,
+                "ar_05_capture": 1.0,
+                "ar_15_capture": 1.0,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 1.0
+              },
+              {
+                "category": "Water_leak",
+                "count": 1,
+                "ar_05_capture": 0.0,
+                "ar_15_capture": 0.0,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.0
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20221231",
+                "count": 424,
+                "ar_05_capture": 0.7759,
+                "ar_15_capture": 0.6439,
+                "sfpuc_capture": 0.2995,
+                "ar_05_capture_25m": 0.5873
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20221231",
+                "missed_count": 95,
+                "total_count": 424,
+                "sfpuc_captured_count": 1,
+                "sample_addresses": []
+              }
+            ]
+          },
+          {
+            "id": "ar_20230109",
+            "label": "Jan 9, 2023 Atmospheric River",
+            "scenario": "sf_citywide_ar_20230109",
+            "total_raw_points": 403,
+            "valid_land_points": 403,
+            "dropped_outside_land": 0,
+            "n_controls": 2000,
+            "eval_buffer_m": 50.0,
+            "by_buffer": [
+              {
+                "radius_m": 0.0,
+                "ar_roc_auc": 0.506138,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 4,
+                    "capture_rate": 0.0099,
+                    "control_rate": 0.0055,
+                    "lift": 1.805
+                  },
+                  "0.1524m": {
+                    "hit_count": 2,
+                    "capture_rate": 0.005,
+                    "control_rate": 0.004,
+                    "lift": 1.241
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 18,
+                  "capture_rate": 0.0447,
+                  "control_rate": 0.04,
+                  "lift": 1.117
+                },
+                "combined_ar05_or_sfpuc_rate": 0.0546,
+                "ar05_only_not_sfpuc_count": 4,
+                "sfpuc_only_not_ar05_count": 18
+              },
+              {
+                "radius_m": 25.0,
+                "ar_roc_auc": 0.604568,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 140,
+                    "capture_rate": 0.3474,
+                    "control_rate": 0.224,
+                    "lift": 1.551
+                  },
+                  "0.1524m": {
+                    "hit_count": 80,
+                    "capture_rate": 0.1985,
+                    "control_rate": 0.1505,
+                    "lift": 1.319
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 52,
+                  "capture_rate": 0.129,
+                  "control_rate": 0.075,
+                  "lift": 1.72
+                },
+                "combined_ar05_or_sfpuc_rate": 0.4243,
+                "ar05_only_not_sfpuc_count": 119,
+                "sfpuc_only_not_ar05_count": 31
+              },
+              {
+                "radius_m": 50.0,
+                "ar_roc_auc": 0.580953,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 284,
+                    "capture_rate": 0.7047,
+                    "control_rate": 0.566,
+                    "lift": 1.245
+                  },
+                  "0.1524m": {
+                    "hit_count": 199,
+                    "capture_rate": 0.4938,
+                    "control_rate": 0.4055,
+                    "lift": 1.218
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 63,
+                  "capture_rate": 0.1563,
+                  "control_rate": 0.097,
+                  "lift": 1.612
+                },
+                "combined_ar05_or_sfpuc_rate": 0.7543,
+                "ar05_only_not_sfpuc_count": 241,
+                "sfpuc_only_not_ar05_count": 20
+              }
+            ],
+            "subtype_breakdown": [
+              {
+                "category": "Flooding",
+                "count": 310,
+                "ar_05_capture": 0.7097,
+                "ar_15_capture": 0.5065,
+                "sfpuc_capture": 0.1548,
+                "ar_05_capture_25m": 0.3452
+              },
+              {
+                "category": "Sewage_back_up",
+                "count": 63,
+                "ar_05_capture": 0.7143,
+                "ar_15_capture": 0.4921,
+                "sfpuc_capture": 0.1587,
+                "ar_05_capture_25m": 0.3968
+              },
+              {
+                "category": "other",
+                "count": 26,
+                "ar_05_capture": 0.6154,
+                "ar_15_capture": 0.3462,
+                "sfpuc_capture": 0.1538,
+                "ar_05_capture_25m": 0.2692
+              },
+              {
+                "category": "Odor",
+                "count": 2,
+                "ar_05_capture": 1.0,
+                "ar_15_capture": 1.0,
+                "sfpuc_capture": 0.5,
+                "ar_05_capture_25m": 0.5
+              },
+              {
+                "category": "Water_leak",
+                "count": 2,
+                "ar_05_capture": 0.5,
+                "ar_15_capture": 0.0,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.0
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20230109",
+                "count": 403,
+                "ar_05_capture": 0.7047,
+                "ar_15_capture": 0.4938,
+                "sfpuc_capture": 0.1563,
+                "ar_05_capture_25m": 0.3474
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20230109",
+                "missed_count": 119,
+                "total_count": 403,
+                "sfpuc_captured_count": 20,
+                "sample_addresses": []
+              }
+            ]
+          },
+          {
+            "id": "ar_20240204",
+            "label": "Feb 4, 2024 Atmospheric River",
+            "scenario": "sf_citywide_ar_20240204",
+            "total_raw_points": 141,
+            "valid_land_points": 141,
+            "dropped_outside_land": 0,
+            "n_controls": 2000,
+            "eval_buffer_m": 50.0,
+            "by_buffer": [
+              {
+                "radius_m": 0.0,
+                "ar_roc_auc": 0.5,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 0,
+                    "capture_rate": 0.0,
+                    "control_rate": 0.0,
+                    "lift": null
+                  },
+                  "0.1524m": {
+                    "hit_count": 0,
+                    "capture_rate": 0.0,
+                    "control_rate": 0.0,
+                    "lift": null
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 6,
+                  "capture_rate": 0.0426,
+                  "control_rate": 0.04,
+                  "lift": 1.064
+                },
+                "combined_ar05_or_sfpuc_rate": 0.0426,
+                "ar05_only_not_sfpuc_count": 0,
+                "sfpuc_only_not_ar05_count": 6
+              },
+              {
+                "radius_m": 25.0,
+                "ar_roc_auc": 0.505629,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 1,
+                    "capture_rate": 0.0071,
+                    "control_rate": 0.019,
+                    "lift": 0.373
+                  },
+                  "0.1524m": {
+                    "hit_count": 1,
+                    "capture_rate": 0.0071,
+                    "control_rate": 0.0155,
+                    "lift": 0.458
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 11,
+                  "capture_rate": 0.078,
+                  "control_rate": 0.075,
+                  "lift": 1.04
+                },
+                "combined_ar05_or_sfpuc_rate": 0.0851,
+                "ar05_only_not_sfpuc_count": 1,
+                "sfpuc_only_not_ar05_count": 11
+              },
+              {
+                "radius_m": 50.0,
+                "ar_roc_auc": 0.489613,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 3,
+                    "capture_rate": 0.0213,
+                    "control_rate": 0.0415,
+                    "lift": 0.513
+                  },
+                  "0.1524m": {
+                    "hit_count": 3,
+                    "capture_rate": 0.0213,
+                    "control_rate": 0.034,
+                    "lift": 0.626
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 12,
+                  "capture_rate": 0.0851,
+                  "control_rate": 0.097,
+                  "lift": 0.877
+                },
+                "combined_ar05_or_sfpuc_rate": 0.1064,
+                "ar05_only_not_sfpuc_count": 3,
+                "sfpuc_only_not_ar05_count": 12
+              }
+            ],
+            "subtype_breakdown": [
+              {
+                "category": "Flooding",
+                "count": 64,
+                "ar_05_capture": 0.0469,
+                "ar_15_capture": 0.0469,
+                "sfpuc_capture": 0.1406,
+                "ar_05_capture_25m": 0.0156
+              },
+              {
+                "category": "Sewage_back_up",
+                "count": 43,
+                "ar_05_capture": 0.0,
+                "ar_15_capture": 0.0,
+                "sfpuc_capture": 0.0233,
+                "ar_05_capture_25m": 0.0
+              },
+              {
+                "category": "other",
+                "count": 19,
+                "ar_05_capture": 0.0,
+                "ar_15_capture": 0.0,
+                "sfpuc_capture": 0.0526,
+                "ar_05_capture_25m": 0.0
+              },
+              {
+                "category": "Water_leak",
+                "count": 9,
+                "ar_05_capture": 0.0,
+                "ar_15_capture": 0.0,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.0
+              },
+              {
+                "category": "Odor",
+                "count": 4,
+                "ar_05_capture": 0.0,
+                "ar_15_capture": 0.0,
+                "sfpuc_capture": 0.25,
+                "ar_05_capture_25m": 0.0
+              },
+              {
+                "category": "Shared_SpacesObstruction_Hazard",
+                "count": 1,
+                "ar_05_capture": 0.0,
+                "ar_15_capture": 0.0,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.0
+              },
+              {
+                "category": "flooding",
+                "count": 1,
+                "ar_05_capture": 0.0,
+                "ar_15_capture": 0.0,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.0
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20240204",
+                "count": 141,
+                "ar_05_capture": 0.0213,
+                "ar_15_capture": 0.0213,
+                "sfpuc_capture": 0.0851,
+                "ar_05_capture_25m": 0.0071
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20240204",
+                "missed_count": 138,
+                "total_count": 141,
+                "sfpuc_captured_count": 12,
+                "sample_addresses": []
+              }
+            ]
+          },
+          {
+            "id": "ar_20241122",
+            "label": "Nov 22, 2024 Atmospheric River",
+            "scenario": "sf_citywide_ar_20241122",
+            "total_raw_points": 536,
+            "valid_land_points": 536,
+            "dropped_outside_land": 0,
+            "n_controls": 2000,
+            "eval_buffer_m": 50.0,
+            "by_buffer": [
+              {
+                "radius_m": 0.0,
+                "ar_roc_auc": 0.541884,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 57,
+                    "capture_rate": 0.1063,
+                    "control_rate": 0.044,
+                    "lift": 2.417
+                  },
+                  "0.1524m": {
+                    "hit_count": 38,
+                    "capture_rate": 0.0709,
+                    "control_rate": 0.029,
+                    "lift": 2.445
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 58,
+                  "capture_rate": 0.1082,
+                  "control_rate": 0.04,
+                  "lift": 2.705
+                },
+                "combined_ar05_or_sfpuc_rate": 0.166,
+                "ar05_only_not_sfpuc_count": 31,
+                "sfpuc_only_not_ar05_count": 32
+              },
+              {
+                "radius_m": 25.0,
+                "ar_roc_auc": 0.610964,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 305,
+                    "capture_rate": 0.569,
+                    "control_rate": 0.375,
+                    "lift": 1.517
+                  },
+                  "0.1524m": {
+                    "hit_count": 190,
+                    "capture_rate": 0.3545,
+                    "control_rate": 0.248,
+                    "lift": 1.429
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 92,
+                  "capture_rate": 0.1716,
+                  "control_rate": 0.075,
+                  "lift": 2.289
+                },
+                "combined_ar05_or_sfpuc_rate": 0.5784,
+                "ar05_only_not_sfpuc_count": 218,
+                "sfpuc_only_not_ar05_count": 5
+              },
+              {
+                "radius_m": 50.0,
+                "ar_roc_auc": 0.580564,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 443,
+                    "capture_rate": 0.8265,
+                    "control_rate": 0.68,
+                    "lift": 1.215
+                  },
+                  "0.1524m": {
+                    "hit_count": 343,
+                    "capture_rate": 0.6399,
+                    "control_rate": 0.519,
+                    "lift": 1.233
+                  }
+                },
+                "sfpuc": {
+                  "hit_count": 113,
+                  "capture_rate": 0.2108,
+                  "control_rate": 0.097,
+                  "lift": 2.173
+                },
+                "combined_ar05_or_sfpuc_rate": 0.8284,
+                "ar05_only_not_sfpuc_count": 331,
+                "sfpuc_only_not_ar05_count": 1
+              }
+            ],
+            "subtype_breakdown": [
+              {
+                "category": "flooding",
+                "count": 357,
+                "ar_05_capture": 0.8683,
+                "ar_15_capture": 0.6835,
+                "sfpuc_capture": 0.2717,
+                "ar_05_capture_25m": 0.6359
+              },
+              {
+                "category": "sewage_back-up_discharge",
+                "count": 86,
+                "ar_05_capture": 0.7093,
+                "ar_15_capture": 0.5116,
+                "sfpuc_capture": 0.093,
+                "ar_05_capture_25m": 0.4186
+              },
+              {
+                "category": "catch_basin",
+                "count": 51,
+                "ar_05_capture": 0.7255,
+                "ar_15_capture": 0.5882,
+                "sfpuc_capture": 0.098,
+                "ar_05_capture_25m": 0.4902
+              },
+              {
+                "category": "other",
+                "count": 18,
+                "ar_05_capture": 0.7222,
+                "ar_15_capture": 0.3889,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.1667
+              },
+              {
+                "category": "water_leak",
+                "count": 17,
+                "ar_05_capture": 0.8824,
+                "ar_15_capture": 0.7059,
+                "sfpuc_capture": 0.0588,
+                "ar_05_capture_25m": 0.5882
+              },
+              {
+                "category": "sewer_odor",
+                "count": 6,
+                "ar_05_capture": 1.0,
+                "ar_15_capture": 0.8333,
+                "sfpuc_capture": 0.3333,
+                "ar_05_capture_25m": 0.5
+              },
+              {
+                "category": "\"roadway\"",
+                "count": 1,
+                "ar_05_capture": 1.0,
+                "ar_15_capture": 1.0,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 1.0
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20241122",
+                "count": 536,
+                "ar_05_capture": 0.8265,
+                "ar_15_capture": 0.6399,
+                "sfpuc_capture": 0.2108,
+                "ar_05_capture_25m": 0.569
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20241122",
+                "missed_count": 93,
+                "total_count": 536,
+                "sfpuc_captured_count": 1,
+                "sample_addresses": []
+              }
+            ]
+          }
+        ],
+        "unweighted_mean": {
+          "by_buffer": [
+            {
+              "radius_m": 0.0,
+              "ar_roc_auc": 0.514429,
+              "thresholds": {
+                "0.05m": {
+                  "capture_rate": 0.0455,
+                  "control_rate": 0.0238,
+                  "lift": 1.889
+                },
+                "0.1524m": {
+                  "capture_rate": 0.0272,
+                  "control_rate": 0.0156,
+                  "lift": 1.662
+                }
+              }
+            },
+            {
+              "radius_m": 25.0,
+              "ar_roc_auc": 0.587661,
+              "thresholds": {
+                "0.05m": {
+                  "capture_rate": 0.4094,
+                  "control_rate": 0.2716,
+                  "lift": 1.297
+                },
+                "0.1524m": {
+                  "capture_rate": 0.2451,
+                  "control_rate": 0.1749,
+                  "lift": 1.222
+                }
+              }
+            },
+            {
+              "radius_m": 50.0,
+              "ar_roc_auc": 0.559021,
+              "thresholds": {
+                "0.05m": {
+                  "capture_rate": 0.6237,
+                  "control_rate": 0.5305,
+                  "lift": 1.054
+                },
+                "0.1524m": {
+                  "capture_rate": 0.4801,
+                  "control_rate": 0.3985,
+                  "lift": 1.098
+                }
+              }
+            }
+          ]
+        },
+        "pooled": {
+          "total_points": 2071,
+          "by_buffer": [
+            {
+              "radius_m": 0.0,
+              "ar_roc_auc_weighted": 0.517129,
+              "thresholds": {
+                "0.05m": {
+                  "hit_count": 114,
+                  "total_points": 2071,
+                  "capture_rate": 0.055,
+                  "control_rate": 0.0293,
+                  "lift": 1.876
+                },
+                "0.1524m": {
+                  "hit_count": 68,
+                  "total_points": 2071,
+                  "capture_rate": 0.0328,
+                  "control_rate": 0.0193,
+                  "lift": 1.699
+                }
+              }
+            },
+            {
+              "radius_m": 25.0,
+              "ar_roc_auc_weighted": 0.599637,
+              "thresholds": {
+                "0.05m": {
+                  "hit_count": 999,
+                  "total_points": 2071,
+                  "capture_rate": 0.4824,
+                  "control_rate": 0.3197,
+                  "lift": 1.509
+                },
+                "0.1524m": {
+                  "hit_count": 595,
+                  "total_points": 2071,
+                  "capture_rate": 0.2873,
+                  "control_rate": 0.2052,
+                  "lift": 1.4
+                }
+              }
+            },
+            {
+              "radius_m": 50.0,
+              "ar_roc_auc_weighted": 0.568756,
+              "thresholds": {
+                "0.05m": {
+                  "hit_count": 1507,
+                  "total_points": 2071,
+                  "capture_rate": 0.7277,
+                  "control_rate": 0.6164,
+                  "lift": 1.181
+                },
+                "0.1524m": {
+                  "hit_count": 1159,
+                  "total_points": 2071,
+                  "capture_rate": 0.5596,
+                  "control_rate": 0.4637,
+                  "lift": 1.207
+                }
+              }
+            }
+          ]
+        }
+      },
+      "income_terciles_row_controls": {
+        "n_income_tracts": 234,
+        "n_points_unmatched_income": 87,
+        "n_controls_unmatched_income": 730,
+        "strata": [
+          {
+            "stratum": "Low Income",
+            "n_tracts": 78,
+            "min_income_usd": 12908.0,
+            "max_income_usd": 122222.0,
+            "n_points": 534,
+            "n_controls_pooled": 2515,
+            "by_buffer": [
+              {
+                "radius_m": 0.0,
+                "capture_rate": 0.0206,
+                "control_rate": 0.0127,
+                "lift": 1.619,
+                "ar_roc_auc": 0.513013
+              },
+              {
+                "radius_m": 25.0,
+                "capture_rate": 0.485,
+                "control_rate": 0.2946,
+                "lift": 1.646,
+                "ar_roc_auc": 0.625558
+              },
+              {
+                "radius_m": 50.0,
+                "capture_rate": 0.764,
+                "control_rate": 0.5268,
+                "lift": 1.45,
+                "ar_roc_auc": 0.619202
+              }
+            ]
+          },
+          {
+            "stratum": "Middle Income",
+            "n_tracts": 78,
+            "min_income_usd": 122422.0,
+            "max_income_usd": 175524.0,
+            "n_points": 662,
+            "n_controls_pooled": 2880,
+            "by_buffer": [
+              {
+                "radius_m": 0.0,
+                "capture_rate": 0.0529,
+                "control_rate": 0.034,
+                "lift": 1.554,
+                "ar_roc_auc": 0.512402
+              },
+              {
+                "radius_m": 25.0,
+                "capture_rate": 0.4864,
+                "control_rate": 0.2906,
+                "lift": 1.674,
+                "ar_roc_auc": 0.617892
+              },
+              {
+                "radius_m": 50.0,
+                "capture_rate": 0.7296,
+                "control_rate": 0.5608,
+                "lift": 1.301,
+                "ar_roc_auc": 0.602013
+              }
+            ]
+          },
+          {
+            "stratum": "High Income",
+            "n_tracts": 78,
+            "min_income_usd": 176000.0,
+            "max_income_usd": 250001.0,
+            "n_points": 788,
+            "n_controls_pooled": 3875,
+            "by_buffer": [
+              {
+                "radius_m": 0.0,
+                "capture_rate": 0.0596,
+                "control_rate": 0.0212,
+                "lift": 2.819,
+                "ar_roc_auc": 0.522704
+              },
+              {
+                "radius_m": 25.0,
+                "capture_rate": 0.448,
+                "control_rate": 0.2276,
+                "lift": 1.968,
+                "ar_roc_auc": 0.631106
+              },
+              {
+                "radius_m": 50.0,
+                "capture_rate": 0.6891,
+                "control_rate": 0.5019,
+                "lift": 1.373,
+                "ar_roc_auc": 0.607207
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "tier_c_dispatches": {
+      "n_events": 5,
+      "valid_land_controls": {
+        "events": [
+          {
+            "id": "ar_20211024",
+            "label": "Oct 24, 2021 Atmospheric River",
+            "scenario": "sf_citywide_ar_20211024",
+            "total_raw_points": 64,
+            "valid_land_points": 64,
+            "dropped_outside_land": 0,
+            "n_controls": 2000,
+            "eval_buffer_m": 50.0,
+            "by_buffer": [
+              {
+                "radius_m": 0.0,
+                "ar_roc_auc": 0.506992,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 3,
+                    "capture_rate": 0.0469,
+                    "control_rate": 0.0235,
+                    "lift": 1.995
+                  },
+                  "0.1524m": {
+                    "hit_count": 2,
+                    "capture_rate": 0.0312,
+                    "control_rate": 0.0115,
+                    "lift": 2.717
+                  }
+                }
+              },
+              {
+                "radius_m": 25.0,
+                "ar_roc_auc": 0.601316,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 33,
+                    "capture_rate": 0.5156,
+                    "control_rate": 0.3315,
+                    "lift": 1.555
+                  },
+                  "0.1524m": {
+                    "hit_count": 21,
+                    "capture_rate": 0.3281,
+                    "control_rate": 0.219,
+                    "lift": 1.498
+                  }
+                }
+              },
+              {
+                "radius_m": 50.0,
+                "ar_roc_auc": 0.60416,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 50,
+                    "capture_rate": 0.7812,
+                    "control_rate": 0.615,
+                    "lift": 1.27
+                  },
+                  "0.1524m": {
+                    "hit_count": 42,
+                    "capture_rate": 0.6562,
+                    "control_rate": 0.467,
+                    "lift": 1.405
+                  }
+                }
+              }
+            ],
+            "subtype_breakdown": [
+              {
+                "category": "TRAFFIC HAZARD",
+                "count": 63,
+                "ar_05_capture": 0.7778,
+                "ar_15_capture": 0.6508,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.5238
+              },
+              {
+                "category": "Water Rescue",
+                "count": 1,
+                "ar_05_capture": 1.0,
+                "ar_15_capture": 1.0,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.0
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20211024",
+                "count": 64,
+                "ar_05_capture": 0.7812,
+                "ar_15_capture": 0.6562,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.5156
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20211024",
+                "missed_count": 14,
+                "total_count": 64,
+                "sfpuc_captured_count": 0,
+                "sample_addresses": []
+              }
+            ]
+          },
+          {
+            "id": "ar_20221231",
+            "label": "Dec 31, 2022 Atmospheric River",
+            "scenario": "sf_citywide_ar_20221231",
+            "total_raw_points": 66,
+            "valid_land_points": 66,
+            "dropped_outside_land": 0,
+            "n_controls": 2000,
+            "eval_buffer_m": 50.0,
+            "by_buffer": [
+              {
+                "radius_m": 0.0,
+                "ar_roc_auc": 0.584773,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 13,
+                    "capture_rate": 0.197,
+                    "control_rate": 0.0205,
+                    "lift": 9.608
+                  },
+                  "0.1524m": {
+                    "hit_count": 12,
+                    "capture_rate": 0.1818,
+                    "control_rate": 0.0095,
+                    "lift": 19.139
+                  }
+                }
+              },
+              {
+                "radius_m": 25.0,
+                "ar_roc_auc": 0.66247,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 37,
+                    "capture_rate": 0.5606,
+                    "control_rate": 0.309,
+                    "lift": 1.814
+                  },
+                  "0.1524m": {
+                    "hit_count": 28,
+                    "capture_rate": 0.4242,
+                    "control_rate": 0.2025,
+                    "lift": 2.095
+                  }
+                }
+              },
+              {
+                "radius_m": 50.0,
+                "ar_roc_auc": 0.678761,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 55,
+                    "capture_rate": 0.8333,
+                    "control_rate": 0.596,
+                    "lift": 1.398
+                  },
+                  "0.1524m": {
+                    "hit_count": 49,
+                    "capture_rate": 0.7424,
+                    "control_rate": 0.4455,
+                    "lift": 1.666
+                  }
+                }
+              }
+            ],
+            "subtype_breakdown": [
+              {
+                "category": "TRAFFIC HAZARD",
+                "count": 61,
+                "ar_05_capture": 0.8361,
+                "ar_15_capture": 0.7377,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.5574
+              },
+              {
+                "category": "Water Rescue",
+                "count": 5,
+                "ar_05_capture": 0.8,
+                "ar_15_capture": 0.8,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.6
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20221231",
+                "count": 66,
+                "ar_05_capture": 0.8333,
+                "ar_15_capture": 0.7424,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.5606
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20221231",
+                "missed_count": 11,
+                "total_count": 66,
+                "sfpuc_captured_count": 0,
+                "sample_addresses": []
+              }
+            ]
+          },
+          {
+            "id": "ar_20230109",
+            "label": "Jan 9, 2023 Atmospheric River",
+            "scenario": "sf_citywide_ar_20230109",
+            "total_raw_points": 33,
+            "valid_land_points": 33,
+            "dropped_outside_land": 0,
+            "n_controls": 2000,
+            "eval_buffer_m": 50.0,
+            "by_buffer": [
+              {
+                "radius_m": 0.0,
+                "ar_roc_auc": 0.49425,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 0,
+                    "capture_rate": 0.0,
+                    "control_rate": 0.009,
+                    "lift": 0.0
+                  },
+                  "0.1524m": {
+                    "hit_count": 0,
+                    "capture_rate": 0.0,
+                    "control_rate": 0.006,
+                    "lift": 0.0
+                  }
+                }
+              },
+              {
+                "radius_m": 25.0,
+                "ar_roc_auc": 0.54197,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 8,
+                    "capture_rate": 0.2424,
+                    "control_rate": 0.225,
+                    "lift": 1.077
+                  },
+                  "0.1524m": {
+                    "hit_count": 5,
+                    "capture_rate": 0.1515,
+                    "control_rate": 0.149,
+                    "lift": 1.017
+                  }
+                }
+              },
+              {
+                "radius_m": 50.0,
+                "ar_roc_auc": 0.594561,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 22,
+                    "capture_rate": 0.6667,
+                    "control_rate": 0.495,
+                    "lift": 1.347
+                  },
+                  "0.1524m": {
+                    "hit_count": 17,
+                    "capture_rate": 0.5152,
+                    "control_rate": 0.3605,
+                    "lift": 1.429
+                  }
+                }
+              }
+            ],
+            "subtype_breakdown": [
+              {
+                "category": "TRAFFIC HAZARD",
+                "count": 33,
+                "ar_05_capture": 0.6667,
+                "ar_15_capture": 0.5152,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.2424
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20230109",
+                "count": 33,
+                "ar_05_capture": 0.6667,
+                "ar_15_capture": 0.5152,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.2424
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20230109",
+                "missed_count": 11,
+                "total_count": 33,
+                "sfpuc_captured_count": 0,
+                "sample_addresses": []
+              }
+            ]
+          },
+          {
+            "id": "ar_20240204",
+            "label": "Feb 4, 2024 Atmospheric River",
+            "scenario": "sf_citywide_ar_20240204",
+            "total_raw_points": 97,
+            "valid_land_points": 97,
+            "dropped_outside_land": 0,
+            "n_controls": 2000,
+            "eval_buffer_m": 50.0,
+            "by_buffer": [
+              {
+                "radius_m": 0.0,
+                "ar_roc_auc": 0.49825,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 0,
+                    "capture_rate": 0.0,
+                    "control_rate": 0.0035,
+                    "lift": 0.0
+                  },
+                  "0.1524m": {
+                    "hit_count": 0,
+                    "capture_rate": 0.0,
+                    "control_rate": 0.0035,
+                    "lift": 0.0
+                  }
+                }
+              },
+              {
+                "radius_m": 25.0,
+                "ar_roc_auc": 0.487531,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 1,
+                    "capture_rate": 0.0103,
+                    "control_rate": 0.0265,
+                    "lift": 0.389
+                  },
+                  "0.1524m": {
+                    "hit_count": 1,
+                    "capture_rate": 0.0103,
+                    "control_rate": 0.021,
+                    "lift": 0.491
+                  }
+                }
+              },
+              {
+                "radius_m": 50.0,
+                "ar_roc_auc": 0.478294,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 3,
+                    "capture_rate": 0.0309,
+                    "control_rate": 0.0505,
+                    "lift": 0.612
+                  },
+                  "0.1524m": {
+                    "hit_count": 3,
+                    "capture_rate": 0.0309,
+                    "control_rate": 0.0425,
+                    "lift": 0.728
+                  }
+                }
+              }
+            ],
+            "subtype_breakdown": [
+              {
+                "category": "TRAFFIC HAZARD",
+                "count": 97,
+                "ar_05_capture": 0.0309,
+                "ar_15_capture": 0.0309,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.0103
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20240204",
+                "count": 97,
+                "ar_05_capture": 0.0309,
+                "ar_15_capture": 0.0309,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.0103
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20240204",
+                "missed_count": 94,
+                "total_count": 97,
+                "sfpuc_captured_count": 0,
+                "sample_addresses": []
+              }
+            ]
+          },
+          {
+            "id": "ar_20241122",
+            "label": "Nov 22, 2024 Atmospheric River",
+            "scenario": "sf_citywide_ar_20241122",
+            "total_raw_points": 50,
+            "valid_land_points": 50,
+            "dropped_outside_land": 0,
+            "n_controls": 2000,
+            "eval_buffer_m": 50.0,
+            "by_buffer": [
+              {
+                "radius_m": 0.0,
+                "ar_roc_auc": 0.58209,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 8,
+                    "capture_rate": 0.16,
+                    "control_rate": 0.0285,
+                    "lift": 5.614
+                  },
+                  "0.1524m": {
+                    "hit_count": 6,
+                    "capture_rate": 0.12,
+                    "control_rate": 0.013,
+                    "lift": 9.231
+                  }
+                }
+              },
+              {
+                "radius_m": 25.0,
+                "ar_roc_auc": 0.60168,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 23,
+                    "capture_rate": 0.46,
+                    "control_rate": 0.326,
+                    "lift": 1.411
+                  },
+                  "0.1524m": {
+                    "hit_count": 19,
+                    "capture_rate": 0.38,
+                    "control_rate": 0.2235,
+                    "lift": 1.7
+                  }
+                }
+              },
+              {
+                "radius_m": 50.0,
+                "ar_roc_auc": 0.66386,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 42,
+                    "capture_rate": 0.84,
+                    "control_rate": 0.5985,
+                    "lift": 1.404
+                  },
+                  "0.1524m": {
+                    "hit_count": 32,
+                    "capture_rate": 0.64,
+                    "control_rate": 0.4575,
+                    "lift": 1.399
+                  }
+                }
+              }
+            ],
+            "subtype_breakdown": [
+              {
+                "category": "TRAFFIC HAZARD",
+                "count": 49,
+                "ar_05_capture": 0.8367,
+                "ar_15_capture": 0.6327,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.4694
+              },
+              {
+                "category": "Water Rescue",
+                "count": 1,
+                "ar_05_capture": 1.0,
+                "ar_15_capture": 1.0,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.0
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20241122",
+                "count": 50,
+                "ar_05_capture": 0.84,
+                "ar_15_capture": 0.64,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.46
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20241122",
+                "missed_count": 8,
+                "total_count": 50,
+                "sfpuc_captured_count": 0,
+                "sample_addresses": []
+              }
+            ]
+          }
+        ],
+        "unweighted_mean": {
+          "by_buffer": [
+            {
+              "radius_m": 0.0,
+              "ar_roc_auc": 0.533271,
+              "thresholds": {
+                "0.05m": {
+                  "capture_rate": 0.0808,
+                  "control_rate": 0.017,
+                  "lift": 3.443
+                },
+                "0.1524m": {
+                  "capture_rate": 0.0666,
+                  "control_rate": 0.0087,
+                  "lift": 6.217
+                }
+              }
+            },
+            {
+              "radius_m": 25.0,
+              "ar_roc_auc": 0.578993,
+              "thresholds": {
+                "0.05m": {
+                  "capture_rate": 0.3578,
+                  "control_rate": 0.2436,
+                  "lift": 1.249
+                },
+                "0.1524m": {
+                  "capture_rate": 0.2588,
+                  "control_rate": 0.163,
+                  "lift": 1.36
+                }
+              }
+            },
+            {
+              "radius_m": 50.0,
+              "ar_roc_auc": 0.603927,
+              "thresholds": {
+                "0.05m": {
+                  "capture_rate": 0.6304,
+                  "control_rate": 0.471,
+                  "lift": 1.206
+                },
+                "0.1524m": {
+                  "capture_rate": 0.5169,
+                  "control_rate": 0.3546,
+                  "lift": 1.325
+                }
+              }
+            }
+          ]
+        },
+        "pooled": {
+          "total_points": 310,
+          "by_buffer": [
+            {
+              "radius_m": 0.0,
+              "ar_roc_auc_weighted": 0.531573,
+              "thresholds": {
+                "0.05m": {
+                  "hit_count": 24,
+                  "total_points": 310,
+                  "capture_rate": 0.0774,
+                  "control_rate": 0.0159,
+                  "lift": 4.88
+                },
+                "0.1524m": {
+                  "hit_count": 20,
+                  "total_points": 310,
+                  "capture_rate": 0.0645,
+                  "control_rate": 0.0082,
+                  "lift": 7.842
+                }
+              }
+            },
+            {
+              "radius_m": 25.0,
+              "ar_roc_auc_weighted": 0.572473,
+              "thresholds": {
+                "0.05m": {
+                  "hit_count": 102,
+                  "total_points": 310,
+                  "capture_rate": 0.329,
+                  "control_rate": 0.2191,
+                  "lift": 1.502
+                },
+                "0.1524m": {
+                  "hit_count": 74,
+                  "total_points": 310,
+                  "capture_rate": 0.2387,
+                  "control_rate": 0.1468,
+                  "lift": 1.626
+                }
+              }
+            },
+            {
+              "radius_m": 50.0,
+              "ar_roc_auc_weighted": 0.589266,
+              "thresholds": {
+                "0.05m": {
+                  "hit_count": 172,
+                  "total_points": 310,
+                  "capture_rate": 0.5548,
+                  "control_rate": 0.4189,
+                  "lift": 1.325
+                },
+                "0.1524m": {
+                  "hit_count": 143,
+                  "total_points": 310,
+                  "capture_rate": 0.4613,
+                  "control_rate": 0.3167,
+                  "lift": 1.456
+                }
+              }
+            }
+          ]
+        }
+      },
+      "right_of_way_controls": {
+        "events": [
+          {
+            "id": "ar_20211024",
+            "label": "Oct 24, 2021 Atmospheric River",
+            "scenario": "sf_citywide_ar_20211024",
+            "total_raw_points": 64,
+            "valid_land_points": 64,
+            "dropped_outside_land": 0,
+            "n_controls": 2000,
+            "eval_buffer_m": 50.0,
+            "by_buffer": [
+              {
+                "radius_m": 0.0,
+                "ar_roc_auc": 0.496688,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 3,
+                    "capture_rate": 0.0469,
+                    "control_rate": 0.0385,
+                    "lift": 1.218
+                  },
+                  "0.1524m": {
+                    "hit_count": 2,
+                    "capture_rate": 0.0312,
+                    "control_rate": 0.0265,
+                    "lift": 1.179
+                  }
+                }
+              },
+              {
+                "radius_m": 25.0,
+                "ar_roc_auc": 0.572246,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 33,
+                    "capture_rate": 0.5156,
+                    "control_rate": 0.3805,
+                    "lift": 1.355
+                  },
+                  "0.1524m": {
+                    "hit_count": 21,
+                    "capture_rate": 0.3281,
+                    "control_rate": 0.237,
+                    "lift": 1.384
+                  }
+                }
+              },
+              {
+                "radius_m": 50.0,
+                "ar_roc_auc": 0.559273,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 50,
+                    "capture_rate": 0.7812,
+                    "control_rate": 0.6945,
+                    "lift": 1.125
+                  },
+                  "0.1524m": {
+                    "hit_count": 42,
+                    "capture_rate": 0.6562,
+                    "control_rate": 0.528,
+                    "lift": 1.243
+                  }
+                }
+              }
+            ],
+            "subtype_breakdown": [
+              {
+                "category": "TRAFFIC HAZARD",
+                "count": 63,
+                "ar_05_capture": 0.7778,
+                "ar_15_capture": 0.6508,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.5238
+              },
+              {
+                "category": "Water Rescue",
+                "count": 1,
+                "ar_05_capture": 1.0,
+                "ar_15_capture": 1.0,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.0
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20211024",
+                "count": 64,
+                "ar_05_capture": 0.7812,
+                "ar_15_capture": 0.6562,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.5156
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20211024",
+                "missed_count": 14,
+                "total_count": 64,
+                "sfpuc_captured_count": 0,
+                "sample_addresses": []
+              }
+            ]
+          },
+          {
+            "id": "ar_20221231",
+            "label": "Dec 31, 2022 Atmospheric River",
+            "scenario": "sf_citywide_ar_20221231",
+            "total_raw_points": 66,
+            "valid_land_points": 66,
+            "dropped_outside_land": 0,
+            "n_controls": 2000,
+            "eval_buffer_m": 50.0,
+            "by_buffer": [
+              {
+                "radius_m": 0.0,
+                "ar_roc_auc": 0.578598,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 13,
+                    "capture_rate": 0.197,
+                    "control_rate": 0.031,
+                    "lift": 6.354
+                  },
+                  "0.1524m": {
+                    "hit_count": 12,
+                    "capture_rate": 0.1818,
+                    "control_rate": 0.0185,
+                    "lift": 9.828
+                  }
+                }
+              },
+              {
+                "radius_m": 25.0,
+                "ar_roc_auc": 0.635769,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 37,
+                    "capture_rate": 0.5606,
+                    "control_rate": 0.3595,
+                    "lift": 1.559
+                  },
+                  "0.1524m": {
+                    "hit_count": 28,
+                    "capture_rate": 0.4242,
+                    "control_rate": 0.2235,
+                    "lift": 1.898
+                  }
+                }
+              },
+              {
+                "radius_m": 50.0,
+                "ar_roc_auc": 0.640867,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 55,
+                    "capture_rate": 0.8333,
+                    "control_rate": 0.6705,
+                    "lift": 1.243
+                  },
+                  "0.1524m": {
+                    "hit_count": 49,
+                    "capture_rate": 0.7424,
+                    "control_rate": 0.506,
+                    "lift": 1.467
+                  }
+                }
+              }
+            ],
+            "subtype_breakdown": [
+              {
+                "category": "TRAFFIC HAZARD",
+                "count": 61,
+                "ar_05_capture": 0.8361,
+                "ar_15_capture": 0.7377,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.5574
+              },
+              {
+                "category": "Water Rescue",
+                "count": 5,
+                "ar_05_capture": 0.8,
+                "ar_15_capture": 0.8,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.6
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20221231",
+                "count": 66,
+                "ar_05_capture": 0.8333,
+                "ar_15_capture": 0.7424,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.5606
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20221231",
+                "missed_count": 11,
+                "total_count": 66,
+                "sfpuc_captured_count": 0,
+                "sample_addresses": []
+              }
+            ]
+          },
+          {
+            "id": "ar_20230109",
+            "label": "Jan 9, 2023 Atmospheric River",
+            "scenario": "sf_citywide_ar_20230109",
+            "total_raw_points": 33,
+            "valid_land_points": 33,
+            "dropped_outside_land": 0,
+            "n_controls": 2000,
+            "eval_buffer_m": 50.0,
+            "by_buffer": [
+              {
+                "radius_m": 0.0,
+                "ar_roc_auc": 0.49375,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 0,
+                    "capture_rate": 0.0,
+                    "control_rate": 0.0055,
+                    "lift": 0.0
+                  },
+                  "0.1524m": {
+                    "hit_count": 0,
+                    "capture_rate": 0.0,
+                    "control_rate": 0.004,
+                    "lift": 0.0
+                  }
+                }
+              },
+              {
+                "radius_m": 25.0,
+                "ar_roc_auc": 0.516167,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 8,
+                    "capture_rate": 0.2424,
+                    "control_rate": 0.224,
+                    "lift": 1.082
+                  },
+                  "0.1524m": {
+                    "hit_count": 5,
+                    "capture_rate": 0.1515,
+                    "control_rate": 0.1505,
+                    "lift": 1.007
+                  }
+                }
+              },
+              {
+                "radius_m": 50.0,
+                "ar_roc_auc": 0.554667,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 22,
+                    "capture_rate": 0.6667,
+                    "control_rate": 0.566,
+                    "lift": 1.178
+                  },
+                  "0.1524m": {
+                    "hit_count": 17,
+                    "capture_rate": 0.5152,
+                    "control_rate": 0.4055,
+                    "lift": 1.27
+                  }
+                }
+              }
+            ],
+            "subtype_breakdown": [
+              {
+                "category": "TRAFFIC HAZARD",
+                "count": 33,
+                "ar_05_capture": 0.6667,
+                "ar_15_capture": 0.5152,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.2424
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20230109",
+                "count": 33,
+                "ar_05_capture": 0.6667,
+                "ar_15_capture": 0.5152,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.2424
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20230109",
+                "missed_count": 11,
+                "total_count": 33,
+                "sfpuc_captured_count": 0,
+                "sample_addresses": []
+              }
+            ]
+          },
+          {
+            "id": "ar_20240204",
+            "label": "Feb 4, 2024 Atmospheric River",
+            "scenario": "sf_citywide_ar_20240204",
+            "total_raw_points": 97,
+            "valid_land_points": 97,
+            "dropped_outside_land": 0,
+            "n_controls": 2000,
+            "eval_buffer_m": 50.0,
+            "by_buffer": [
+              {
+                "radius_m": 0.0,
+                "ar_roc_auc": 0.5,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 0,
+                    "capture_rate": 0.0,
+                    "control_rate": 0.0,
+                    "lift": null
+                  },
+                  "0.1524m": {
+                    "hit_count": 0,
+                    "capture_rate": 0.0,
+                    "control_rate": 0.0,
+                    "lift": null
+                  }
+                }
+              },
+              {
+                "radius_m": 25.0,
+                "ar_roc_auc": 0.495021,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 1,
+                    "capture_rate": 0.0103,
+                    "control_rate": 0.019,
+                    "lift": 0.543
+                  },
+                  "0.1524m": {
+                    "hit_count": 1,
+                    "capture_rate": 0.0103,
+                    "control_rate": 0.0155,
+                    "lift": 0.665
+                  }
+                }
+              },
+              {
+                "radius_m": 50.0,
+                "ar_roc_auc": 0.489446,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 3,
+                    "capture_rate": 0.0309,
+                    "control_rate": 0.0415,
+                    "lift": 0.745
+                  },
+                  "0.1524m": {
+                    "hit_count": 3,
+                    "capture_rate": 0.0309,
+                    "control_rate": 0.034,
+                    "lift": 0.91
+                  }
+                }
+              }
+            ],
+            "subtype_breakdown": [
+              {
+                "category": "TRAFFIC HAZARD",
+                "count": 97,
+                "ar_05_capture": 0.0309,
+                "ar_15_capture": 0.0309,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.0103
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20240204",
+                "count": 97,
+                "ar_05_capture": 0.0309,
+                "ar_15_capture": 0.0309,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.0103
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20240204",
+                "missed_count": 94,
+                "total_count": 97,
+                "sfpuc_captured_count": 0,
+                "sample_addresses": []
+              }
+            ]
+          },
+          {
+            "id": "ar_20241122",
+            "label": "Nov 22, 2024 Atmospheric River",
+            "scenario": "sf_citywide_ar_20241122",
+            "total_raw_points": 50,
+            "valid_land_points": 50,
+            "dropped_outside_land": 0,
+            "n_controls": 2000,
+            "eval_buffer_m": 50.0,
+            "by_buffer": [
+              {
+                "radius_m": 0.0,
+                "ar_roc_auc": 0.57113,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 8,
+                    "capture_rate": 0.16,
+                    "control_rate": 0.044,
+                    "lift": 3.636
+                  },
+                  "0.1524m": {
+                    "hit_count": 6,
+                    "capture_rate": 0.12,
+                    "control_rate": 0.029,
+                    "lift": 4.138
+                  }
+                }
+              },
+              {
+                "radius_m": 25.0,
+                "ar_roc_auc": 0.574515,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 23,
+                    "capture_rate": 0.46,
+                    "control_rate": 0.375,
+                    "lift": 1.227
+                  },
+                  "0.1524m": {
+                    "hit_count": 19,
+                    "capture_rate": 0.38,
+                    "control_rate": 0.248,
+                    "lift": 1.532
+                  }
+                }
+              },
+              {
+                "radius_m": 50.0,
+                "ar_roc_auc": 0.618305,
+                "thresholds": {
+                  "0.05m": {
+                    "hit_count": 42,
+                    "capture_rate": 0.84,
+                    "control_rate": 0.68,
+                    "lift": 1.235
+                  },
+                  "0.1524m": {
+                    "hit_count": 32,
+                    "capture_rate": 0.64,
+                    "control_rate": 0.519,
+                    "lift": 1.233
+                  }
+                }
+              }
+            ],
+            "subtype_breakdown": [
+              {
+                "category": "TRAFFIC HAZARD",
+                "count": 49,
+                "ar_05_capture": 0.8367,
+                "ar_15_capture": 0.6327,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.4694
+              },
+              {
+                "category": "Water Rescue",
+                "count": 1,
+                "ar_05_capture": 1.0,
+                "ar_15_capture": 1.0,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.0
+              }
+            ],
+            "neighborhood_breakdown": [
+              {
+                "event": "ar_20241122",
+                "count": 50,
+                "ar_05_capture": 0.84,
+                "ar_15_capture": 0.64,
+                "sfpuc_capture": 0.0,
+                "ar_05_capture_25m": 0.46
+              }
+            ],
+            "top_missed_clusters": [
+              {
+                "event": "ar_20241122",
+                "missed_count": 8,
+                "total_count": 50,
+                "sfpuc_captured_count": 0,
+                "sample_addresses": []
+              }
+            ]
+          }
+        ],
+        "unweighted_mean": {
+          "by_buffer": [
+            {
+              "radius_m": 0.0,
+              "ar_roc_auc": 0.528033,
+              "thresholds": {
+                "0.05m": {
+                  "capture_rate": 0.0808,
+                  "control_rate": 0.0238,
+                  "lift": 2.802
+                },
+                "0.1524m": {
+                  "capture_rate": 0.0666,
+                  "control_rate": 0.0156,
+                  "lift": 3.786
+                }
+              }
+            },
+            {
+              "radius_m": 25.0,
+              "ar_roc_auc": 0.558744,
+              "thresholds": {
+                "0.05m": {
+                  "capture_rate": 0.3578,
+                  "control_rate": 0.2716,
+                  "lift": 1.153
+                },
+                "0.1524m": {
+                  "capture_rate": 0.2588,
+                  "control_rate": 0.1749,
+                  "lift": 1.297
+                }
+              }
+            },
+            {
+              "radius_m": 50.0,
+              "ar_roc_auc": 0.572512,
+              "thresholds": {
+                "0.05m": {
+                  "capture_rate": 0.6304,
+                  "control_rate": 0.5305,
+                  "lift": 1.105
+                },
+                "0.1524m": {
+                  "capture_rate": 0.5169,
+                  "control_rate": 0.3985,
+                  "lift": 1.225
+                }
+              }
+            }
+          ]
+        },
+        "pooled": {
+          "total_points": 310,
+          "by_buffer": [
+            {
+              "radius_m": 0.0,
+              "ar_roc_auc_weighted": 0.526857,
+              "thresholds": {
+                "0.05m": {
+                  "hit_count": 24,
+                  "total_points": 310,
+                  "capture_rate": 0.0774,
+                  "control_rate": 0.0222,
+                  "lift": 3.483
+                },
+                "0.1524m": {
+                  "hit_count": 20,
+                  "total_points": 310,
+                  "capture_rate": 0.0645,
+                  "control_rate": 0.0145,
+                  "lift": 4.445
+                }
+              }
+            },
+            {
+              "radius_m": 25.0,
+              "ar_roc_auc_weighted": 0.556003,
+              "thresholds": {
+                "0.05m": {
+                  "hit_count": 102,
+                  "total_points": 310,
+                  "capture_rate": 0.329,
+                  "control_rate": 0.2454,
+                  "lift": 1.341
+                },
+                "0.1524m": {
+                  "hit_count": 74,
+                  "total_points": 310,
+                  "capture_rate": 0.2387,
+                  "control_rate": 0.1574,
+                  "lift": 1.517
+                }
+              }
+            },
+            {
+              "radius_m": 50.0,
+              "ar_roc_auc_weighted": 0.563827,
+              "thresholds": {
+                "0.05m": {
+                  "hit_count": 172,
+                  "total_points": 310,
+                  "capture_rate": 0.5548,
+                  "control_rate": 0.469,
+                  "lift": 1.183
+                },
+                "0.1524m": {
+                  "hit_count": 143,
+                  "total_points": 310,
+                  "capture_rate": 0.4613,
+                  "control_rate": 0.3543,
+                  "lift": 1.302
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "tier_e_nfip": {
+      "n_tracts": 259,
+      "n_tracts_with_claims": 44,
+      "n_zero_claim_tracts": 215,
+      "zero_claim_tract_fraction": 0.8301,
+      "total_claims": 92,
+      "total_paid_usd": 1536935.05,
+      "primary_claim_metric": "claim_count",
+      "primary_exposure_metric": "exposed_buildings",
+      "spearman_rho": 0.095628,
+      "p_value": 0.124768,
+      "kendall_tau_b": 0.09231,
+      "kendall_p_value": 0.120485,
+      "binary_presence_mwu": {
+        "auc": 0.677378,
+        "p_value": 0.000106,
+        "median_flooded_m2_with_claims": 22270.0,
+        "median_flooded_m2_zero_claims": 6916.0
+      },
+      "additional_correlations": {
+        "total_paid_usd_vs_exposed_buildings": {
+          "spearman_rho": 0.032389,
+          "p_value": 0.603859,
+          "kendall_tau_b": 0.030851,
+          "kendall_p_value": 0.599929
+        },
+        "claim_count_vs_exposed_building_area_m2": {
+          "spearman_rho": 0.096309,
+          "p_value": 0.122095,
+          "kendall_tau_b": 0.091633,
+          "kendall_p_value": 0.117952
+        },
+        "claim_count_vs_exposed_building_fraction": {
+          "spearman_rho": 0.090607,
+          "p_value": 0.145913,
+          "kendall_tau_b": 0.085139,
+          "kendall_p_value": 0.146329
+        },
+        "claim_count_vs_flooded_land_area_m2": {
+          "spearman_rho": 0.229989,
+          "p_value": 0.000189,
+          "kendall_tau_b": 0.183137,
+          "kendall_p_value": 0.000241
+        },
+        "total_paid_usd_vs_flooded_land_area_m2": {
+          "spearman_rho": 0.173883,
+          "p_value": 0.005012,
+          "kendall_tau_b": 0.138923,
+          "kendall_p_value": 0.004877
+        }
+      }
+    }
+  },
+  "tier_a_presidio_qa": {
+    "ar_20211024": {
+      "vertical_datum": "NAVD88",
+      "n_stations": 1,
+      "n_hwm": 0,
+      "stations": [
+        {
+          "station_id": "9414290",
+          "name": "San Francisco (Presidio)",
+          "snap_distance_m": 11.04,
+          "n_samples": 47,
+          "rmse_m": 0.0013,
+          "mae_m": 0.001,
+          "bias_m": 0.0007,
+          "obs_peak_m": 2.096,
+          "mod_peak_m": 2.0976,
+          "peak_error_m": 0.0016,
+          "obs_peak_time_min": 1260.0,
+          "mod_peak_time_min": 1260.0,
+          "peak_timing_error_min": 0.0,
+          "nse": 1.0
+        }
+      ],
+      "hwm": null,
+      "summary": {
+        "rmse_m": 0.0013,
+        "mae_m": 0.001,
+        "bias_m": 0.0007,
+        "peak_timing_error_min": 0.0
+      }
+    },
+    "ar_20221231": {
+      "vertical_datum": "NAVD88",
+      "n_stations": 1,
+      "n_hwm": 0,
+      "stations": [
+        {
+          "station_id": "9414290",
+          "name": "San Francisco (Presidio)",
+          "snap_distance_m": 11.04,
+          "n_samples": 47,
+          "rmse_m": 0.0014,
+          "mae_m": 0.0011,
+          "bias_m": 0.0007,
+          "obs_peak_m": 2.066,
+          "mod_peak_m": 2.0661,
+          "peak_error_m": 0.0001,
+          "obs_peak_time_min": 840.0,
+          "mod_peak_time_min": 840.0,
+          "peak_timing_error_min": 0.0,
+          "nse": 1.0
+        }
+      ],
+      "hwm": null,
+      "summary": {
+        "rmse_m": 0.0014,
+        "mae_m": 0.0011,
+        "bias_m": 0.0007,
+        "peak_timing_error_min": 0.0
+      }
+    },
+    "ar_20230109": {
+      "vertical_datum": "NAVD88",
+      "n_stations": 1,
+      "n_hwm": 0,
+      "stations": [
+        {
+          "station_id": "9414290",
+          "name": "San Francisco (Presidio)",
+          "snap_distance_m": 11.04,
+          "n_samples": 47,
+          "rmse_m": 0.0019,
+          "mae_m": 0.0015,
+          "bias_m": 0.0013,
+          "obs_peak_m": 2.088,
+          "mod_peak_m": 2.0892,
+          "peak_error_m": 0.0012,
+          "obs_peak_time_min": 1200.0,
+          "mod_peak_time_min": 1200.0,
+          "peak_timing_error_min": 0.0,
+          "nse": 1.0
+        }
+      ],
+      "hwm": null,
+      "summary": {
+        "rmse_m": 0.0019,
+        "mae_m": 0.0015,
+        "bias_m": 0.0013,
+        "peak_timing_error_min": 0.0
+      }
+    },
+    "ar_20240204": {
+      "vertical_datum": "NAVD88",
+      "n_stations": 1,
+      "n_hwm": 0,
+      "stations": [
+        {
+          "station_id": "9414290",
+          "name": "San Francisco (Presidio)",
+          "snap_distance_m": 11.04,
+          "n_samples": 47,
+          "rmse_m": 0.0016,
+          "mae_m": 0.0012,
+          "bias_m": 0.0009,
+          "obs_peak_m": 2.24,
+          "mod_peak_m": 2.2411,
+          "peak_error_m": 0.0011,
+          "obs_peak_time_min": 2340.0,
+          "mod_peak_time_min": 2340.0,
+          "peak_timing_error_min": 0.0,
+          "nse": 1.0
+        }
+      ],
+      "hwm": null,
+      "summary": {
+        "rmse_m": 0.0016,
+        "mae_m": 0.0012,
+        "bias_m": 0.0009,
+        "peak_timing_error_min": 0.0
+      }
+    },
+    "ar_20241122": {
+      "vertical_datum": "NAVD88",
+      "n_stations": 1,
+      "n_hwm": 0,
+      "stations": [
+        {
+          "station_id": "9414290",
+          "name": "San Francisco (Presidio)",
+          "snap_distance_m": 11.04,
+          "n_samples": 47,
+          "rmse_m": 0.0013,
+          "mae_m": 0.001,
+          "bias_m": 0.0006,
+          "obs_peak_m": 1.671,
+          "mod_peak_m": 1.672,
+          "peak_error_m": 0.001,
+          "obs_peak_time_min": 2280.0,
+          "mod_peak_time_min": 2340.0,
+          "peak_timing_error_min": 60.0,
+          "nse": 1.0
+        }
+      ],
+      "hwm": null,
+      "summary": {
+        "rmse_m": 0.0013,
+        "mae_m": 0.001,
+        "bias_m": 0.0006,
+        "peak_timing_error_min": 60.0
+      }
+    }
+  }
+}

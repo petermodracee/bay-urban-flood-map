@@ -42,6 +42,7 @@ PERVIOUS_CN_TABLE: dict[int, tuple[float, float, float, float]] = {
 ELEVATED_LAYERS = frozenset({"1", "2", "3", "4"})
 FREEWAY_HIGHWAYS = frozenset({"motorway", "motorway_link", "trunk", "trunk_link"})
 BRIDGE_RAILWAYS = frozenset({"rail", "light_rail"})
+TUNNEL_EXCLUDE_HIGHWAYS = frozenset({"steps", "corridor", "elevator", "platform"})
 SURFACE_HIGHWAYS = frozenset(
     {
         "primary",
@@ -129,13 +130,240 @@ def _extract_linestrings(geom: Any) -> list[LineString]:
     return []
 
 
+PEDESTRIAN_TUNNEL_HIGHWAYS = frozenset(
+    {"footway", "path", "cycleway", "pedestrian", "bridleway"}
+)
+
+
+def identify_tunnel_portals(
+    roads_gdf_utm: gpd.GeoDataFrame,
+    exclude_osm_ids: Sequence[int | str] | None = None,
+    snap_tol_m: float = 1.0,
+) -> list[dict[str, Any]]:
+    """Identify portal-to-portal endpoints and approach lines for covered OSM highway tunnels.
+
+    Covered tunnels (OSM tunnel=yes or covered=yes on highway=*, excluding indoor stairs/corridors)
+    are represented as SFINCS type-2 drainage culverts rather than DEM carvings so tunnel roofs
+    remain intact.
+    """
+    if roads_gdf_utm.empty:
+        return []
+    assert_crs_equals(roads_gdf_utm.crs, "EPSG:26910", "roads_gdf_utm")
+
+    if exclude_osm_ids and "osm_id" in roads_gdf_utm.columns:
+        excluded_set = {str(x).strip() for x in exclude_osm_ids if x is not None}
+        if excluded_set:
+            osm_series = roads_gdf_utm["osm_id"].astype(str).str.strip()
+            roads_gdf_utm = roads_gdf_utm[~osm_series.isin(excluded_set)]
+            if roads_gdf_utm.empty:
+                return []
+
+    has_hw = roads_gdf_utm["highway"].notna() & (
+        ~roads_gdf_utm["highway"].isin(TUNNEL_EXCLUDE_HIGHWAYS)
+    )
+    is_tunnel = roads_gdf_utm["tunnel"].fillna("").astype(str).str.strip().eq("yes")
+    if "covered" in roads_gdf_utm.columns:
+        is_covered = (
+            roads_gdf_utm["covered"].fillna("").astype(str).str.strip().eq("yes")
+        )
+    else:
+        is_covered = False
+
+    tunnel_rows = roads_gdf_utm[has_hw & (is_tunnel | is_covered)]
+    if tunnel_rows.empty:
+        return []
+
+    non_tunnel_rows = roads_gdf_utm[has_hw & (~(is_tunnel | is_covered))]
+    non_tunnel_lines: list[LineString] = []
+    for geom in non_tunnel_rows.geometry:
+        non_tunnel_lines.extend(_extract_linestrings(geom))
+
+    edges: list[tuple[LineString, str, str, float | None, float | None]] = []
+    has_lanes = "lanes" in tunnel_rows.columns
+    has_width = "width" in tunnel_rows.columns
+
+    def _parse_pos_float(val: Any) -> float | None:
+        if val is None:
+            return None
+        txt = str(val).strip().split()[0].replace("m", "")
+        if not txt or txt.lower() == "nan":
+            return None
+        try:
+            f = float(txt)
+            return f if f > 0.0 and math.isfinite(f) else None
+        except ValueError:
+            return None
+
+    for _, row in tunnel_rows.iterrows():
+        hw = str(row.get("highway") or "road").strip()
+        raw_name = row.get("name")
+        label = (
+            str(raw_name).strip()
+            if raw_name is not None and str(raw_name).strip() not in {"", "nan"}
+            else hw
+        )
+        lanes_val = _parse_pos_float(row.get("lanes")) if has_lanes else None
+        width_val = _parse_pos_float(row.get("width")) if has_width else None
+        for line in _extract_linestrings(row.geometry):
+            if line.length >= 1.0:
+                edges.append((line, hw, label, lanes_val, width_val))
+
+    if not edges:
+        return []
+
+    node_coords: list[tuple[float, float]] = []
+
+    def _get_node(pt: tuple[float, float]) -> int:
+        px, py = float(pt[0]), float(pt[1])
+        for idx, (nx, ny) in enumerate(node_coords):
+            if math.hypot(px - nx, py - ny) <= snap_tol_m:
+                return idx
+        node_coords.append((px, py))
+        return len(node_coords) - 1
+
+    edge_nodes: list[tuple[int, int]] = []
+    adj: dict[int, list[tuple[int, int]]] = {}
+    for e_idx, (line, _hw, _lbl, _ln, _wd) in enumerate(edges):
+        u = _get_node(line.coords[0])
+        v = _get_node(line.coords[-1])
+        edge_nodes.append((u, v))
+        adj.setdefault(u, []).append((v, e_idx))
+        adj.setdefault(v, []).append((u, e_idx))
+
+    visited_edges: set[int] = set()
+    portals_out: list[dict[str, Any]] = []
+
+    def _emit(
+        line: LineString,
+        hw: str,
+        label: str,
+        lanes_val: float | None,
+        width_val: float | None,
+    ) -> None:
+        c0 = (float(line.coords[0][0]), float(line.coords[0][1]))
+        c1 = (float(line.coords[-1][0]), float(line.coords[-1][1]))
+        # Outward unit vectors pointing into the approach side (outside the covered tunnel).
+        c0_in = (float(line.coords[1][0]), float(line.coords[1][1]))
+        c1_in = (float(line.coords[-2][0]), float(line.coords[-2][1]))
+        d0 = math.hypot(c0[0] - c0_in[0], c0[1] - c0_in[1]) or 1.0
+        d1 = math.hypot(c1[0] - c1_in[0], c1[1] - c1_in[1]) or 1.0
+        portals_out.append(
+            {
+                "name": label,
+                "highway": hw,
+                "is_pedestrian": hw in PEDESTRIAN_TUNNEL_HIGHWAYS,
+                "lanes": lanes_val,
+                "width_m": width_val,
+                "line": line,
+                "start_pt": Point(c0),
+                "end_pt": Point(c1),
+                "start_outward": ((c0[0] - c0_in[0]) / d0, (c0[1] - c0_in[1]) / d0),
+                "end_outward": ((c1[0] - c1_in[0]) / d1, (c1[1] - c1_in[1]) / d1),
+            }
+        )
+
+    for start_e in range(len(edges)):
+        if start_e in visited_edges:
+            continue
+        comp_nodes: set[int] = set()
+        comp_edges: list[int] = []
+        queue = [edge_nodes[start_e][0]]
+        comp_nodes.add(queue[0])
+        while queue:
+            cur = queue.pop(0)
+            for nxt, e_idx in adj.get(cur, []):
+                if e_idx not in visited_edges:
+                    visited_edges.add(e_idx)
+                    comp_edges.append(e_idx)
+                if nxt not in comp_nodes:
+                    comp_nodes.add(nxt)
+                    queue.append(nxt)
+
+        portals = [n for n in comp_nodes if len(adj.get(n, [])) == 1]
+        comp_hw = edges[comp_edges[0]][1]
+        comp_label = next(
+            (edges[e][2] for e in comp_edges if edges[e][2] != edges[e][1]),
+            edges[comp_edges[0]][2],
+        )
+        comp_lanes = next(
+            (edges[e][3] for e in comp_edges if edges[e][3] is not None), None
+        )
+        comp_width = next(
+            (edges[e][4] for e in comp_edges if edges[e][4] is not None), None
+        )
+
+        if len(comp_edges) == 1:
+            line, hw, lbl, ln, wd = edges[comp_edges[0]]
+            _emit(line, hw, lbl, ln, wd)
+            continue
+
+        if len(portals) < 2:
+            for e_idx in comp_edges:
+                line, hw, lbl, ln, wd = edges[e_idx]
+                _emit(line, hw, lbl, ln, wd)
+            continue
+
+        covered_edges: set[int] = set()
+        portal_pairs = [
+            (portals[i], portals[j])
+            for i in range(len(portals))
+            for j in range(i + 1, len(portals))
+        ]
+        for p_start, p_end in portal_pairs:
+            if len(covered_edges) == len(comp_edges):
+                break
+            parent: dict[int, tuple[int, int] | None] = {p_start: None}
+            bfs_q = [p_start]
+            found = False
+            while bfs_q:
+                cur = bfs_q.pop(0)
+                if cur == p_end:
+                    found = True
+                    break
+                for nxt, e_idx in adj.get(cur, []):
+                    if nxt not in parent:
+                        parent[nxt] = (cur, e_idx)
+                        bfs_q.append(nxt)
+            if not found:
+                continue
+            path_edges: list[tuple[int, int, int]] = []
+            cur = p_end
+            while parent[cur] is not None:
+                prev_node, e_idx = parent[cur]  # type: ignore[misc]
+                path_edges.append((prev_node, cur, e_idx))
+                cur = prev_node
+            path_edges.reverse()
+            if not any(e_idx not in covered_edges for _, _, e_idx in path_edges):
+                continue
+
+            coords: list[tuple[float, float]] = []
+            for prev_node, next_node, e_idx in path_edges:
+                covered_edges.add(e_idx)
+                seg_line = edges[e_idx][0]
+                u, v = edge_nodes[e_idx]
+                seg_coords = [(float(x), float(y)) for x, y in seg_line.coords]
+                if prev_node == v and next_node == u:
+                    seg_coords.reverse()
+                if not coords:
+                    coords.extend(seg_coords)
+                else:
+                    coords.extend(seg_coords[1:])
+            _emit(LineString(coords), comp_hw, comp_label, comp_lanes, comp_width)
+
+    return portals_out
+
+
 def identify_crossing_corridors(
     roads_gdf_utm: gpd.GeoDataFrame,
     bridge_buffer_m: float,
     approach_sample_m: float,
     exclude_osm_ids: Sequence[int | str] | None = None,
 ) -> list[tuple[LineString, Point, Point, str]]:
-    """Identify surface-street corridors passing under freeway/rail bridges or through tunnels."""
+    """Identify open-sky underpass corridors passing under elevated bridge=yes decks.
+
+    Covered tunnels (tunnel=yes / covered=yes) are excluded here so their roofs remain
+    intact in the DEM; they are modeled as SFINCS type-2 culverts in 02_build_sfincs.py.
+    """
     if roads_gdf_utm.empty:
         return []
     assert_crs_equals(roads_gdf_utm.crs, "EPSG:26910", "roads_gdf_utm")
@@ -150,37 +378,38 @@ def identify_crossing_corridors(
 
     layer_str = roads_gdf_utm["layer"].fillna("").astype(str).str.strip()
     is_elevated = roads_gdf_utm["bridge"].notna() | layer_str.isin(ELEVATED_LAYERS)
+    is_tunnel = roads_gdf_utm["tunnel"].fillna("").astype(str).str.strip().eq("yes")
+    if "covered" in roads_gdf_utm.columns:
+        is_covered = (
+            roads_gdf_utm["covered"].fillna("").astype(str).str.strip().eq("yes")
+        )
+    else:
+        is_covered = False
 
-    freeway_bridges = roads_gdf_utm[
+    # Elevated bridge decks: freeways, rail bridges, and surface-street overpasses
+    # (e.g., Halleck St crossing over Presidio Parkway).
+    elevated_bridges = roads_gdf_utm[
         is_elevated
         & (
-            roads_gdf_utm["highway"].isin(FREEWAY_HIGHWAYS)
+            roads_gdf_utm["highway"].isin(FREEWAY_HIGHWAYS | SURFACE_HIGHWAYS)
             | roads_gdf_utm["railway"].isin(BRIDGE_RAILWAYS)
         )
     ]
-    surface_streets = roads_gdf_utm[
-        roads_gdf_utm["highway"].isin(SURFACE_HIGHWAYS) & (~is_elevated)
+    # Open-sky underpass roads: non-elevated surface streets and open depressed freeways,
+    # explicitly excluding covered/tunnel segments.
+    open_under_roads = roads_gdf_utm[
+        roads_gdf_utm["highway"].isin(SURFACE_HIGHWAYS | FREEWAY_HIGHWAYS)
+        & (~is_elevated)
+        & (~(is_tunnel | is_covered))
     ]
 
     corridors: list[tuple[LineString, Point, Point, str]] = []
-
-    # Include explicit surface-street tunnels.
-    surface_tunnels = surface_streets[surface_streets["tunnel"].isin(["yes"])]
-    for _, row in surface_tunnels.iterrows():
-        for line in _extract_linestrings(row.geometry):
-            if line.length < 1.0:
-                continue
-            start_pt = Point(line.coords[0])
-            end_pt = Point(line.coords[-1])
-            label = str(row.get("name") or row.get("highway") or "surface_tunnel")
-            corridors.append((line, start_pt, end_pt, f"tunnel:{label}"))
-
-    if freeway_bridges.empty or surface_streets.empty:
+    if elevated_bridges.empty or open_under_roads.empty:
         return corridors
 
-    bridge_union = freeway_bridges.geometry.union_all().buffer(bridge_buffer_m)
+    bridge_union = elevated_bridges.geometry.union_all().buffer(bridge_buffer_m)
     surface_lines_raw: list[LineString] = []
-    for geom in surface_streets.geometry:
+    for geom in open_under_roads.geometry:
         surface_lines_raw.extend(_extract_linestrings(geom))
     if not surface_lines_raw:
         return corridors
@@ -287,6 +516,56 @@ def _max_centerline_elevation(
     return max(vals) if vals else None
 
 
+def _max_bump_above_grade(
+    dem_m: np.ndarray,
+    transform: Affine,
+    nodata_value: float,
+    line: LineString,
+    z_start: float,
+    z_end: float,
+) -> float | None:
+    height, width = dem_m.shape
+    n_samples = max(5, math.ceil(line.length) + 1)
+    bumps: list[float] = []
+    for frac in np.linspace(0.0, 1.0, n_samples):
+        pt = line.interpolate(float(frac), normalized=True)
+        r, c = rowcol(transform, pt.x, pt.y)
+        if 0 <= r < height and 0 <= c < width:
+            val = float(dem_m[r, c])
+            if val != nodata_value and math.isfinite(val):
+                z_grade = (1.0 - float(frac)) * z_start + float(frac) * z_end
+                bumps.append(val - z_grade)
+    return max(bumps) if bumps else None
+
+
+def _sample_approach_min_elevation(
+    dem_m: np.ndarray,
+    transform: Affine,
+    nodata_value: float,
+    anchor_pt: Point,
+    portal_pt: Point,
+    max_search_m: float = 25.0,
+) -> float | None:
+    """Sample the minimum valid DEM elevation along 0..max_search_m of an underpass approach."""
+    dx = anchor_pt.x - portal_pt.x
+    dy = anchor_pt.y - portal_pt.y
+    dist = math.hypot(dx, dy)
+    if dist < 1e-3:
+        return _sample_local_median(dem_m, transform, nodata_value, anchor_pt)
+    ux, uy = dx / dist, dy / dist
+    search_len = max(dist, max_search_m)
+    samples: list[float] = []
+    n_steps = max(3, math.ceil(search_len / 4.0) + 1)
+    for d in np.linspace(0.0, search_len, n_steps):
+        pt = Point(portal_pt.x + float(d) * ux, portal_pt.y + float(d) * uy)
+        z = _sample_local_median(dem_m, transform, nodata_value, pt)
+        if z is not None:
+            samples.append(z)
+    if not samples:
+        return _sample_local_median(dem_m, transform, nodata_value, anchor_pt)
+    return float(min(samples))
+
+
 def burn_underpasses_into_dem(
     dem_m: np.ndarray,
     transform: Affine,
@@ -295,30 +574,62 @@ def burn_underpasses_into_dem(
     carve_half_width_m: float,
     min_bump_m: float,
     max_bump_m: float | None = 6.0,
+    approach_min_search_m: float = 25.0,
 ) -> tuple[np.ndarray, dict[str, float | int]]:
     """Burn linear street grades downward through artificial bridge/dam spikes in the DEM."""
     out_dem = dem_m.astype(np.float32, copy=True)
     height, width = out_dem.shape
     corridors_burned = 0
     corridors_skipped_max_bump = 0
+    corridors_bypassed_max_bump = 0
     pixels_modified = 0
     max_carve_depth_m = 0.0
 
-    for line, start_pt, end_pt, _label in corridors:
-        z_start = _sample_local_median(out_dem, transform, nodata_value, start_pt)
-        z_end = _sample_local_median(out_dem, transform, nodata_value, end_pt)
+    for line, start_pt, end_pt, label in corridors:
+        if label == "bridge_underpass" and approach_min_search_m > 0.0:
+            z_start = _sample_approach_min_elevation(
+                out_dem,
+                transform,
+                nodata_value,
+                start_pt,
+                Point(line.coords[0]),
+                max_search_m=approach_min_search_m,
+            )
+            z_end = _sample_approach_min_elevation(
+                out_dem,
+                transform,
+                nodata_value,
+                end_pt,
+                Point(line.coords[-1]),
+                max_search_m=approach_min_search_m,
+            )
+        else:
+            z_start = _sample_local_median(out_dem, transform, nodata_value, start_pt)
+            z_end = _sample_local_median(out_dem, transform, nodata_value, end_pt)
         if z_start is None or z_end is None:
             continue
 
-        z_center_max = _max_centerline_elevation(out_dem, transform, nodata_value, line)
-        if z_center_max is None:
-            continue
-        bump_m = z_center_max - max(z_start, z_end)
-        if bump_m < min_bump_m:
-            continue
-        if max_bump_m is not None and bump_m > max_bump_m:
-            corridors_skipped_max_bump += 1
-            continue
+        bypass_max_bump = label.startswith("manual:")
+        if bypass_max_bump:
+            bump_m = _max_bump_above_grade(
+                out_dem, transform, nodata_value, line, z_start, z_end
+            )
+            if bump_m is None or bump_m < min_bump_m:
+                continue
+            if max_bump_m is not None and bump_m > max_bump_m:
+                corridors_bypassed_max_bump += 1
+        else:
+            z_center_max = _max_centerline_elevation(
+                out_dem, transform, nodata_value, line
+            )
+            if z_center_max is None:
+                continue
+            bump_m = z_center_max - max(z_start, z_end)
+            if bump_m < min_bump_m:
+                continue
+            if max_bump_m is not None and bump_m > max_bump_m:
+                corridors_skipped_max_bump += 1
+                continue
 
         corridor_poly = line.buffer(carve_half_width_m)
         minx, miny, maxx, maxy = corridor_poly.bounds
@@ -374,6 +685,7 @@ def burn_underpasses_into_dem(
         "corridors_evaluated": len(corridors),
         "corridors_burned": corridors_burned,
         "corridors_skipped_max_bump": corridors_skipped_max_bump,
+        "corridors_bypassed_max_bump": corridors_bypassed_max_bump,
         "pixels_modified": pixels_modified,
         "max_carve_depth_m": round(max_carve_depth_m, 4),
     }
@@ -823,6 +1135,7 @@ def prep_terrain(config_path: Path, force: bool = False) -> None:
         f"evaluated={burn_stats['corridors_evaluated']}, "
         f"burned={burn_stats['corridors_burned']}, "
         f"skipped_max_bump={burn_stats['corridors_skipped_max_bump']}, "
+        f"bypassed_max_bump={burn_stats['corridors_bypassed_max_bump']}, "
         f"pixels_modified={burn_stats['pixels_modified']}, "
         f"max_carve_depth_m={burn_stats['max_carve_depth_m']}"
     )

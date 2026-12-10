@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>About &mdash; SF Bay Urban Flood Map (v0.6.1)</title>
+    <title>About &mdash; SF Bay Urban Flood Map (v0.7.0)</title>
     <meta
       name="description"
       content="Plain-English guide to how the SF Bay Urban Flood Map models heavy rain, rising Bay tides, and street flooding in San Francisco using LiDAR and SFINCS."
@@ -43,7 +43,7 @@
             "name": "About the SF Bay Urban Flood Map",
             "url": "https://bay-urban-flood-map.pages.dev/about.html",
             "description": "Plain-English guide to how the SF Bay Urban Flood Map models heavy rain, rising Bay tides, and street flooding in San Francisco.",
-            "dateModified": "2026-11-24",
+            "dateModified": "2026-11-29",
             "inLanguage": "en",
             "isPartOf": {
               "@type": "WebSite",
@@ -125,15 +125,15 @@
         <section id="about" class="content-section">
           <h2>About</h2>
           <p>
-            <a href="https://msc.fema.gov/portal/home" target="_blank" rel="noopener noreferrer">FEMA flood maps</a> focus on creeks and the shoreline, while sea level rise (SLR) viewers show higher Bay water without rain. In San Francisco, heavy rain also floods low paved streets far from the water because asphalt cannot soak up rain like parks or soil. When Bay tides run high at the same time, gravity storm drains have a harder time emptying into the Bay.
+            <a href="https://msc.fema.gov/portal/home" target="_blank" rel="noopener noreferrer">FEMA flood maps</a> focus on creeks and the shoreline. Sea level rise viewers show a higher Bay on a dry day. In San Francisco, heavy rain also floods low paved streets far from the Bay because pavement cannot soak up water like soil or grass. When Bay tides are high at the same time, storm drains have a harder time emptying into the Bay.
           </p>
           <p>
-            This map models heavy rain and rising Bay tides together so low spots where water pools show up in one place, both today and with future sea level rise.
+            This map models heavy rain and high Bay tides both separately and together. That way you can see where water pools today and how sea level rise changes it.
           </p>
 
           <div class="callout-warning">
             <p>
-              <strong>Disclaimer:</strong> This is an experimental screening map for general information only. It is <strong>not</strong> an official FEMA floodplain map, does <strong>not</strong> model individual underground storm pipes, and <strong>must not be used for flood insurance, permits, engineering design, or emergency decisions</strong>.
+              <strong>Disclaimer:</strong> This is an experimental map for general information only. It is <strong>not</strong> an official FEMA flood map and does <strong>not</strong> model underground storm pipes. <strong>Never use it for flood insurance, permits, building design, or emergency decisions.</strong>
             </p>
           </div>
         </section>
@@ -141,7 +141,7 @@
         <section id="method" class="content-section">
           <h2>How It Is Made</h2>
           <p>
-            Every flood layer is built from public data using methods from <a href="./methodology.html#sec-references">published flood science</a> and run through <a href="https://sfincs.readthedocs.io/" target="_blank" rel="noopener noreferrer">SFINCS</a>, a free flood model that tracks how water moves over streets and along the shore.
+            Every map layer uses public data and methods from <a href="./methodology.html#sec-references">published flood research</a>. It runs in <a href="https://sfincs.readthedocs.io/" target="_blank" rel="noopener noreferrer">SFINCS</a>, a free flood model that tracks water moving over streets and along the shore.
           </p>
 
           <figure class="diagram-figure">
@@ -257,79 +257,83 @@
               <rect x="536" y="170" width="220" height="88" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" />
               <rect x="536" y="170" width="220" height="3" fill="#0284c7" />
               <text x="548" y="192" fill="#0f172a" font-size="13" font-weight="700">Interactive Flood Map</text>
-              <text x="548" y="212" fill="#475569" font-size="11.5">Peak depths mapped onto</text>
-              <text x="548" y="228" fill="#475569" font-size="11.5">2 m streets, plus Added</text>
-              <text x="548" y="244" fill="#475569" font-size="11.5">SLR Delta map layers.</text>
+              <text x="548" y="212" fill="#475569" font-size="11.5">Peak depths on 2 m streets,</text>
+              <text x="548" y="228" fill="#475569" font-size="11.5">plus Rain/Coast/Compound</text>
+              <text x="548" y="244" fill="#475569" font-size="11.5">SLR Delta &amp; Synergy layers.</text>
             </svg>
             <figcaption>
-              How elevation, land cover, rain, and tide inputs flow through SFINCS into validation checks and web map layers (v0.6).
+              How elevation, land cover, rain, and tide data flow through SFINCS into storm checks and map layers (v0.7.0).
             </figcaption>
           </figure>
 
           <h3 id="surface">Shaping the City Surface</h3>
           <p>
-            The model starts with <a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noopener noreferrer">USGS laser height maps (3DEP)</a> of San Francisco and makes three fixes so water moves over streets the way it does in real life. <a href="https://data.sfgov.org/Geographic-Locations-and-Boundaries/Building-Footprints/ynuv-fyni" target="_blank" rel="noopener noreferrer">DataSF building footprints</a> are raised so water runs around buildings instead of pooling inside them. Highway overpasses from <a href="https://www.openstreetmap.org/" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> are cleared out so laser-scanned bridge decks do not act like fake dams. Along the shoreline, seawalls and levees are held at their true heights using the <a href="https://www.sfei.org/data/sf-bay-shore-inventory-gis-data" target="_blank" rel="noopener noreferrer">San Francisco Bay Shore Inventory</a> from the San Francisco Estuary Institute (SFEI) so Bay water cannot leak inland too early.
+            The model starts with <a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noopener noreferrer">USGS laser height maps (3DEP)</a> of San Francisco and makes three fixes so water moves over streets like it does in real life. First, <a href="https://data.sfgov.org/Geographic-Locations-and-Boundaries/Building-Footprints/ynuv-fyni" target="_blank" rel="noopener noreferrer">DataSF building footprints</a> are raised so water flows around buildings instead of pooling inside them. Second, highway overpasses from <a href="https://www.openstreetmap.org/" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> are cleared out so bridge decks do not act like fake dams. Third, seawalls and levees along the shore are set to their real heights using the <a href="https://www.sfei.org/data/sf-bay-shore-inventory-gis-data" target="_blank" rel="noopener noreferrer">San Francisco Bay Shore Inventory</a> from SFEI so Bay water does not leak inland too early.
           </p>
 
           <h3 id="rain-drains">Rain, Storm Drains, and Rising Tides</h3>
           <p>
-            Past storms use hourly <a href="https://www.nssl.noaa.gov/projects/mrms/" target="_blank" rel="noopener noreferrer">NOAA weather radar (MRMS)</a>. Future map layers are "what-if" stress tests that pair a heavy 10-year or 100-year rainstorm from <a href="https://hdsc.nws.noaa.gov/pfds/" target="_blank" rel="noopener noreferrer">NOAA Atlas 14</a> with a very high Bay tide at the same time. Because peak rain and peak tides do not always hit together, these layers show what happens if both strike at once rather than a single official "100-year flood." Parks and yards soak up part of the rain based on <a href="https://www.nrcs.usda.gov/resources/data-and-reports/soil-survey-geographic-database-ssurgo" target="_blank" rel="noopener noreferrer">USDA soil maps</a>.
+            Past storms use hourly <a href="https://www.nssl.noaa.gov/projects/mrms/" target="_blank" rel="noopener noreferrer">NOAA weather radar (MRMS)</a>. Future layers are "what-if" tests that pair a heavy 10-year or 100-year rainstorm from <a href="https://hdsc.nws.noaa.gov/pfds/" target="_blank" rel="noopener noreferrer">NOAA Atlas 14</a> with a high Bay tide at the same time. Peak rain and peak tides do not always hit together, so these layers show a worst-case overlap, not an official "100-year flood" forecast. Parks and yards soak up part of the rain based on <a href="https://www.nrcs.usda.gov/resources/data-and-reports/soil-survey-geographic-database-ssurgo" target="_blank" rel="noopener noreferrer">USDA soil maps</a>.
           </p>
           <p>
-            Because no single public map covers every storm pipe across the Bay Area, the project includes four ways to represent storm drains:
+            No single public map covers every underground storm pipe across the Bay Area. To work around this, the project supports four ways to estimate storm drains:
           </p>
           <ul>
-            <li>A steady working drain setting that takes away 0.2 inches (5 mm) of rain per hour across land (used in San Francisco to match hourly radar storms, rather than measuring exact pipe sizes).</li>
-            <li>A paved-area drain model using <a href="https://www.mrlc.gov/" target="_blank" rel="noopener noreferrer">USGS land-cover maps</a> to remove more rain on dense streets and less in parks.</li>
-            <li>A tide-locked drain model that slows down shoreline drainage when high Bay tides push back against gravity pipes.</li>
-            <li>Local city drain and pump maps for future Bay Area towns that publish open pipe data.</li>
+            <li>A steady drain rate that takes away 0.2 inches (5 mm) of rain per hour across land. This is a simple stand-in used for San Francisco, not a map of real pipe sizes.</li>
+            <li>A paved-area drain option using <a href="https://www.mrlc.gov/" target="_blank" rel="noopener noreferrer">USGS land-cover maps</a> to drain more water on paved streets and less in parks.</li>
+            <li>A tide-locked drain option that slows down shoreline drainage when high Bay tides push back on pipes.</li>
+            <li>Local city drain and pump maps for Bay Area towns that share open pipe data.</li>
           </ul>
           <p>
-            The paved-area, tide-locked, and wet-soil options were all tested on past San Francisco storms. In San Francisco, pulling extra water out of paved low spots hid real street flooding, so the steady drain rate gave the best match. The other drain options remain ready for flatter East Bay and South Bay towns next.
+            We tested the paved-area, tide-locked, and wet-soil options on past San Francisco storms. Draining extra water from paved low spots erased real street flooding, so the steady drain rate gave the best match. The other options are still built in for flatter East Bay and South Bay towns later.
           </p>
           <p>
-            At the shoreline, the model uses <a href="https://tidesandcurrents.noaa.gov/stationhome.html?id=9414290" target="_blank" rel="noopener noreferrer">NOAA tide gauges</a> and adds +1, +3, or +5 feet of sea level rise based on <a href="https://opc.ca.gov/2024/06/final-2024-sea-level-rise-guidance/" target="_blank" rel="noopener noreferrer">2024 California state guidance</a>.
+            At the shoreline, the model uses <a href="https://tidesandcurrents.noaa.gov/stationhome.html?id=9414290" target="_blank" rel="noopener noreferrer">NOAA tide gauges</a> and adds +1, +3, or +5 feet of sea level rise using <a href="https://opc.ca.gov/2024/06/final-2024-sea-level-rise-guidance/" target="_blank" rel="noopener noreferrer">2024 California state guidance</a>.
           </p>
 
           <h3 id="tuning">Checking and Tuning the Model</h3>
           <p>
-            Before final maps are published, the 3D surface is checked against past storms to catch terrain mistakes, such as a mall walkway mistakenly cut like a highway bridge. Drain and soil changes are then tested one at a time on real storms and kept only when they improve more than one check without making others worse. The finished settings are also tested on storms that were never used during setup.
+            Before publishing a map, we check the ground surface against past storms to catch mistakes, like a mall walkway accidentally cut like a highway bridge. Drain and soil changes are tested one at a time on real storms. We only keep a change if it improves multiple checks without hurting others. Then we test the finished settings on storms we held back (November 2024 was never used during setup at all).
           </p>
         </section>
 
         <section id="output" class="content-section">
           <h2>Reading the Results</h2>
           <p>
-            Every colored spot shows the deepest water reached at any point during the storm, not how long the street stays flooded. Puddles shallower than 2 inches are hidden so normal wet pavement does not clutter the map.
+            Every colored spot shows the deepest water reached at any point during the storm, not how long the street stayed flooded. Puddles shallower than 2 inches are hidden so normal wet pavement does not clutter the map.
           </p>
           <p>
-            <strong>Total Depth</strong> (blue) shows all standing water from rain and Bay tides together. Switching to <strong>Added SLR Delta</strong> (orange to red) subtracts today's storm so only the extra flooding caused by sea level rise appears, making it easier to spot low streets where higher tides block drainage even away from the shore.
+            Use the <strong>Hazard Mode</strong> switch at the top of the sidebar to pick <strong>Rain Only</strong> (heavy rain with a calm, average Bay), <strong>Compound</strong> (rain and Bay tides together, the default), or <strong>Coast Only</strong> (high winter storm tides or a 100-year coastal surge with no rain).
           </p>
           <p>
-            Click any flooded area to check its modeled depth in inches and feet, or turn on the <strong>Validation Overlays</strong> in the map sidebar to compare the model directly against real 311 calls, emergency road calls, NOAA tide gauges, and the San Francisco Public Utilities Commission (SFPUC) 100-year flood map.
+            <strong>Depth</strong> (blue) shows total standing water. <strong>SLR Delta</strong> (orange to red) subtracts today's storm so you only see the extra water from sea level rise. In Compound mode, <strong>Synergy</strong> (pink to magenta) shows spots where rain and high tides pile up together to make water deeper than either one alone.
+          </p>
+          <p>
+            Click any flooded spot to see its modeled depth in inches and feet. In Compound mode, the popup also splits that depth into rain alone, coast alone, and extra synergy. You can also turn on <strong>Validation Overlays</strong> in the sidebar to compare the map against real 311 calls, emergency road calls, NOAA tide gauges, and the San Francisco Public Utilities Commission (SFPUC) 100-year flood map.
           </p>
 
           <h3 id="validation">How Well Does It Match Real San Francisco Storms?</h3>
           <p>
-            The map was tested against five real San Francisco storms, including two storms kept completely untouched during setup as a fair check:
+            We tested the map against five real San Francisco winter storms. Three were used during setup and two were held back for testing (November 2024 was never used during setup; February 2024 was only used in an earlier rain-radar check):
           </p>
           <ul>
-            <li>During the three heaviest setup storms, the map caught 54%&ndash;59% of real <a href="https://data.sfgov.org/City-Infrastructure/311-Cases/vw6y-z8j6" target="_blank" rel="noopener noreferrer">SF 311 flood calls</a> within 80 feet (25 m), and 70%&ndash;83% within 165 feet (50 m) across all four major storms.</li>
-            <li>On the untouched heavy November 22, 2024 storm (536 calls), the map caught 57% of calls within 80 feet and did 2.6&times; better than random street spots right on the exact spot.</li>
-            <li>During a lighter untouched February 2024 storm, rain fell mostly slower than the model's steady drain setting, so the map missed isolated puddles caused by clogged drains or downed trees.</li>
-            <li>The map lined up with 46%&ndash;56% of emergency traffic-hazard and water-rescue calls during the major storms, and its Bay edge water heights closely followed the <a href="https://tidesandcurrents.noaa.gov/stationhome.html?id=9414290" target="_blank" rel="noopener noreferrer">Presidio NOAA tide gauge</a> (within a tenth of an inch).</li>
+            <li>Splitting rain from Bay tides shows that 54%&ndash;83% of the flooded area in San Francisco's four major storms came from rain pooling on streets. Comparing the 100-year <strong>Rain Only</strong> map against SFPUC's storm flood map also cuts out shoreline mismatches and makes the two maps line up better.</li>
+            <li>During the three setup storms, the map caught 35%&ndash;59% of real <a href="https://data.sfgov.org/City-Infrastructure/311-Cases/vw6y-z8j6" target="_blank" rel="noopener noreferrer">SF 311 flood calls</a> within 80 feet (54%&ndash;59% in the two heaviest storms, and 35% in the lighter January 2023 storm). Within 165 feet, it caught 70%&ndash;83% of calls across all four major storms.</li>
+            <li>In the untouched heavy November 22, 2024 storm (536 calls), the map caught 57% of calls within 80 feet. It was also 2.4 times more likely to show water right at a 311 call than at a random street spot.</li>
+            <li>In a lighter February 2024 test storm, rain fell slower than the model's steady drain rate for most of the storm, so almost no water was left to pool on streets. Clogged drains or fallen trees might explain some of those calls, though we did not sort the call types to check.</li>
+            <li>The map lined up with 24%&ndash;56% of emergency traffic-hazard and water-rescue calls within 80 feet across the four major storms (46%&ndash;56% in the three heaviest). We also checked that the Bay water level at the Presidio stayed within a tenth of an inch of the <a href="https://tidesandcurrents.noaa.gov/stationhome.html?id=9414290" target="_blank" rel="noopener noreferrer">Presidio NOAA tide gauge</a>. Because that gauge feeds directly into the model, this only confirms the tide input worked right, not how well the model predicts.</li>
           </ul>
 
           <h3 id="limits">What This Map Cannot Do</h3>
           <ul>
-            <li>It does not map underground pipes, so it cannot predict a single clogged catch basin or a backed-up sewer line under one building.</li>
-            <li>It models Bay tides and storm surge, not large Pacific Ocean waves crashing onto Ocean Beach.</li>
-            <li>Future rain maps depend a lot on how fast the rain falls during the storm: spreading the same 100-year rainfall out more evenly instead of packing it into a short downpour shrinks the flooded area by almost half.</li>
-            <li>It is an experimental screening map only &mdash; <strong>never</strong> use it for official flood insurance, permits, engineering design, or emergency decisions.</li>
+            <li>It does not map underground pipes, so it cannot predict a clogged street drain or a backed-up sewer line under one building.</li>
+            <li>It models still-water Bay tides and storm surge, not open-coast Pacific wave setup and runup (Ocean Beach, Fort Funston, Baker Beach), so coastal flooding there is likely underestimated (see <a href="https://www.usgs.gov/centers/pcmsc/science/coastal-storm-modeling-system-cosmos" target="_blank" rel="noopener noreferrer">USGS CoSMoS</a> / <a href="https://ourcoastourfuture.org/" target="_blank" rel="noopener noreferrer">Our Coast, Our Future</a>).</li>
+            <li>Future rain maps depend heavily on how fast the rain falls. Spreading the same 100-year rainfall out more evenly instead of packing it into a short downpour cuts the flooded area almost in half.</li>
+            <li>It is an experimental map only. <strong>Never</strong> use it for official flood insurance, permits, building design, or emergency decisions.</li>
           </ul>
 
           <p>
-            For the equations, full test tables, and scientific references, see the <a href="./methodology.html">Methodology</a> page.
+            For the full math, test tables, and scientific sources, see the <a href="./methodology.html">Methodology</a> page.
           </p>
         </section>
       </article>
@@ -337,7 +341,7 @@
 
     <footer class="site-footer">
       <div class="footer-inner">
-        <span>SF Bay Urban Flood Map &middot; v0.6.1 &middot; Code: Apache-2.0 &middot; Docs &amp; Data: CC BY 4.0</span>
+        <span>SF Bay Urban Flood Map &middot; v0.7.0 &middot; Code: Apache-2.0 &middot; Docs &amp; Data: CC BY 4.0</span>
         <nav class="footer-links" aria-label="Footer navigation">
           <a href="./">Flood Map</a>
           <a href="./about.html">About</a>

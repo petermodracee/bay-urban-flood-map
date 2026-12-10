@@ -116,7 +116,7 @@ collect_urls(manifest.get("overlays", {}))
 if not urls:
     sys.exit("Error: manifest.json contains no scenario or overlay asset URLs.")
 
-seen = set()
+seen = {}
 resolved = []
 expected_prefix_a = f"/data/{version}/"
 expected_prefix_b = f"{version}/"
@@ -128,8 +128,11 @@ for url in urls:
         )
     filename = os.path.basename(url)
     if filename in seen:
-        continue
-    seen.add(filename)
+        sys.exit(
+            f"Error: duplicate asset basename '{filename}' in manifest.json "
+            f"(from '{seen[filename]}' and '{url}')."
+        )
+    seen[filename] = url
     candidate_flat = os.path.join(data_dir, filename)
     candidate_ver = os.path.join(data_dir, version, filename)
     if os.path.isfile(candidate_ver):
@@ -202,13 +205,11 @@ upload_file() {
     --remote
 }
 
-FIRST_ASSET_NAME="${ASSET_FILES[0]%%$'\t'*}"
 if [[ "${DRY_RUN}" == "1" ]]; then
   echo "[dry-run] Bucket: r2://${BUCKET_NAME} | Version: ${VERSION}"
 else
-  echo "Checking that prefix ${VERSION}/ does not already exist in r2://${BUCKET_NAME}..."
+  echo "Checking that ${VERSION}/manifest.json does not already exist in r2://${BUCKET_NAME}..."
   check_key_absent "${VERSION}/manifest.json"
-  check_key_absent "${VERSION}/${FIRST_ASSET_NAME}"
 fi
 
 SAMPLE_COG_KEY=""
@@ -239,9 +240,14 @@ if [[ "${DRY_RUN}" != "1" && -n "${PUBLIC_URL}" ]]; then
   if [[ -n "${SAMPLE_COG_KEY}" ]]; then
     SAMPLE_COG="${PUBLIC_URL%/}/${SAMPLE_COG_KEY}"
     echo "Verifying HTTP Range (206 Partial Content) and CORS on ${SAMPLE_COG}..."
-    curl -fsSI \
+    RANGE_HEADERS="$(curl -fsS -D - -o /dev/null \
       -H "Range: bytes=0-16383" \
       -H "Origin: https://bay-urban-flood-map.pages.dev" \
-      "${SAMPLE_COG}" | grep -iE "^(HTTP/|accept-ranges|content-range|content-type|cache-control|access-control-allow-origin)"
+      "${SAMPLE_COG}")"
+    printf '%s\n' "${RANGE_HEADERS}" | grep -iE "^(HTTP/|accept-ranges|content-range|content-type|cache-control|access-control-allow-origin)"
+    if ! printf '%s\n' "${RANGE_HEADERS}" | grep -qiE "^HTTP/[0-9.]+ 206"; then
+      echo "Error: expected HTTP 206 Partial Content from ranged GET on ${SAMPLE_COG}." >&2
+      exit 1
+    fi
   fi
 fi

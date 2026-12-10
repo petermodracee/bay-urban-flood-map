@@ -17,6 +17,8 @@ project:
       x_epsg26910: 547016.8
       y_epsg26910: 4184458.7
       mhhw_m: 1.798
+      msl_m: 0.969
+      surge_100yr_m: 0.79
       tidal_amp_m: 0.829
       phase_lag_min: 0.0
     - id: "9414750"
@@ -24,6 +26,8 @@ project:
       x_epsg26910: 561625.5
       y_epsg26910: 4180743.7
       mhhw_m: 1.941
+      msl_m: 0.981
+      surge_100yr_m: 0.84
       tidal_amp_m: 0.960
       phase_lag_min: 18.0
     - id: "9414863"
@@ -31,6 +35,8 @@ project:
       x_epsg26910: 552729.9
       y_epsg26910: 4198029.3
       mhhw_m: 1.846
+      msl_m: 0.996
+      surge_100yr_m: 0.81
       tidal_amp_m: 0.850
       phase_lag_min: 24.0
     - id: "9414523"
@@ -38,6 +44,8 @@ project:
       x_epsg26910: 569653.7
       y_epsg26910: 4151388.8
       mhhw_m: 2.140
+      msl_m: 0.982
+      surge_100yr_m: 0.91
       tidal_amp_m: 1.158
       phase_lag_min: 60.0
 
@@ -174,6 +182,7 @@ slr_increments:
   slr_0ft:
     slr_ft: 0.0
     slr_m: 0.0
+    coastal_tier: "winter_tide"
     opc_2024_pathway: "Baseline (Present Day)"
     opc_2024_horizon: "2020"
     tide_method: "synthetic_semidiurnal"
@@ -187,6 +196,7 @@ slr_increments:
   slr_1ft:
     slr_ft: 1.0
     slr_m: 0.3048
+    coastal_tier: "winter_tide"
     opc_2024_pathway: "2024 CA OPC Intermediate (~2050) / Intermediate-High (~2040)"
     opc_2024_horizon: "2040-2050"
     tide_method: "synthetic_semidiurnal"
@@ -200,6 +210,7 @@ slr_increments:
   slr_3ft:
     slr_ft: 3.0
     slr_m: 0.9144
+    coastal_tier: "winter_tide"
     opc_2024_pathway: "2024 CA OPC Intermediate (~2100) / Intermediate-High (~2080)"
     opc_2024_horizon: "2080-2100"
     tide_method: "synthetic_semidiurnal"
@@ -213,6 +224,7 @@ slr_increments:
   slr_5ft:
     slr_ft: 5.0
     slr_m: 1.5240
+    coastal_tier: "winter_tide"
     opc_2024_pathway: "2024 CA OPC Intermediate-High (~2100)"
     opc_2024_horizon: "2100"
     tide_method: "synthetic_semidiurnal"
@@ -226,94 +238,282 @@ slr_increments:
   tide_ar_20221231:
     slr_ft: 0.0
     slr_m: 0.0
+    coastal_tier: "observed"
     opc_2024_pathway: "Observed Hindcast (NOAA Multi-Gauge)"
     opc_2024_horizon: "2022-12-31"
     tide_method: "noaa_coops"
     begin_date: "20221231"
     end_date: "20230101"
+    duration_hr: 48
     reference_time_utc: "2022-12-31T00:00:00"
     tidal_hydrograph_file: "data/raw/sf_citywide/sf_tide_obs_20221231.csv"
   tide_ar_20211024:
     slr_ft: 0.0
     slr_m: 0.0
+    coastal_tier: "observed"
     opc_2024_pathway: "Observed Hindcast (NOAA Multi-Gauge)"
     opc_2024_horizon: "2021-10-24"
     tide_method: "noaa_coops"
     begin_date: "20211024"
     end_date: "20211025"
+    duration_hr: 48
     reference_time_utc: "2021-10-24T00:00:00"
     tidal_hydrograph_file: "data/raw/sf_citywide/sf_tide_obs_20211024.csv"
   tide_ar_20230109:
     slr_ft: 0.0
     slr_m: 0.0
+    coastal_tier: "observed"
     opc_2024_pathway: "Observed Hindcast (NOAA Multi-Gauge)"
     opc_2024_horizon: "2023-01-09"
     tide_method: "noaa_coops"
     begin_date: "20230109"
     end_date: "20230110"
+    duration_hr: 48
     reference_time_utc: "2023-01-09T00:00:00"
     tidal_hydrograph_file: "data/raw/sf_citywide/sf_tide_obs_20230109.csv"
   tide_ar_20240204:
     slr_ft: 0.0
     slr_m: 0.0
+    coastal_tier: "observed"
     opc_2024_pathway: "Observed Hindcast (NOAA Multi-Gauge)"
     opc_2024_horizon: "2024-02-04"
     tide_method: "noaa_coops"
     begin_date: "20240204"
     end_date: "20240205"
+    duration_hr: 48
     reference_time_utc: "2024-02-04T00:00:00"
     tidal_hydrograph_file: "data/raw/sf_citywide/sf_tide_obs_20240204.csv"
   tide_ar_20241122:
     slr_ft: 0.0
     slr_m: 0.0
+    coastal_tier: "observed"
     opc_2024_pathway: "Observed Hindcast (NOAA Multi-Gauge)"
     opc_2024_horizon: "2024-11-22"
     tide_method: "noaa_coops"
     begin_date: "20241122"
     end_date: "20241123"
+    duration_hr: 48
     reference_time_utc: "2024-11-22T00:00:00"
     tidal_hydrograph_file: "data/raw/sf_citywide/sf_tide_obs_20241122.csv"
+  constant_msl:
+    slr_ft: 0.0
+    slr_m: 0.0
+    opc_2024_pathway: "Constant MSL (Rain-Only Coastal Boundary)"
+    opc_2024_horizon: "Baseline"
+    tide_method: "constant_msl"
+    msl_m: 0.969
+    timestep_min: 60
+    duration_hr: 48
+    tidal_hydrograph_file: "data/raw/sf_citywide/sf_tide_constant_msl.csv"
+  surge_100yr_slr0ft:
+    slr_ft: 0.0
+    slr_m: 0.0
+    coastal_tier: "surge_100yr"
+    opc_2024_pathway: "Baseline (Present Day)"
+    opc_2024_horizon: "2020"
+    tide_method: "surge_100yr"
+    mhhw_m: 1.798
+    surge_m: 0.79
+    tidal_amp_m: 0.829
+    peak_time_hr: 12.0
+    timestep_min: 10
+    duration_hr: 24
+    tidal_hydrograph_file: "data/raw/sf_citywide/sf_tide_surge_100yr_slr0ft.csv"
+  surge_100yr_slr1ft:
+    slr_ft: 1.0
+    slr_m: 0.3048
+    coastal_tier: "surge_100yr"
+    opc_2024_pathway: "2024 CA OPC Intermediate (~2050) / Intermediate-High (~2040)"
+    opc_2024_horizon: "2040-2050"
+    tide_method: "surge_100yr"
+    mhhw_m: 1.798
+    surge_m: 0.79
+    tidal_amp_m: 0.829
+    peak_time_hr: 12.0
+    timestep_min: 10
+    duration_hr: 24
+    tidal_hydrograph_file: "data/raw/sf_citywide/sf_tide_surge_100yr_slr1ft.csv"
+  surge_100yr_slr3ft:
+    slr_ft: 3.0
+    slr_m: 0.9144
+    coastal_tier: "surge_100yr"
+    opc_2024_pathway: "2024 CA OPC Intermediate (~2100) / Intermediate-High (~2080)"
+    opc_2024_horizon: "2080-2100"
+    tide_method: "surge_100yr"
+    mhhw_m: 1.798
+    surge_m: 0.79
+    tidal_amp_m: 0.829
+    peak_time_hr: 12.0
+    timestep_min: 10
+    duration_hr: 24
+    tidal_hydrograph_file: "data/raw/sf_citywide/sf_tide_surge_100yr_slr3ft.csv"
+  surge_100yr_slr5ft:
+    slr_ft: 5.0
+    slr_m: 1.5240
+    coastal_tier: "surge_100yr"
+    opc_2024_pathway: "2024 CA OPC Intermediate-High (~2100)"
+    opc_2024_horizon: "2100"
+    tide_method: "surge_100yr"
+    mhhw_m: 1.798
+    surge_m: 0.79
+    tidal_amp_m: 0.829
+    peak_time_hr: 12.0
+    timestep_min: 10
+    duration_hr: 24
+    tidal_hydrograph_file: "data/raw/sf_citywide/sf_tide_surge_100yr_slr5ft.csv"
 
 scenarios:
   - id: sf_citywide_100yr_slr0ft
+    mode: compound
+    coastal_tier: winter_tide
     rain: rain_100yr
     slr: slr_0ft
   - id: sf_citywide_ar_20221231
+    mode: compound
+    coastal_tier: observed
     rain: rain_ar_20221231
     slr: tide_ar_20221231
   - id: sf_citywide_ar_20211024
+    mode: compound
+    coastal_tier: observed
     rain: rain_ar_20211024
     slr: tide_ar_20211024
   - id: sf_citywide_ar_20230109
+    mode: compound
+    coastal_tier: observed
     rain: rain_ar_20230109
     slr: tide_ar_20230109
   - id: sf_citywide_ar_20240204
+    mode: compound
+    coastal_tier: observed
     rain: rain_ar_20240204
     slr: tide_ar_20240204
   - id: sf_citywide_ar_20241122
+    mode: compound
+    coastal_tier: observed
     rain: rain_ar_20241122
     slr: tide_ar_20241122
   - id: sf_citywide_100yr_slr1ft
+    mode: compound
+    coastal_tier: winter_tide
     rain: rain_100yr
     slr: slr_1ft
   - id: sf_citywide_100yr_slr3ft
+    mode: compound
+    coastal_tier: winter_tide
     rain: rain_100yr
     slr: slr_3ft
   - id: sf_citywide_100yr_slr5ft
+    mode: compound
+    coastal_tier: winter_tide
     rain: rain_100yr
     slr: slr_5ft
   - id: sf_citywide_10yr_slr0ft
+    mode: compound
+    coastal_tier: winter_tide
     rain: rain_10yr
     slr: slr_0ft
   - id: sf_citywide_10yr_slr1ft
+    mode: compound
+    coastal_tier: winter_tide
     rain: rain_10yr
     slr: slr_1ft
   - id: sf_citywide_10yr_slr3ft
+    mode: compound
+    coastal_tier: winter_tide
     rain: rain_10yr
     slr: slr_3ft
   - id: sf_citywide_10yr_slr5ft
+    mode: compound
+    coastal_tier: winter_tide
     rain: rain_10yr
     slr: slr_5ft
+  # v0.7 Rain-Only scenarios (constant MSL coastal boundary)
+  - id: sf_citywide_10yr_rain
+    mode: rain
+    rain: rain_10yr
+    slr: constant_msl
+  - id: sf_citywide_100yr_rain
+    mode: rain
+    rain: rain_100yr
+    slr: constant_msl
+  - id: sf_citywide_ar_20211024_rain
+    mode: rain
+    rain: rain_ar_20211024
+    slr: constant_msl
+  - id: sf_citywide_ar_20221231_rain
+    mode: rain
+    rain: rain_ar_20221231
+    slr: constant_msl
+  - id: sf_citywide_ar_20230109_rain
+    mode: rain
+    rain: rain_ar_20230109
+    slr: constant_msl
+  - id: sf_citywide_ar_20241122_rain
+    mode: rain
+    rain: rain_ar_20241122
+    slr: constant_msl
+  # v0.7 Coast-Only scenarios (zero rainfall)
+  - id: sf_citywide_coast_winter_tide_slr0ft
+    mode: coast
+    coastal_tier: winter_tide
+    rain: null
+    slr: slr_0ft
+  - id: sf_citywide_coast_winter_tide_slr1ft
+    mode: coast
+    coastal_tier: winter_tide
+    rain: null
+    slr: slr_1ft
+  - id: sf_citywide_coast_winter_tide_slr3ft
+    mode: coast
+    coastal_tier: winter_tide
+    rain: null
+    slr: slr_3ft
+  - id: sf_citywide_coast_winter_tide_slr5ft
+    mode: coast
+    coastal_tier: winter_tide
+    rain: null
+    slr: slr_5ft
+  - id: sf_citywide_coast_surge_100yr_slr0ft
+    mode: coast
+    coastal_tier: surge_100yr
+    rain: null
+    slr: surge_100yr_slr0ft
+  - id: sf_citywide_coast_surge_100yr_slr1ft
+    mode: coast
+    coastal_tier: surge_100yr
+    rain: null
+    slr: surge_100yr_slr1ft
+  - id: sf_citywide_coast_surge_100yr_slr3ft
+    mode: coast
+    coastal_tier: surge_100yr
+    rain: null
+    slr: surge_100yr_slr3ft
+  - id: sf_citywide_coast_surge_100yr_slr5ft
+    mode: coast
+    coastal_tier: surge_100yr
+    rain: null
+    slr: surge_100yr_slr5ft
+  - id: sf_citywide_ar_20211024_coast
+    mode: coast
+    coastal_tier: observed
+    rain: null
+    slr: tide_ar_20211024
+  - id: sf_citywide_ar_20221231_coast
+    mode: coast
+    coastal_tier: observed
+    rain: null
+    slr: tide_ar_20221231
+  - id: sf_citywide_ar_20230109_coast
+    mode: coast
+    coastal_tier: observed
+    rain: null
+    slr: tide_ar_20230109
+  - id: sf_citywide_ar_20241122_coast
+    mode: coast
+    coastal_tier: observed
+    rain: null
+    slr: tide_ar_20241122
 
 paths:
   raw_dir: "data/raw/sf_citywide"
@@ -373,6 +573,34 @@ sfincs_model:
   cn_reproj_method: "med"
   outflow_perimeter_bounds: true
   coastal_bound_zmax_m: 0.5
+  # Covered highway/footway tunnels and Lobos Creek culvert modeled as native SFINCS type-2
+  # bidirectional drainage structures (culverts) instead of DEM carving so tunnel roofs stay intact.
+  # Culvert capacity parameter par1 = mu * A * sqrt(2g) with mu = 0.6, g = 9.81 m/s^2 (SFINCS sfincs.drn).
+  # Pumped low points (I-280 Daly City sag, Cesar Chavez pit, Geary/Fillmore sag, Presidio Battery EB
+  # east-approach sag, BART/Muni/Caltrain portals) are out of scope (backlog v0.8).
+  culverts:
+    enabled: true
+    mu: 0.6
+    # Road tunnels: A from OSM width/lanes if tagged, else default 2 lanes x 3.7 m x 4.5 m = 33.3 m^2 (par1 = 88.5 m^3/s).
+    road_default_lanes: 2
+    road_lane_width_m: 3.7
+    road_clearance_m: 4.5
+    # Pedestrian/cycleway underpasses (e.g., Alvord Lake Bridge ~4 m x 3 m arch): A = pi/4 * 4 * 3 = 9.42 m^2 (par1 = 25.05 m^3/s).
+    pedestrian_width_m: 4.0
+    pedestrian_height_m: 3.0
+    pedestrian_arch_factor: 0.7853981634  # pi/4 for arched underpass cross-section
+    capacity_scale: 1.0
+    manual_culverts:
+      # Lobos Creek culvert under Lincoln Blvd embankment toward Baker Beach (FP cluster #9):
+      # ASSUMPTION: actual culvert dimensions unknown; assumed 2.0 m diameter circular pipe
+      # (A = pi * 1.0^2 = 3.14 m^2, par1 = 0.6 * A * sqrt(2g) = 8.35 m^3/s).
+      # Connects upstream pond bottom (z=13.10 m) north under Lincoln Blvd & downstream berm
+      # to the open Lobos Creek channel (z=9.83 m).
+      - name: "lobos_creek_lincoln_blvd"
+        diameter_m: 2.0  # ASSUMPTION: 2 m diameter circular culvert
+        coords_epsg26910:
+          - [545461.0, 4182355.0]  # Upstream pond bottom (37.78742, -122.48369, z=13.10 m)
+          - [545411.0, 4182577.0]  # Downstream Lobos Creek channel (37.78943, -122.48425, z=9.83 m)
   quadtree:
     enabled: false
     base_resolution_m: 40.0
@@ -453,6 +681,9 @@ export:
   min_depth_m: 0.05
   nodata_value: -9999.0
   mask_open_water: true
+  osm_water_pbf_source: "data/raw/sf_citywide/SanFrancisco.osm.pbf"
+  display_water_mask_file: "data/processed/sf_citywide/sf_citywide_display_water_mask_2m.tif"
+  wse_extend_cells: 2
   cog_blocksize: 256
   benchmark_geojson_file: "data/web_outputs/sf_sfpuc_100yr_benchmark.geojson"
   benchmark_simplify_tolerance_m: 1.0
@@ -463,7 +694,7 @@ export:
   dem_cog_file: "data/web_outputs/sf_hydro_dem_3857.tif"
   holdout_storms: ["ar_20240204"]
   manifest_file: "data/web_outputs/manifest.json"
-  manifest_version: "v0.6.1"
+  manifest_version: "v0.7.0"
   license: "CC-BY-4.0"
   attribution: "SF Bay Urban Flood Map (Peter Modracee). Includes data © OpenStreetMap contributors (ODbL); see ATTRIBUTION.md."
   web_data_url_prefix: "/data"
