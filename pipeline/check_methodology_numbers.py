@@ -27,6 +27,9 @@ DEFAULT_BOOTSTRAP_JSON = (
 DEFAULT_NULL_JSON = (
     REPO_ROOT / "benchmark" / "sf_v1" / "scores" / "null_fillsink_bare_v0.7.0.json"
 )
+DEFAULT_COMBINED_JSON = (
+    REPO_ROOT / "benchmark" / "sf_v1" / "scores" / "combined_rank_v0.7.1.json"
+)
 DEFAULT_DECOMP_MD = (
     REPO_ROOT / "docs" / "reports" / "sf_v07_hazard_decomposition_report.md"
 )
@@ -174,6 +177,7 @@ def verify_methodology_numbers(
     decomp_path: Path = DEFAULT_DECOMP_MD,
     bootstrap_path: Path = DEFAULT_BOOTSTRAP_JSON,
     null_path: Path = DEFAULT_NULL_JSON,
+    combined_path: Path = DEFAULT_COMBINED_JSON,
     tol: float = 1e-4,
 ) -> tuple[int, list[str]]:
     """Run all numerical consistency checks and return (n_checked, errors)."""
@@ -184,15 +188,16 @@ def verify_methodology_numbers(
     decomp = _parse_decomp_tables(decomp_text)
     boot = json.loads(bootstrap_path.read_text(encoding="utf-8"))
     null_scores = json.loads(null_path.read_text(encoding="utf-8"))
+    comb = json.loads(combined_path.read_text(encoding="utf-8"))
 
     extractor = _TableExtractor()
     extractor.feed(html_text)
     tables = extractor.tables
 
-    # Tables in methodology.html are 1-indexed (Table 1..13); verify count >= 12.
-    if len(tables) < 12:
+    # Tables in methodology.html are 1-indexed (Table 1..14); verify count >= 13.
+    if len(tables) < 13:
         return 0, [
-            f"Expected at least 12 HTML tables in {html_path}, found {len(tables)}"
+            f"Expected at least 13 HTML tables in {html_path}, found {len(tables)}"
         ]
 
     rm = scores["rescore_metrics"]
@@ -1056,6 +1061,159 @@ def verify_methodology_numbers(
                 float(dr_m.group(4)),
                 td_dr["point"],
                 4,
+                tol,
+            )
+
+    # ------------------------------------------------------------------
+    # Table 13 (index 12): Combined SFINCS + bare-earth ranking (v0.7.1)
+    # ------------------------------------------------------------------
+    t13 = tables[12][1:]
+    v_best = comb["decision_rule"]["best_primary_variant"]
+    c_tb_arms = comb["tier_b_sfpuc"]["arms"]
+    c_tb_deltas = comb["tier_b_sfpuc"]["paired_deltas"][v_best]
+    c_td_sf = comb["point_bootstrap_ci"][v_best]["tier_d_311_25m_row"]["vs_sfincs"][
+        "pooled"
+    ]["25m"]
+    c_td_be = comb["point_bootstrap_ci"][v_best]["tier_d_311_25m_row"]["vs_bare_earth"][
+        "pooled"
+    ]["25m"]
+    c_nov_sf = next(
+        e
+        for e in comb["point_bootstrap_ci"][v_best]["tier_d_311_25m_row"]["vs_sfincs"][
+            "events"
+        ]
+        if e["id"] == "ar_20241122"
+    )["by_radius"]["25m"]
+    c_nov_be = next(
+        e
+        for e in comb["point_bootstrap_ci"][v_best]["tier_d_311_25m_row"][
+            "vs_bare_earth"
+        ]["events"]
+        if e["id"] == "ar_20241122"
+    )["by_radius"]["25m"]
+    c_tc_sf = comb["point_bootstrap_ci"][v_best]["tier_c_dispatches_25m_row"][
+        "vs_sfincs"
+    ]["pooled"]["25m"]
+    c_tc_be = comb["point_bootstrap_ci"][v_best]["tier_c_dispatches_25m_row"][
+        "vs_bare_earth"
+    ]["pooled"]["25m"]
+    c_te_sf = comb["tier_e_nfip"][v_best]["bootstrap_vs_sfincs"][
+        "claims_per_km2_vs_flooded_fraction"
+    ]
+    c_te_be = comb["tier_e_nfip"][v_best]["bootstrap_vs_bare_earth"][
+        "claims_per_km2_vs_flooded_fraction"
+    ]
+
+    t13_expected = [
+        (
+            "TierB_filt_CSI",
+            c_tb_arms["sfincs_100yr_rain"]["deep_and_contiguous_5574m2"]["csi"],
+            c_tb_arms["null_bare_earth"]["deep_and_contiguous_5574m2"]["csi"],
+            c_tb_arms[v_best]["deep_and_contiguous_5574m2"]["csi"],
+            c_tb_deltas["vs_sfincs"]["deep_and_contiguous_5574m2"]["csi"],
+            c_tb_deltas["vs_bare_earth"]["deep_and_contiguous_5574m2"]["csi"],
+            4,
+        ),
+        (
+            "TierD_5AR_lift",
+            c_td_sf["sfincs"]["lift"],
+            c_td_be["null_bare_earth"]["lift"],
+            c_td_sf[v_best]["lift"],
+            c_td_sf["paired_delta"]["lift"],
+            c_td_be["paired_delta"]["lift"],
+            3,
+        ),
+        (
+            "TierD_5AR_AUC",
+            c_td_sf["sfincs"]["roc_auc"],
+            c_td_be["null_bare_earth"]["roc_auc"],
+            c_td_sf[v_best]["roc_auc"],
+            c_td_sf["paired_delta"]["roc_auc"],
+            c_td_be["paired_delta"]["roc_auc"],
+            4,
+        ),
+        (
+            "Nov2024_lift",
+            c_nov_sf["sfincs"]["lift"],
+            c_nov_be["null_bare_earth"]["lift"],
+            c_nov_sf[v_best]["lift"],
+            c_nov_sf["paired_delta"]["lift"],
+            c_nov_be["paired_delta"]["lift"],
+            3,
+        ),
+        (
+            "Nov2024_AUC",
+            c_nov_sf["sfincs"]["roc_auc"],
+            c_nov_be["null_bare_earth"]["roc_auc"],
+            c_nov_sf[v_best]["roc_auc"],
+            c_nov_sf["paired_delta"]["roc_auc"],
+            c_nov_be["paired_delta"]["roc_auc"],
+            4,
+        ),
+        (
+            "TierC_5AR_AUC",
+            c_tc_sf["sfincs"]["roc_auc"],
+            c_tc_be["null_bare_earth"]["roc_auc"],
+            c_tc_sf[v_best]["roc_auc"],
+            c_tc_sf["paired_delta"]["roc_auc"],
+            c_tc_be["paired_delta"]["roc_auc"],
+            4,
+        ),
+        (
+            "TierE_norm_rho",
+            c_te_sf["null_fillsink"]["spearman_rho"],
+            c_te_be["null_fillsink"]["spearman_rho"],
+            c_te_sf["sfincs"]["spearman_rho"],
+            c_te_sf["paired_delta"]["spearman_rho"],
+            c_te_be["paired_delta"]["spearman_rho"],
+            4,
+        ),
+    ]
+    for html_row, (label, e_sf, e_be, e_comb, e_dsf, e_dbe, dec) in zip(
+        t13, t13_expected, strict=True
+    ):
+        for col_idx, (arm_lbl, exp_obj) in enumerate(
+            [
+                ("sfincs", e_sf),
+                ("bare_earth", e_be),
+                (v_best, e_comb),
+                ("delta_sfincs", e_dsf),
+                ("delta_bare", e_dbe),
+            ],
+            start=1,
+        ):
+            cell_clean = html_row[col_idx].replace("\u2212", "-")
+            vals = _parse_floats(cell_clean)
+            if len(vals) < 3:
+                errors.append(
+                    f"Table13[{label} {arm_lbl}] expected 3 floats, got {vals}"
+                )
+                continue
+            _check_val(
+                errors,
+                checked,
+                f"Table13[{label} {arm_lbl}] point",
+                vals[0],
+                exp_obj["point"],
+                dec,
+                tol,
+            )
+            _check_val(
+                errors,
+                checked,
+                f"Table13[{label} {arm_lbl}] ci_low",
+                vals[1],
+                exp_obj["ci_low"],
+                dec,
+                tol,
+            )
+            _check_val(
+                errors,
+                checked,
+                f"Table13[{label} {arm_lbl}] ci_high",
+                vals[2],
+                exp_obj["ci_high"],
+                dec,
                 tol,
             )
 

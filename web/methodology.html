@@ -123,6 +123,7 @@
               <li><a href="#sec-res-v06-phase3">Sensitivity Analyses</a></li>
               <li><a href="#sec-res-v07-decomp">Hazard Decomposition &amp; Pluvial Benchmark</a></li>
               <li><a href="#sec-res-null-baseline">Null Baseline &amp; Bootstrap CIs</a></li>
+              <li><a href="#sec-res-combined-ranking">Combined SFINCS + Terrain Ranking</a></li>
             </ul>
           </li>
           <li>
@@ -1135,6 +1136,89 @@
           <p class="table-note">
             <strong>Notes:</strong> <strong>SFINCS</strong> = adopted 2D hydrodynamic model (<code>100yr_rain</code> on Tier B, <code>100yr_slr0ft</code> on Tier E, 5-AR hindcasts on Tiers C and D); <strong>Terrain-Only Null</strong> = static Wang &amp; Liu (2006) depression-depth raster: primary <em>bare-earth</em> fills the hydro-enforced DEM without the +3.0 m building raise and zeros building footprints (area-matched Tier B threshold = 0.099380 m), whereas <em>building-raised</em> fills the raised simulation DEM directly (area-matched threshold = 0.396242 m; raising buildings creates artificial courtyard pits between adjacent structures); <strong>CI</strong> = 95% percentile bootstrap confidence interval (1,000 replicates, <code>seed = 42</code>; 1 km tiles on Tier B, 500 m spatial blocks on Tiers C and D, census tracts on Tier E); <strong>Paired &Delta;</strong> = SFINCS minus Null on identical resampled blocks/tiles/tracts (<sup>*</sup> denotes 95% CI excludes 0; <sup>&dagger;</sup> building-raised Tier C null AUC CI lies entirely below chance = 0.5, inflating the paired delta relative to SFINCS's modest +0.0560 margin above chance); <strong>CSI</strong> = Critical Success Index (Filtered = connected area &ge; 5,574 m<sup>2</sup>); <strong>AR</strong> = Atmospheric River; <strong>RoW</strong> = public right-of-way controls; <strong>Lift</strong> = report capture rate divided by control flooded rate at &ge; 0.05 m; <strong>AUC</strong> = Mann&ndash;Whitney ROC-AUC; <strong>NFIP</strong> = National Flood Insurance Program; <var>&tau;</var><sub>b</sub> = ties-aware Kendall rank correlation between unnormalized tract claim count and flooded land area (does not provide evidence of skill once tract size is controlled).
           </p>
+
+          <h3 id="sec-res-combined-ranking">Combined SFINCS + Bare-Earth Terrain Ranking</h3>
+          <p>
+            To test whether a single composite layer can capture both SFINCS's large-scale flood bowls and bare-earth's localized street-ponding skill, three pre-registered combinations were scored on <code>benchmark/sf_v1</code> without weight tuning on the holdout storms: <code>max_rank</code> (elementwise maximum of zero-preserving valid-land percentile ranks), <code>mean_rank</code> (equal-weight mean rank), and <code>gated</code> (bare-earth depression depth retained only where SFINCS depth &ge; 0.05 m, plus the reverse gate as a sensitivity check). <strong>No combination beats or matches both parent layers</strong> (Table 13). Under the pre-specified decision rule, a combined layer is recommended for the viewer only if it is non-inferior to SFINCS on Tier B filtered CSI and non-inferior to bare-earth on both pooled Tier D 25 m RoW AUC and November 2024 holdout 25 m RoW AUC (paired 95% CIs including zero). Every variant fails at least one criterion: <code>max_rank</code> achieves the highest composite Tier B filtered CSI (0.1805 [0.1136, 0.2320]) but remains significantly below SFINCS (&Delta; = &minus;0.0830 [&minus;0.1085, &minus;0.0569]) and below bare-earth on Tier D pooled AUC (&Delta; = &minus;0.0404 [&minus;0.0528, &minus;0.0298]) and Nov 2024 AUC (&Delta; = &minus;0.0435 [&minus;0.0659, &minus;0.0224]); <code>mean_rank</code> matches bare-earth on point tiers (Tier D pooled AUC 0.6573, &Delta; vs. bare-earth = &minus;0.0081 [&minus;0.0182, +0.0006]; Nov 2024 AUC 0.6726, &Delta; = &minus;0.0076 [&minus;0.0284, +0.0103]; Tier C AUC 0.5884, &Delta; = &minus;0.0028 [&minus;0.0150, +0.0086]) but drops Tier B filtered CSI to 0.0991 (&Delta; vs. SFINCS = &minus;0.1644 [&minus;0.2048, &minus;0.1092]); and both <code>gated</code> and <code>reverse_gated</code> fragment contiguous 100-year bowls (Tier B filtered CSI 0.0308 [&minus;0.2734, &minus;0.1703] vs. SFINCS) while still trailing bare-earth AUC on Tier D (0.5991 and 0.6309 vs. 0.6654).
+          </p>
+          <p class="table-caption">
+            <strong>Table 13.</strong> SFINCS, bare-earth terrain null, and best combined ranking (<code>max_rank</code>) across Tiers B&ndash;E with 95% paired spatial block bootstrap confidence intervals (1,000 replicates, <code>seed = 42</code>).
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tier &amp; Metric</th>
+                  <th class="num">SFINCS (95% CI)</th>
+                  <th class="num">Bare-Earth Null (95% CI)</th>
+                  <th class="num"><code>max_rank</code> (95% CI)</th>
+                  <th class="num">Paired &Delta; vs. SFINCS (95% CI)</th>
+                  <th class="num">Paired &Delta; vs. Bare-Earth (95% CI)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Tier B SFPUC Filtered CSI (area-matched)</td>
+                  <td class="num">0.2635 [0.1913, 0.3130]</td>
+                  <td class="num">0.0608 [0.0397, 0.0811]</td>
+                  <td class="num">0.1805 [0.1136, 0.2320]</td>
+                  <td class="num">&minus;0.0830 [&minus;0.1085, &minus;0.0569]<sup>*</sup></td>
+                  <td class="num">+0.1197 [+0.0666, +0.1595]<sup>*</sup></td>
+                </tr>
+                <tr>
+                  <td>Tier D 311 Pooled 5-AR 25 m RoW Lift</td>
+                  <td class="num">1.509&times; [1.384, 1.624]</td>
+                  <td class="num">1.667&times; [1.592, 1.746]</td>
+                  <td class="num">1.322&times; [1.142, 1.523]</td>
+                  <td class="num">&minus;0.187&times; [&minus;0.322, &minus;0.044]<sup>*</sup></td>
+                  <td class="num">&minus;0.345&times; [&minus;0.517, &minus;0.158]<sup>*</sup></td>
+                </tr>
+                <tr>
+                  <td>Tier D 311 Pooled 5-AR 25 m RoW AUC</td>
+                  <td class="num">0.5996 [0.5779, 0.6185]</td>
+                  <td class="num">0.6654 [0.6462, 0.6829]</td>
+                  <td class="num">0.6250 [0.6048, 0.6426]</td>
+                  <td class="num">+0.0253 [+0.0187, +0.0335]<sup>*</sup></td>
+                  <td class="num">&minus;0.0404 [&minus;0.0528, &minus;0.0298]<sup>*</sup></td>
+                </tr>
+                <tr>
+                  <td>Nov 2024 Holdout 311 25 m RoW Lift</td>
+                  <td class="num">1.517&times; [1.315, 1.736]</td>
+                  <td class="num">1.736&times; [1.595, 1.894]</td>
+                  <td class="num">1.380&times; [1.053, 1.750]</td>
+                  <td class="num">&minus;0.138&times; [&minus;0.385, +0.133]</td>
+                  <td class="num">&minus;0.356&times; [&minus;0.659, &minus;0.021]<sup>*</sup></td>
+                </tr>
+                <tr>
+                  <td>Nov 2024 Holdout 311 25 m RoW AUC</td>
+                  <td class="num">0.6110 [0.5707, 0.6497]</td>
+                  <td class="num">0.6802 [0.6474, 0.7130]</td>
+                  <td class="num">0.6367 [0.5974, 0.6728]</td>
+                  <td class="num">+0.0257 [+0.0108, +0.0448]<sup>*</sup></td>
+                  <td class="num">&minus;0.0435 [&minus;0.0659, &minus;0.0224]<sup>*</sup></td>
+                </tr>
+                <tr>
+                  <td>Tier C Dispatches Pooled 5-AR 25 m RoW AUC</td>
+                  <td class="num">0.5560 [0.5228, 0.5881]</td>
+                  <td class="num">0.5912 [0.5542, 0.6258]</td>
+                  <td class="num">0.5703 [0.5325, 0.6055]</td>
+                  <td class="num">+0.0143 [&minus;0.0062, +0.0348]</td>
+                  <td class="num">&minus;0.0210 [&minus;0.0358, &minus;0.0066]<sup>*</sup></td>
+                </tr>
+                <tr>
+                  <td>Tier E NFIP Normalized Spearman <var>&rho;</var></td>
+                  <td class="num">0.0980 [&minus;0.0381, 0.2350]</td>
+                  <td class="num">0.0715 [&minus;0.0591, 0.1912]</td>
+                  <td class="num">0.0821 [&minus;0.0576, 0.2060]</td>
+                  <td class="num">&minus;0.0160 [&minus;0.0572, +0.0253]</td>
+                  <td class="num">+0.0106 [&minus;0.0510, +0.0813]</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="table-note">
+            <strong>Notes:</strong> <strong>Paired &Delta;</strong> = <code>max_rank</code> minus the named reference arm on identical resampled 1 km tiles (Tier B), 500 m spatial blocks (Tiers C and D), or census tracts (Tier E); <sup>*</sup> denotes 95% CI excludes 0. Tier B thresholds are area-matched to SFINCS <code>100yr_rain</code> &ge; 0.1524 m (0.971834 rank for <code>max_rank</code>, 0.964726 for <code>mean_rank</code>, 0.050000 m for <code>gated</code>). All four variants (<code>max_rank</code>, <code>mean_rank</code>, <code>gated</code>, <code>reverse_gated</code>) are recorded in <code>benchmark/sf_v1/scores/combined_rank_v0.7.1.json</code>.
+          </p>
         </section>
 
         <!-- DISCUSSION -->
@@ -1154,6 +1238,9 @@
 
           <p>
             The bare-earth terrain-only null baseline clarifies where 2D hydrodynamic routing adds skill and where it does not (Table 12). On SFPUC 100-year extent (Tier B), SFINCS clearly outperforms bare-earth depression filling (filtered CSI 0.2635 vs. 0.0608; paired &Delta; = +0.2027 [+0.1402, +0.2433]), because reproducing deep, contiguous 100-year flood bowls requires rainfall volume, overland routing, and storage conservation rather than static local sinks. On point observations of transient street flooding, however, the bare-earth depression map beats SFINCS across pooled 5-AR 311 reports (AUC 0.6654 vs. 0.5996, &Delta; = &minus;0.0658 [&minus;0.0831, &minus;0.0516]), the November 2024 holdout (AUC 0.6802 vs. 0.6110, &Delta; = &minus;0.0692 [&minus;0.1018, &minus;0.0390]), and pooled Tier C dispatches (AUC 0.5912 vs. 0.5560, &Delta; = &minus;0.0352 [&minus;0.0645, &minus;0.0089]), likely because 2 m bare-earth LiDAR depressions directly resolve micro-scale street-gutter and curb low spots where civic reports cluster whereas SFINCS routes on a 20 m grid with uniform 5.0 mm/hr abstraction that smooths narrow sags and suppresses shallow ponding. By contrast, the building-raised sensitivity null appears weaker only because +3.0 m building bumps create artificial courtyard pits between adjacent structures&mdash;driving Tier C building-raised null AUC entirely below chance (0.3963 [0.3682, 0.4252]), which inflates the paired delta (+0.1597) even though SFINCS itself is only +0.0560 above chance (0.5560 [0.5228, 0.5881]). Finally, Tier E NFIP claims do not provide evidence of model skill once tract valid-land area is controlled (normalized <var>&rho;</var> = 0.0980, <var>p</var> = 0.12; partial <var>&rho;</var> = 0.0971, <var>p</var> = 0.12; raw area <var>&tau;</var><sub>b</sub> indistinguishable from bare-earth null).
+          </p>
+          <p>
+            Combining SFINCS and bare-earth depression ranks into a single composite hazard layer does not resolve this regime split (Table 13). Any union or maximum-rank rule (<code>max_rank</code>) adds unrouted micro-depressions outside 100-year floodplains, cutting Tier B filtered CSI from 0.2635 to 0.1805 (&Delta; = &minus;0.0830 [&minus;0.1085, &minus;0.0569]) while still diluting point-report discrimination relative to bare-earth alone (Tier D pooled AUC 0.6250 vs. 0.6654). Conversely, averaging ranks (<code>mean_rank</code>) preserves point-report AUC (0.6573 pooled, 0.6726 Nov 2024) but halves Tier B CSI (0.0991), and gating one layer by the other (<code>gated</code> / <code>reverse_gated</code>) shatters contiguous flood bowls (Tier B CSI 0.0308). Because no pre-registered combination beats or matches both components under the decision rule, the viewer keeps the two hazard products separate: SFINCS for volume-driven 100-year flood zones and coastal/compound depths, and bare-earth terrain depressions for localized street-ponding hotspots.
           </p>
 
           <h3 id="sec-limitations">Limitations &amp; Model Boundaries</h3>
@@ -1239,7 +1326,7 @@
             <li><strong>Code (Apache-2.0):</strong> Model code, configurations, and validation scripts at <a href="https://github.com/petermodracee/bay-urban-flood-map" target="_blank" rel="noopener noreferrer">github.com/petermodracee/bay-urban-flood-map</a>; archived on Zenodo (<a href="https://doi.org/10.5281/zenodo.25042164" target="_blank" rel="noopener noreferrer">10.5281/zenodo.25042164</a>).</li>
             <li><strong>Model Outputs (CC BY 4.0):</strong> Derived EPSG:3857 COGs, GeoJSON overlays, <code>manifest.json</code>, and benchmark score files on Zenodo (<a href="https://doi.org/10.5281/zenodo.25041526" target="_blank" rel="noopener noreferrer">10.5281/zenodo.25041526</a>).</li>
             <li><strong>Validation Benchmark <code>sf_v1</code> (CC BY 4.0):</strong> Frozen, model-neutral San Francisco observations and forcing on Zenodo (<a href="https://doi.org/10.5281/zenodo.25045446" target="_blank" rel="noopener noreferrer">10.5281/zenodo.25045446</a>).</li>
-            <li><strong>Upstream Inputs:</strong> Public and open third-party datasets and licenses are listed in Table 13.</li>
+            <li><strong>Upstream Inputs:</strong> Public and open third-party datasets and licenses are listed in Table 14.</li>
           </ul>
         </section>
 
@@ -1249,7 +1336,7 @@
 
           <h3 id="sec-datasets">Core Upstream Datasets</h3>
           <p class="table-caption">
-            <strong>Table 13.</strong> Upstream geospatial, hydrometeorological, and validation datasets and software dependencies.
+            <strong>Table 14.</strong> Upstream geospatial, hydrometeorological, and validation datasets and software dependencies.
           </p>
           <div class="table-wrap">
             <table>
