@@ -1,0 +1,42 @@
+{
+  "title": "bay-urban-flood-map: San Francisco Bay Area Urban Stormwater and Compound Sea Level Rise Flood Model",
+  "description": "An open-source, screening-level 2D urban stormwater and compound sea level rise flood model and serverless web viewer for the San Francisco Bay Area, built with HydroMT-SFINCS (20 m / 2 m subgrid terrain) and MapLibre GL JS with Cloud Optimized GeoTIFFs (COGs). Separates Rain-Only (pluvial), Coast-Only (Winter Storm Tide and NOAA 100-year coastal surge), and Compound (coincident rain + tide/surge stress scenarios with undefined joint return period) hazard modes plus nonlinear Compound Synergy across 0 to +5 ft sea level rise increments and historical atmospheric river hindcasts, evaluated against four open-data validation tiers, a tide-boundary check, a terrain-only depression-filling null baseline, and spatial block bootstrap confidence intervals.",
+  "upload_type": "software",
+  "license": "Apache-2.0",
+  "creators": [
+    {
+      "name": "Modracee, Peter",
+      "orcid": "0009-0009-1210-9429"
+    }
+  ],
+  "keywords": [
+    "urban flooding",
+    "stormwater",
+    "sea level rise",
+    "compound flooding",
+    "SFINCS",
+    "HydroMT",
+    "San Francisco Bay Area",
+    "Cloud Optimized GeoTIFF"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.5281/zenodo.25041526",
+      "relation": "isSourceOf",
+      "resource_type": "dataset",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "10.5281/zenodo.25045446",
+      "relation": "references",
+      "resource_type": "dataset",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "https://bay-urban-flood-map.pages.dev",
+      "relation": "isDocumentedBy",
+      "resource_type": "other",
+      "scheme": "url"
+    }
+  ]
+}

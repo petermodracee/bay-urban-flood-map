@@ -4,7 +4,7 @@ An open-source, screening-level 2D urban stormwater and compound sea level rise 
 
 [Live Flood Map](https://bay-urban-flood-map.pages.dev) · [About](https://bay-urban-flood-map.pages.dev/about.html) · [Methodology](https://bay-urban-flood-map.pages.dev/methodology.html) · v0.7.0 (San Francisco) · [Apache-2.0](LICENSE)
 
-**Code:** [![Code DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25042164.svg)](https://doi.org/10.5281/zenodo.25042164) · **Dataset (`CC BY 4.0`):** [![Dataset DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25041526.svg)](https://doi.org/10.5281/zenodo.25041526)
+**Code:** [![Code DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25042164.svg)](https://doi.org/10.5281/zenodo.25042164) · **Outputs (`CC BY 4.0`):** [![Dataset DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25041526.svg)](https://doi.org/10.5281/zenodo.25041526) · **Benchmark (`sf_v1`):** [![Benchmark DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25045446.svg)](https://doi.org/10.5281/zenodo.25045446)
 
 [![SF Bay Urban Flood Map preview](web/public/og-preview.jpg)](https://bay-urban-flood-map.pages.dev)
 
@@ -102,9 +102,10 @@ npm run build
 
 ## Citation
 
-If you use this software or dataset, please cite it via GitHub's "Cite this repository" button, [CITATION.cff](CITATION.cff), or the permanent Zenodo DOIs (use the concept DOI to cite the project as a whole, or the version-specific DOI to pin exact `v0.7.0` results):
+If you use this software, model outputs, or validation benchmark, please cite via GitHub's "Cite this repository" button, [CITATION.cff](CITATION.cff), or the permanent Zenodo DOIs (use the concept DOI to cite a record across all versions, or the version-specific DOI to pin exact results):
 - **Code (concept / v0.7.0):** [`10.5281/zenodo.25042164`](https://doi.org/10.5281/zenodo.25042164) / [`10.5281/zenodo.25042165`](https://doi.org/10.5281/zenodo.25042165) (Apache-2.0)
-- **San Francisco Dataset (concept / v0.7.0):** [`10.5281/zenodo.25041526`](https://doi.org/10.5281/zenodo.25041526) / [`10.5281/zenodo.25041527`](https://doi.org/10.5281/zenodo.25041527) (CC BY 4.0)
+- **San Francisco Model Outputs (concept / v0.7.0):** [`10.5281/zenodo.25041526`](https://doi.org/10.5281/zenodo.25041526) / [`10.5281/zenodo.25041527`](https://doi.org/10.5281/zenodo.25041527) (CC BY 4.0)
+- **San Francisco Validation Benchmark `sf_v1` (concept / v1.0):** [`10.5281/zenodo.25045446`](https://doi.org/10.5281/zenodo.25045446) / [`10.5281/zenodo.25045447`](https://doi.org/10.5281/zenodo.25045447) (CC BY 4.0 — versioned separately from the model code so `sf_v1` stays fixed across model releases)
 
 ## License & Attribution
 
