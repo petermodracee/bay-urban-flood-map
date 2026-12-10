@@ -27,6 +27,9 @@ DEFAULT_BOOTSTRAP_JSON = (
 DEFAULT_NULL_JSON = (
     REPO_ROOT / "benchmark" / "sf_v1" / "scores" / "null_fillsink_bare_v0.7.0.json"
 )
+DEFAULT_COMBINED_JSON = (
+    REPO_ROOT / "benchmark" / "sf_v1" / "scores" / "combined_rank_v0.7.1.json"
+)
 DEFAULT_DECOMP_MD = (
     REPO_ROOT / "docs" / "reports" / "sf_v07_hazard_decomposition_report.md"
 )
@@ -174,6 +177,7 @@ def verify_methodology_numbers(
     decomp_path: Path = DEFAULT_DECOMP_MD,
     bootstrap_path: Path = DEFAULT_BOOTSTRAP_JSON,
     null_path: Path = DEFAULT_NULL_JSON,
+    combined_path: Path = DEFAULT_COMBINED_JSON,
     tol: float = 1e-4,
 ) -> tuple[int, list[str]]:
     """Run all numerical consistency checks and return (n_checked, errors)."""
@@ -184,15 +188,16 @@ def verify_methodology_numbers(
     decomp = _parse_decomp_tables(decomp_text)
     boot = json.loads(bootstrap_path.read_text(encoding="utf-8"))
     null_scores = json.loads(null_path.read_text(encoding="utf-8"))
+    comb = json.loads(combined_path.read_text(encoding="utf-8"))
 
     extractor = _TableExtractor()
     extractor.feed(html_text)
     tables = extractor.tables
 
-    # Tables in methodology.html are 1-indexed (Table 1..13); verify count >= 12.
-    if len(tables) < 12:
+    # Tables in methodology.html are 1-indexed (Table 1..14); verify count >= 13.
+    if len(tables) < 13:
         return 0, [
-            f"Expected at least 12 HTML tables in {html_path}, found {len(tables)}"
+            f"Expected at least 13 HTML tables in {html_path}, found {len(tables)}"
         ]
 
     rm = scores["rescore_metrics"]
@@ -247,7 +252,7 @@ def verify_methodology_numbers(
             checked,
             "Abstract Rain-Only raw CSI",
             float(abs_m.group(4)),
-            rain_tb[2],
+            boot["tier_b_sfpuc"]["arms"]["sfincs_100yr_rain"]["raw"]["csi"]["point"],
             4,
             tol,
         )
@@ -871,6 +876,19 @@ def verify_methodology_numbers(
             te_area["paired_delta"]["kendall_tau_b"],
             4,
         ),
+        (
+            "TierE_norm_rho_bare",
+            boot["tier_e_nfip"]["claims_per_km2_vs_flooded_fraction"]["sfincs"][
+                "spearman_rho"
+            ],
+            boot["tier_e_nfip"]["claims_per_km2_vs_flooded_fraction"]["null_fillsink"][
+                "spearman_rho"
+            ],
+            boot["tier_e_nfip"]["claims_per_km2_vs_flooded_fraction"]["paired_delta"][
+                "spearman_rho"
+            ],
+            4,
+        ),
         # Sensitivity rows (building-raised)
         (
             "TierB_filt_CSI_raised",
@@ -1058,6 +1076,146 @@ def verify_methodology_numbers(
                 4,
                 tol,
             )
+
+    # ------------------------------------------------------------------
+    # Table 13 (index 12): Combined SFINCS + bare-earth ranking (v0.7.1)
+    # ------------------------------------------------------------------
+    t13 = tables[12][1:]
+    c_tb_arms = comb["tier_b_sfpuc"]["arms"]
+
+    def _check_t13_cell(
+        row_lbl: str,
+        col_lbl: str,
+        cell_text: str,
+        exp_val: dict[str, float],
+        exp_delta: dict[str, float] | None = None,
+    ) -> None:
+        vals = _parse_floats(cell_text.replace("\u2212", "-"))
+        need = 6 if exp_delta is not None else 3
+        if len(vals) < need:
+            errors.append(
+                f"Table13[{row_lbl} {col_lbl}] expected {need} floats, got {vals}"
+            )
+            return
+        for idx, k in enumerate(["point", "ci_low", "ci_high"]):
+            _check_val(
+                errors,
+                checked,
+                f"Table13[{row_lbl} {col_lbl}] {k}",
+                vals[idx],
+                exp_val[k],
+                4,
+                tol,
+            )
+        if exp_delta is not None:
+            for idx, k in enumerate(["point", "ci_low", "ci_high"], start=3):
+                _check_val(
+                    errors,
+                    checked,
+                    f"Table13[{row_lbl} {col_lbl}] delta_{k}",
+                    vals[idx],
+                    exp_delta[k],
+                    4,
+                    tol,
+                )
+
+    t13_refs = [
+        (
+            "SFINCS",
+            c_tb_arms["sfincs_100yr_rain"]["deep_and_contiguous_5574m2"]["csi"],
+            comb["point_bootstrap_ci"]["max_rank"]["tier_d_311_25m_row"]["vs_sfincs"][
+                "pooled"
+            ]["25m"]["sfincs"]["roc_auc"],
+            next(
+                e
+                for e in comb["point_bootstrap_ci"]["max_rank"]["tier_d_311_25m_row"][
+                    "vs_sfincs"
+                ]["events"]
+                if e["id"] == "ar_20241122"
+            )["by_radius"]["25m"]["sfincs"]["roc_auc"],
+            comb["point_bootstrap_ci"]["max_rank"]["tier_c_dispatches_25m_row"][
+                "vs_sfincs"
+            ]["pooled"]["25m"]["sfincs"]["roc_auc"],
+            comb["tier_e_nfip"]["max_rank"]["bootstrap_vs_sfincs"][
+                "claims_per_km2_vs_flooded_fraction"
+            ]["null_fillsink"]["spearman_rho"],
+        ),
+        (
+            "Bare-Earth",
+            c_tb_arms["null_bare_earth"]["deep_and_contiguous_5574m2"]["csi"],
+            comb["point_bootstrap_ci"]["max_rank"]["tier_d_311_25m_row"][
+                "vs_bare_earth"
+            ]["pooled"]["25m"]["null_bare_earth"]["roc_auc"],
+            next(
+                e
+                for e in comb["point_bootstrap_ci"]["max_rank"]["tier_d_311_25m_row"][
+                    "vs_bare_earth"
+                ]["events"]
+                if e["id"] == "ar_20241122"
+            )["by_radius"]["25m"]["null_bare_earth"]["roc_auc"],
+            comb["point_bootstrap_ci"]["max_rank"]["tier_c_dispatches_25m_row"][
+                "vs_bare_earth"
+            ]["pooled"]["25m"]["null_bare_earth"]["roc_auc"],
+            comb["tier_e_nfip"]["max_rank"]["bootstrap_vs_bare_earth"][
+                "claims_per_km2_vs_flooded_fraction"
+            ]["null_fillsink"]["spearman_rho"],
+        ),
+    ]
+    for idx_r, (lbl, v_tb, v_td, v_nov, v_tc, v_te) in enumerate(t13_refs):
+        row_cells = t13[idx_r]
+        _check_t13_cell(lbl, "TierB", row_cells[1], v_tb)
+        _check_t13_cell(lbl, "TierD", row_cells[2], v_td)
+        _check_t13_cell(lbl, "Nov2024", row_cells[3], v_nov)
+        _check_t13_cell(lbl, "TierC", row_cells[4], v_tc)
+        _check_t13_cell(lbl, "TierE", row_cells[5], v_te)
+
+    for idx_v, var_name in enumerate(
+        ["max_rank", "mean_rank", "gated", "reverse_gated"], start=2
+    ):
+        row_cells = t13[idx_v]
+        v_tb = c_tb_arms[var_name]["deep_and_contiguous_5574m2"]["csi"]
+        d_tb = comb["tier_b_sfpuc"]["paired_deltas"][var_name]["vs_sfincs"][
+            "deep_and_contiguous_5574m2"
+        ]["csi"]
+        p_td = comb["point_bootstrap_ci"][var_name]["tier_d_311_25m_row"][
+            "vs_bare_earth"
+        ]["pooled"]["25m"]
+        p_nov = next(
+            e
+            for e in comb["point_bootstrap_ci"][var_name]["tier_d_311_25m_row"][
+                "vs_bare_earth"
+            ]["events"]
+            if e["id"] == "ar_20241122"
+        )["by_radius"]["25m"]
+        p_tc = comb["point_bootstrap_ci"][var_name]["tier_c_dispatches_25m_row"][
+            "vs_bare_earth"
+        ]["pooled"]["25m"]
+        v_te = comb["tier_e_nfip"][var_name]["bootstrap_vs_sfincs"][
+            "claims_per_km2_vs_flooded_fraction"
+        ]["sfincs"]["spearman_rho"]
+        _check_t13_cell(var_name, "TierB", row_cells[1], v_tb, d_tb)
+        _check_t13_cell(
+            var_name,
+            "TierD",
+            row_cells[2],
+            p_td[var_name]["roc_auc"],
+            p_td["paired_delta"]["roc_auc"],
+        )
+        _check_t13_cell(
+            var_name,
+            "Nov2024",
+            row_cells[3],
+            p_nov[var_name]["roc_auc"],
+            p_nov["paired_delta"]["roc_auc"],
+        )
+        _check_t13_cell(
+            var_name,
+            "TierC",
+            row_cells[4],
+            p_tc[var_name]["roc_auc"],
+            p_tc["paired_delta"]["roc_auc"],
+        )
+        _check_t13_cell(var_name, "TierE", row_cells[5], v_te)
 
     return len(checked), errors
 
