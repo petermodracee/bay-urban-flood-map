@@ -75,7 +75,7 @@
   - Route **Click-to-Query (`locationValues`)** by `[lng, lat]` bounding box to the containing region's COG(s) (and its rain/coast siblings in Compound mode), showing the region label in the popup.
   - Mount each region's available validation overlays on the unified map (e.g., SFPUC Tier B & DataSF in SF; USGS `11164500` stream-gauge pin alongside NOAA tide gauges in Tier A) and display viewport-aware (or combined) summary stats.
 - [ ] Add JS unit tests (`web/src/*.test.js`) covering multi-region `regions.json` loading, concurrent layer resolution, `[lng, lat]` bbox click-to-query routing, and inland-region mode filtering; verify with `cd web && node --test src/*.test.js && npm run lint && npm run build`.
-- [ ] Update [`docs/METHODS.md`](../METHODS.md), [`docs/DECISIONS.md`](../DECISIONS.md), [`docs/DATA_SOURCES.md`](../DATA_SOURCES.md), `web/about.html`, and `web/methodology.html` with fluvial/pump formulation, zero-shot transfer findings, and `sfc_epa` validation results.
+- [ ] Update [`docs/METHODS.md`](../METHODS.md), [`docs/DECISIONS.md`](../DECISIONS.md), [`docs/DATA_SOURCES.md`](../DATA_SOURCES.md), `web/about.html`, and the **unified Bay Area `web/methodology.html`** (broadening scope to the SF Bay Area, adding fluvial/pump formulation, preserving frozen SF `v0.7.1` tables and automated checks, and appending a dedicated San Francisquito / East Palo Alto `v0.8` pilot validation section).
 
 ---
 
