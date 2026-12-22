@@ -25,7 +25,9 @@ import pandas as pd
 import yaml
 from pyproj import CRS, Transformer
 from rasterio.enums import Resampling
+from rasterio.features import rasterize
 from rasterio.warp import reproject
+from scipy.ndimage import binary_propagation
 from shapely.geometry import Point
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -361,16 +363,153 @@ def _write_attribution(out_path: Path) -> None:
     )
 
 
+def compute_wetland_and_mhhw_exclusion_mask(
+    dem_m: np.ndarray,
+    dem_nodata: float,
+    nlcd_landcover: np.ndarray,
+    transform: Any,
+    *,
+    mhhw_m: float,
+    osm_wetlands_gdf_utm: gpd.GeoDataFrame | None = None,
+) -> np.ndarray:
+    """Return boolean mask of Bay-connected ground below MHHW and OSM water/wetland polygons (#90)."""
+    valid_dem = (dem_m != dem_nodata) & np.isfinite(dem_m)
+    below_mhhw = valid_dem & (dem_m < float(mhhw_m))
+    open_water_seed = (nlcd_landcover == 11) | (~valid_dem)
+    # Seed Bay-connected water from NLCD open water and domain edges below MHHW.
+    edge_seed = np.zeros(dem_m.shape, dtype=bool)
+    edge_seed[0, :] = True
+    edge_seed[-1, :] = True
+    edge_seed[:, 0] = True
+    edge_seed[:, -1] = True
+    seed = (open_water_seed | edge_seed) & below_mhhw
+    bay_below_mhhw = binary_propagation(seed, mask=below_mhhw)
+
+    osm_mask = np.zeros(dem_m.shape, dtype=bool)
+    if osm_wetlands_gdf_utm is not None and not osm_wetlands_gdf_utm.empty:
+        shapes = [
+            (geom, 1)
+            for geom in osm_wetlands_gdf_utm.geometry
+            if geom is not None and not geom.is_empty
+        ]
+        if shapes:
+            osm_mask = (
+                rasterize(
+                    shapes,
+                    out_shape=dem_m.shape,
+                    transform=transform,
+                    all_touched=True,
+                    fill=0,
+                    dtype=np.uint8,
+                )
+                == 1
+            )
+    return bay_below_mhhw | osm_mask
+
+
+def _resolve_repo_path(raw: str | Path) -> Path:
+    p = Path(raw)
+    return p if p.is_absolute() else REPO_ROOT / p
+
+
+def _write_region_benchmark_docs(
+    output_dir: Path,
+    region_id: str,
+    cfg: dict[str, Any],
+    *,
+    exclude_wetlands_mhhw: bool,
+    mhhw_m: float | None,
+) -> None:
+    """Write benchmark docs for non-SF regions (e.g. benchmark/sfc_epa_v1)."""
+    if region_id.startswith("sf_"):
+        _write_metrics_spec(output_dir / "metrics_spec.md")
+        _write_readme(output_dir / "README.md")
+        _write_data_dictionary(output_dir / "DATA_DICTIONARY.md")
+        _write_attribution(output_dir / "ATTRIBUTION.md")
+        return
+
+    bname = output_dir.name
+    mhhw_note = (
+        f" + Bay-connected ground below MHHW (`{mhhw_m:.3f} m NAVD88`) + OSM water/wetlands (#90)"
+        if exclude_wetlands_mhhw and mhhw_m is not None
+        else ""
+    )
+    (output_dir / "metrics_spec.md").write_text(
+        f"""# Metrics Specification — `{bname}`
+
+Exact definitions of validation metrics for `{region_id}` (`{bname}`).
+
+## 1. Valid Land Mask (`controls/valid_land_mask.tif`)
+- **CRS & Grid:** `EPSG:26910`, `2.0 m` resolution aligned to `hydro_dem_2m.tif`.
+- **Inclusion Rule:** `finite(dem_m) AND (dem_m != -9999.0) AND (dem_m >= 0.5 m NAVD88) AND (NLCD_2021 != 11)`{mhhw_note}.
+
+## 2. Tier A (Stream & Tide Gauges)
+- Observed 15-min USGS NWIS stream-gauge WSE (`NAVD88` m) and 6-min NOAA CO-OPS tide-gauge WSE (`NAVD88` m): `Peak Error (m)`, `Peak Timing Error (min)`, `RMSE (m)`, `MAE (m)`, `Bias (m)`.
+
+## 3. Tier B (FEMA NFHL 100-Yr SFHA)
+- Binary contingency on `valid_land_mask` (`depth >= 0.1524 m` vs. FEMA NFHL SFHA zones `AE/AH/AO/VE/A/V`): `Hit Rate (HR)`, `False Alarm Ratio (FAR)`, `CSI`.
+
+## 4. Tier E (OpenFEMA NFIP Claims)
+- Census-tract aggregation (`San Mateo 06081` + `Santa Clara 06085` intersecting domain): Spearman `rho`, ties-aware Kendall `tau_b`, and binary-presence Mann-Whitney `AUC`.
+""",
+        encoding="utf-8",
+    )
+    (output_dir / "README.md").write_text(
+        f"""# `{bname}` — Frozen Urban & Fluvial Flood Validation Benchmark
+
+Frozen, model-neutral observational and forcing benchmark for `{region_id}` (Lower San Francisquito Creek / East Palo Alto / eastern Menlo Park / Palo Alto Baylands).
+
+## Contents
+- `storm_events.csv` — 4 modern Atmospheric River events (`ar_20211024`, `ar_20221231`, `ar_20230109`, `ar_20241122`).
+- `tier_a_gauges/` — Observed NOAA CO-OPS tides (`9414523` Redwood City + Bay gauges) and USGS `11164500` San Francisquito Creek 15-min discharge & NAVD88 stage.
+- `tier_b_fema/` — FEMA NFHL 100-year SFHA flood hazard polygons (`AE/AH/AO/VE`).
+- `tier_e_nfip/` — OpenFEMA `v3/NfipClaims` tract totals (`06081` + `06085`).
+- `groundsource/` — Google Research Groundsource (`CC BY 4.0`) regional event catalog.
+- `controls/` — `valid_land_mask.tif` (with Bay-connected MHHW + OSM wetland exclusion) and 2,000 seeded (`seed=42`) Valid-Land and Right-of-Way control points.
+- `forcing/` — Clipped 1 km NOAA MRMS QPE NetCDFs, observed tide CSVs, and observed USGS `11164500` fluvial hydrographs.
+- `scores/` — Per-model-version results (excluded from `SHA256SUMS`).
+""",
+        encoding="utf-8",
+    )
+    (output_dir / "DATA_DICTIONARY.md").write_text(
+        f"""# Data Dictionary — `{bname}`
+
+- **Horizontal CRS:** `EPSG:26910` (rasters/UTM vectors), `EPSG:4326` (GeoJSON/CSV lon/lat).
+- **Vertical Datum:** `NAVD88` (meters). USGS `11164500` gage datum = `112.69 ft NAVD88` (`34.3479 m NAVD88`).
+- `controls/valid_land_mask.tif`: `uint8` (`1 = valid land`, `0 = excluded`).
+- `tier_a_gauges/stream_*.csv`: `time_min, discharge_m3_s, gage_height_ft, wse_navd88_m`.
+""",
+        encoding="utf-8",
+    )
+    (output_dir / "ATTRIBUTION.md").write_text(
+        f"""# Attribution & Licensing — `{bname}`
+
+| Dataset | Provider | License |
+| --- | --- | --- |
+| **USGS 3DEP 1m LiDAR & NWIS `11164500`** | U.S. Geological Survey | Public Domain |
+| **NOAA CO-OPS `9414523` & MRMS QPE** | NOAA NOS / NSSL | Public Domain |
+| **FEMA NFHL SFHA & OpenFEMA NFIP (`v3`)** | FEMA | Public Domain |
+| **Google Research Groundsource** | Google Research | CC BY 4.0 |
+| **OpenStreetMap Roads & Water/Wetlands** | OpenStreetMap contributors | ODbL 1.0 |
+""",
+        encoding="utf-8",
+    )
+
+
 def freeze_benchmark(
     config_path: Path = REPO_ROOT / "configs" / "sf_citywide.yml",
     output_dir: Path = REPO_ROOT / "benchmark" / "sf_v1",
     *,
     freeze_version: str = "0.6.1",
 ) -> Path:
-    """Build benchmark/sf_v1/ strictly from the existing local data/ cache."""
+    """Build a frozen validation benchmark snapshot strictly from the local data/ cache."""
+    cfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    region_id = str(cfg["project"].get("region_id") or cfg["project"]["name"])
+    is_sf = region_id.startswith("sf_")
+    tier_b_dir = "tier_b_sfpuc" if is_sf else "tier_b_fema"
     data_subdirs = (
         "tier_a_gauges",
-        "tier_b_sfpuc",
+        tier_b_dir,
         "tier_c_dispatches",
         "tier_d_311",
         "tier_e_nfip",
@@ -387,7 +526,6 @@ def freeze_benchmark(
         )
 
     val_mod = _load_val_mod()
-    cfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     proj_crs = str(cfg["project"]["crs"])
     dem_nodata = float(cfg["terrain_prep"]["nodata_value"])
     min_land_m = float(cfg["validation"]["min_land_elevation_m"])
@@ -397,13 +535,13 @@ def freeze_benchmark(
         (output_dir / sub).mkdir(parents=True, exist_ok=True)
 
     # 1. Valid land mask
-    dem_path = REPO_ROOT / cfg["terrain_prep"]["hydro_dem_file"]
+    dem_path = _resolve_repo_path(cfg["terrain_prep"]["hydro_dem_file"])
     with rasterio.open(dem_path) as src:
         dem_m = src.read(1).astype(np.float32)
         transform = src.transform
         dem_shape = dem_m.shape
 
-    nlcd_path = REPO_ROOT / cfg["domain"]["nlcd_landcover_source"]
+    nlcd_path = _resolve_repo_path(cfg["domain"]["nlcd_landcover_source"])
     nlcd_reproj = np.zeros(dem_shape, dtype=np.int16)
     with rasterio.open(nlcd_path) as src:
         reproject(
@@ -423,6 +561,39 @@ def freeze_benchmark(
         nlcd_landcover=nlcd_reproj,
         exclude_open_water=True,
     )
+    exclude_wetlands_mhhw = bool(
+        cfg.get("validation", {}).get("benchmark_exclude_mhhw_and_wetlands", False)
+    )
+    mhhw_used_m: float | None = None
+    if exclude_wetlands_mhhw:
+        tide_gauges = cfg.get("project", {}).get("tide_gauges") or []
+        primary_id = str(cfg.get("project", {}).get("tide_gauge") or "")
+        primary_gauge = next(
+            (g for g in tide_gauges if str(g.get("id")) == primary_id),
+            tide_gauges[0] if tide_gauges else None,
+        )
+        mhhw_used_m = float(
+            cfg.get("validation", {}).get(
+                "benchmark_mhhw_m",
+                primary_gauge["mhhw_m"] if primary_gauge else 2.0,
+            )
+        )
+        wetlands_gdf_utm: gpd.GeoDataFrame | None = None
+        wetlands_src = cfg.get("domain", {}).get("osm_water_wetlands_source")
+        if wetlands_src and _resolve_repo_path(wetlands_src).exists():
+            wgdf = gpd.read_file(_resolve_repo_path(wetlands_src))
+            if not wgdf.empty:
+                wetlands_gdf_utm = wgdf.to_crs(proj_crs)
+        excl = compute_wetland_and_mhhw_exclusion_mask(
+            dem_m=dem_m,
+            dem_nodata=dem_nodata,
+            nlcd_landcover=nlcd_reproj,
+            transform=transform,
+            mhhw_m=mhhw_used_m,
+            osm_wetlands_gdf_utm=wetlands_gdf_utm,
+        )
+        valid_land_mask = valid_land_mask & (~excl)
+
     mask_path = output_dir / "controls" / "valid_land_mask.tif"
     with rasterio.open(
         mask_path,
@@ -447,6 +618,8 @@ def freeze_benchmark(
                 "min_land_elevation_m": min_land_m,
                 "exclude_open_water": True,
                 "excluded_nlcd_classes": [11],
+                "exclude_mhhw_and_wetlands": exclude_wetlands_mhhw,
+                "mhhw_m": mhhw_used_m,
                 "valid_land_pixel_count": int(np.count_nonzero(valid_land_mask)),
                 "total_pixel_count": int(valid_land_mask.size),
                 "shape": [int(dem_shape[0]), int(dem_shape[1])],
@@ -459,7 +632,7 @@ def freeze_benchmark(
     )
 
     # 2. Control points (valid-land & right-of-way, seed=42)
-    roads_raw = gpd.read_file(REPO_ROOT / cfg["domain"]["roads_rail_source"])
+    roads_raw = gpd.read_file(_resolve_repo_path(cfg["domain"]["roads_rail_source"]))
     roads_utm = (
         roads_raw.to_crs(proj_crs)
         if CRS.from_user_input(roads_raw.crs) != CRS.from_user_input(proj_crs)
@@ -487,9 +660,10 @@ def freeze_benchmark(
             output_dir / "controls" / f"{name}.csv", index=False
         )
 
-    # 3. Storm events, Tier D (311), Tier C (dispatches), Tier A (tides), Forcing (MRMS + tides)
+    # 3. Storm events, optional Tier D/C, Tier A (tides & stream gauges), Forcing
     rain_cfg = cfg["rain_events"]
     slr_cfg = cfg["slr_increments"]
+    fluvial_cfg = cfg.get("fluvial_events") or {}
     storm_rows: list[dict[str, Any]] = []
     all_311_dfs: list[pd.DataFrame] = []
     all_tier_c_dfs: list[pd.DataFrame] = []
@@ -500,94 +674,135 @@ def freeze_benchmark(
         rain_entry = rain_cfg[f"rain_{ev_id}"]
         tide_entry = slr_cfg[f"tide_{ev_id}"]
 
-        # Tier D (311)
-        raw_311 = gpd.read_file(REPO_ROOT / ev["validation_311_reference"])
-        if raw_311.crs is None:
-            raw_311 = raw_311.set_crs("EPSG:4326")
-        raw_311_utm = raw_311.to_crs(proj_crs)
-        vl_311, _, _ = val_mod.extract_valid_land_points(
-            raw_311_utm, valid_land_mask, transform
-        )
-        trimmed_311 = trim_point_observations(
-            vl_311,
-            id_col="service_request_id",
-            timestamp_col="requested_datetime",
-            category_col="service_subtype",
-            event_id=ev_id,
-            split=split,
-        )
-        d_rel = f"tier_d_311/sf_311_{ev_id}.gpkg"
-        trimmed_311.to_file(output_dir / d_rel, driver="GPKG")
-        all_311_dfs.append(trimmed_311.drop(columns="geometry"))
+        # Optional Tier D (311)
+        d_rel = ""
+        ref_311_raw = ev.get("validation_311_reference")
+        if ref_311_raw and _resolve_repo_path(ref_311_raw).exists():
+            raw_311 = gpd.read_file(_resolve_repo_path(ref_311_raw))
+            if raw_311.crs is None:
+                raw_311 = raw_311.set_crs("EPSG:4326")
+            raw_311_utm = raw_311.to_crs(proj_crs)
+            vl_311, _, _ = val_mod.extract_valid_land_points(
+                raw_311_utm, valid_land_mask, transform
+            )
+            trimmed_311 = trim_point_observations(
+                vl_311,
+                id_col="service_request_id",
+                timestamp_col="requested_datetime",
+                category_col="service_subtype",
+                event_id=ev_id,
+                split=split,
+            )
+            d_rel = (
+                f"tier_d_311/{region_id}_311_{ev_id}.gpkg"
+                if not is_sf
+                else f"tier_d_311/sf_311_{ev_id}.gpkg"
+            )
+            trimmed_311.to_file(output_dir / d_rel, driver="GPKG")
+            all_311_dfs.append(trimmed_311.drop(columns="geometry"))
 
-        # Tier C (emergency dispatches: preserve orig_lon/orig_lat, road-snap, valid-land filter)
-        raw_c = gpd.read_file(REPO_ROOT / ev["road_closures_file"])
-        if raw_c.crs is None:
-            raw_c = raw_c.set_crs(proj_crs)
-        raw_c_4326 = raw_c.to_crs("EPSG:4326")
-        raw_c_utm = raw_c.to_crs(proj_crs)
-        raw_c_utm["orig_lon"] = raw_c_4326.geometry.x.astype(float).round(7).to_numpy()
-        raw_c_utm["orig_lat"] = raw_c_4326.geometry.y.astype(float).round(7).to_numpy()
-        snapped_c, _ = val_mod.snap_points_to_roads(
-            raw_c_utm, roads_utm, max_snap_distance_m=50.0
-        )
-        vl_c, _, _ = val_mod.extract_valid_land_points(
-            snapped_c, valid_land_mask, transform
-        )
-        trimmed_c = trim_point_observations(
-            vl_c,
-            id_col="record_id",
-            timestamp_col="timestamp",
-            category_col="category",
-            event_id=ev_id,
-            split=split,
-            extra_cols=("orig_lon", "orig_lat"),
-        )
-        c_rel = f"tier_c_dispatches/sf_tier_c_{ev_id}.gpkg"
-        trimmed_c.to_file(output_dir / c_rel, driver="GPKG")
-        all_tier_c_dfs.append(trimmed_c.drop(columns="geometry"))
+        # Optional Tier C (emergency dispatches)
+        c_rel = ""
+        ref_c_raw = ev.get("road_closures_file")
+        if ref_c_raw and _resolve_repo_path(ref_c_raw).exists():
+            raw_c = gpd.read_file(_resolve_repo_path(ref_c_raw))
+            if raw_c.crs is None:
+                raw_c = raw_c.set_crs(proj_crs)
+            raw_c_4326 = raw_c.to_crs("EPSG:4326")
+            raw_c_utm = raw_c.to_crs(proj_crs)
+            raw_c_utm["orig_lon"] = (
+                raw_c_4326.geometry.x.astype(float).round(7).to_numpy()
+            )
+            raw_c_utm["orig_lat"] = (
+                raw_c_4326.geometry.y.astype(float).round(7).to_numpy()
+            )
+            snapped_c, _ = val_mod.snap_points_to_roads(
+                raw_c_utm, roads_utm, max_snap_distance_m=50.0
+            )
+            vl_c, _, _ = val_mod.extract_valid_land_points(
+                snapped_c, valid_land_mask, transform
+            )
+            trimmed_c = trim_point_observations(
+                vl_c,
+                id_col="record_id",
+                timestamp_col="timestamp",
+                category_col="category",
+                event_id=ev_id,
+                split=split,
+                extra_cols=("orig_lon", "orig_lat"),
+            )
+            c_rel = (
+                f"tier_c_dispatches/{region_id}_tier_c_{ev_id}.gpkg"
+                if not is_sf
+                else f"tier_c_dispatches/sf_tier_c_{ev_id}.gpkg"
+            )
+            trimmed_c.to_file(output_dir / c_rel, driver="GPKG")
+            all_tier_c_dfs.append(trimmed_c.drop(columns="geometry"))
 
         # Tier A & Forcing tides
-        tide_src = REPO_ROOT / ev["gauges_file"]
+        tide_src = _resolve_repo_path(ev["gauges_file"])
         tide_a_rel = f"tier_a_gauges/tide_obs_{ev_id}.csv"
         tide_f_rel = f"forcing/tide_obs_{ev_id}.csv"
         shutil.copy2(tide_src, output_dir / tide_a_rel)
         shutil.copy2(tide_src, output_dir / tide_f_rel)
 
+        # Optional Tier A & Forcing stream gauge hydrograph
+        stream_f_rel = ""
+        fluv_key = ev.get("fluvial_event") or f"fluvial_{ev_id}"
+        fluv_entry = fluvial_cfg.get(fluv_key)
+        if fluv_entry and fluv_entry.get("hydrograph_file"):
+            fluv_src = _resolve_repo_path(fluv_entry["hydrograph_file"])
+            if fluv_src.exists():
+                stream_a_rel = f"tier_a_gauges/stream_obs_{ev_id}.csv"
+                stream_f_rel = f"forcing/stream_obs_{ev_id}.csv"
+                shutil.copy2(fluv_src, output_dir / stream_a_rel)
+                shutil.copy2(fluv_src, output_dir / stream_f_rel)
+
         # Forcing MRMS QPE
-        mrms_src = REPO_ROOT / rain_entry["mrms_qpe_file"]
+        mrms_src = _resolve_repo_path(rain_entry["mrms_qpe_file"])
         mrms_rel = f"forcing/mrms_qpe_{ev_id}_48hr.nc"
         shutil.copy2(mrms_src, output_dir / mrms_rel)
 
+        start_utc = str(
+            ev.get("validation_311_start_utc") or tide_entry["reference_time_utc"]
+        )
+        end_utc = str(
+            ev.get("validation_311_end_utc") or f"{rain_entry['end_date']}T23:59:59"
+        )
         storm_rows.append(
             {
                 "event_id": ev_id,
                 "label": str(ev["label"]),
                 "scenario_id": str(ev["scenario"]),
-                "start_utc": f"{ev['validation_311_start_utc']}Z",
-                "end_utc": f"{ev['validation_311_end_utc']}Z",
+                "start_utc": f"{start_utc}Z"
+                if not start_utc.endswith("Z")
+                else start_utc,
+                "end_utc": f"{end_utc}Z" if not end_utc.endswith("Z") else end_utc,
                 "split": split,
                 "tide_start_utc": f"{tide_entry['reference_time_utc']}Z",
-                "tide_end_utc": f"{ev['validation_311_end_utc']}Z",
+                "tide_end_utc": f"{end_utc}Z" if not end_utc.endswith("Z") else end_utc,
                 "mrms_file": mrms_rel,
                 "tide_file": tide_f_rel,
+                "stream_file": stream_f_rel,
                 "tier_d_file": d_rel,
                 "tier_c_file": c_rel,
             }
         )
 
     pd.DataFrame(storm_rows).to_csv(output_dir / "storm_events.csv", index=False)
-    pd.concat(all_311_dfs, ignore_index=True).to_csv(
-        output_dir / "tier_d_311" / "sf_311_all_events.csv", index=False
-    )
-    pd.concat(all_tier_c_dfs, ignore_index=True).to_csv(
-        output_dir / "tier_c_dispatches" / "sf_tier_c_all_events.csv", index=False
-    )
+    if all_311_dfs:
+        pd.concat(all_311_dfs, ignore_index=True).to_csv(
+            output_dir / "tier_d_311" / "sf_311_all_events.csv", index=False
+        )
+    if all_tier_c_dfs:
+        pd.concat(all_tier_c_dfs, ignore_index=True).to_csv(
+            output_dir / "tier_c_dispatches" / "sf_tier_c_all_events.csv", index=False
+        )
 
-    # Tier A stations metadata
+    # Tier A stations metadata (tide + optional stream gauges)
     transformer_4326 = Transformer.from_crs(proj_crs, "EPSG:4326", always_xy=True)
     station_rows = []
-    for g in cfg["project"]["tide_gauges"]:
+    for g in cfg["project"].get("tide_gauges") or []:
         lon, lat = transformer_4326.transform(
             float(g["x_epsg26910"]), float(g["y_epsg26910"])
         )
@@ -595,6 +810,7 @@ def freeze_benchmark(
             {
                 "station_id": str(g["id"]),
                 "name": str(g["name"]),
+                "provider": "noaa_coops",
                 "x_epsg26910": float(g["x_epsg26910"]),
                 "y_epsg26910": float(g["y_epsg26910"]),
                 "lon": round(float(lon), 6),
@@ -608,139 +824,185 @@ def freeze_benchmark(
     pd.DataFrame(station_rows).to_csv(
         output_dir / "tier_a_gauges" / "stations.csv", index=False
     )
-
-    # 4. Tier B (SFPUC 100-yr zone & Flood Elevations)
-    sfpuc_zone = gpd.read_file(REPO_ROOT / cfg["domain"]["validation_reference"])
-    if sfpuc_zone.crs is None:
-        sfpuc_zone = sfpuc_zone.set_crs("EPSG:4326")
-    sfpuc_zone.to_file(
-        output_dir / "tier_b_sfpuc" / "sfpuc_100yr_flood_risk.gpkg", driver="GPKG"
-    )
-
-    elev_path = (
-        REPO_ROOT
-        / "data"
-        / "raw"
-        / "sf_citywide"
-        / "sfpuc_flood_elevations_2024.geojson"
-    )
-    sfpuc_elev = gpd.read_file(elev_path)
-    if sfpuc_elev.crs is None:
-        sfpuc_elev = sfpuc_elev.set_crs("EPSG:4326")
-    sfpuc_elev["sfcd_to_navd88_ft"] = float(val_mod.SFCD_TO_NAVD88_FT)
-    sfpuc_elev.to_file(
-        output_dir / "tier_b_sfpuc" / "sfpuc_flood_elevations_2024.gpkg", driver="GPKG"
-    )
-
-    # 5. Tier E (NFIP tracts & ACS income terciles)
-    nfip_gdf = gpd.read_file(
-        REPO_ROOT / cfg["validation"]["sources"]["nfip_claims_file"]
-    )
-    nfip_clean = build_nfip_tract_table(nfip_gdf)
-    nfip_clean.to_file(
-        output_dir / "tier_e_nfip" / "nfip_claims_tracts.gpkg", driver="GPKG"
-    )
-    nfip_clean.drop(columns="geometry").to_csv(
-        output_dir / "tier_e_nfip" / "nfip_claims_tracts.csv", index=False
-    )
-
-    acs_df = build_acs_income_table(
-        REPO_ROOT / "data" / "raw" / "sf_citywide" / "sf_acs_tract_income.json"
-    )
-    acs_df.to_csv(output_dir / "tier_e_nfip" / "acs_tract_income.csv", index=False)
-
-    # 6. Groundsource (storm-date catalog + 41-sub-basin summary)
-    gs_raw = gpd.read_parquet(
-        REPO_ROOT / cfg["validation"]["sources"]["groundsource_file"]
-    )
-    gs_filt = val_mod.filter_groundsource_records(
-        gs_raw,
-        domain_bbox_utm=cfg["domain"]["bbox_epsg26910"],
-        target_crs=proj_crs,
-        max_area_km2=25.0,
-    )
-    gs_filt.drop(columns="geometry").to_csv(
-        output_dir / "groundsource" / "groundsource_storm_catalog.csv", index=False
-    )
-    gs_filt.to_file(
-        output_dir / "groundsource" / "groundsource_storm_catalog.gpkg", driver="GPKG"
-    )
-
-    # Reference scores & Groundsource sub-basin summary
-    rescore_json_path = (
-        REPO_ROOT
-        / "data"
-        / "processed"
-        / "sf_citywide"
-        / "sf_v061_rescore_metrics.json"
-    )
-    phase3_json_path = (
-        REPO_ROOT / "data" / "processed" / "sf_citywide" / "sf_v061_phase3_metrics.json"
-    )
-    ensemble_json_path = (
-        REPO_ROOT
-        / "data"
-        / "processed"
-        / "sf_citywide"
-        / "validation_ensemble_metrics.json"
-    )
-
-    rescore_data = strip_non_reproducible_fields(
-        json.loads(rescore_json_path.read_text(encoding="utf-8"))
-    )
-    if "tier_b_sfpuc" in rescore_data:
-        rescore_data["tier_b_sfpuc"]["sfpuc_disclaimer_summary"] = (
-            "Unclear across published disclaimers: Dec 2024 disclaimer describes "
-            "stormwater runoff only (deep and contiguous >= 6 in over >= half an "
-            "average City block) and excludes Bay/Pacific inundation, whereas July "
-            "2019 disclaimer stated the model accounted for projected sea level rise "
-            "and storm surge causing elevated Bay levels."
+    stream_gauges = cfg["project"].get("stream_gauges") or []
+    if stream_gauges:
+        sg_rows = []
+        for sg in stream_gauges:
+            lon, lat = transformer_4326.transform(
+                float(sg["x_epsg26910"]), float(sg["y_epsg26910"])
+            )
+            sg_rows.append(
+                {
+                    "station_id": str(sg["id"]),
+                    "name": str(sg["name"]),
+                    "provider": "usgs_nwis",
+                    "x_epsg26910": float(sg["x_epsg26910"]),
+                    "y_epsg26910": float(sg["y_epsg26910"]),
+                    "lon": round(float(lon), 6),
+                    "lat": round(float(lat), 6),
+                    "gage_datum_navd88_ft": float(sg["gage_datum_navd88_ft"]),
+                    "vertical_datum": "NAVD88",
+                }
+            )
+        pd.DataFrame(sg_rows).to_csv(
+            output_dir / "tier_a_gauges" / "stream_stations.csv", index=False
         )
-    phase3_data = json.loads(phase3_json_path.read_text(encoding="utf-8"))
-    ensemble_data = json.loads(ensemble_json_path.read_text(encoding="utf-8"))
 
-    # Save Groundsource subbasin summary CSV
-    gs_info = rescore_data.get("groundsource", {})
-    subbasins_df = pd.DataFrame(
-        [
-            {
-                "n_subbasins": gs_info.get("n_subbasins", 41),
-                "observed_flooded_subbasins": gs_info.get("observed_flooded", 37),
-                "modeled_flooded_subbasins": gs_info.get("modeled_flooded", 41),
-                "tp": gs_info.get("tp", 37),
-                "fp": gs_info.get("fp", 4),
-                "fn": gs_info.get("fn", 0),
-                "tn": gs_info.get("tn", 0),
-                "specificity": gs_info.get("specificity", 0.0),
-                "note": "Zero discrimination on negative sub-basins; storm-date discovery catalog only.",
+    # 4. Tier B (SFPUC or FEMA NFHL)
+    val_ref_raw = cfg["domain"].get("validation_reference")
+    if val_ref_raw and _resolve_repo_path(val_ref_raw).exists():
+        tier_b_zone = gpd.read_file(_resolve_repo_path(val_ref_raw))
+        if tier_b_zone.crs is None:
+            tier_b_zone = tier_b_zone.set_crs("EPSG:4326")
+        out_b_name = "sfpuc_100yr_flood_risk.gpkg" if is_sf else "fema_nfhl_sfha.gpkg"
+        tier_b_zone.to_file(output_dir / tier_b_dir / out_b_name, driver="GPKG")
+
+    if is_sf:
+        elev_path = (
+            REPO_ROOT
+            / "data"
+            / "raw"
+            / "sf_citywide"
+            / "sfpuc_flood_elevations_2024.geojson"
+        )
+        if elev_path.exists():
+            sfpuc_elev = gpd.read_file(elev_path)
+            if sfpuc_elev.crs is None:
+                sfpuc_elev = sfpuc_elev.set_crs("EPSG:4326")
+            sfpuc_elev["sfcd_to_navd88_ft"] = float(val_mod.SFCD_TO_NAVD88_FT)
+            sfpuc_elev.to_file(
+                output_dir / tier_b_dir / "sfpuc_flood_elevations_2024.gpkg",
+                driver="GPKG",
+            )
+
+    # 5. Tier E (NFIP tracts & optional ACS income terciles)
+    nfip_raw = cfg.get("validation", {}).get("sources", {}).get("nfip_claims_file")
+    if nfip_raw and _resolve_repo_path(nfip_raw).exists():
+        nfip_gdf = gpd.read_file(_resolve_repo_path(nfip_raw))
+        nfip_clean = build_nfip_tract_table(nfip_gdf)
+        nfip_clean.to_file(
+            output_dir / "tier_e_nfip" / "nfip_claims_tracts.gpkg", driver="GPKG"
+        )
+        nfip_clean.drop(columns="geometry").to_csv(
+            output_dir / "tier_e_nfip" / "nfip_claims_tracts.csv", index=False
+        )
+
+    acs_path = REPO_ROOT / "data" / "raw" / "sf_citywide" / "sf_acs_tract_income.json"
+    if is_sf and acs_path.exists():
+        acs_df = build_acs_income_table(acs_path)
+        acs_df.to_csv(output_dir / "tier_e_nfip" / "acs_tract_income.csv", index=False)
+
+    # 6. Groundsource (storm-date catalog)
+    gs_raw_path = cfg.get("validation", {}).get("sources", {}).get("groundsource_file")
+    if gs_raw_path and _resolve_repo_path(gs_raw_path).exists():
+        gs_raw = gpd.read_parquet(_resolve_repo_path(gs_raw_path))
+        gs_filt = val_mod.filter_groundsource_records(
+            gs_raw,
+            domain_bbox_utm=cfg["domain"]["bbox_epsg26910"],
+            target_crs=proj_crs,
+            max_area_km2=25.0,
+        )
+        gs_filt.drop(columns="geometry").to_csv(
+            output_dir / "groundsource" / "groundsource_storm_catalog.csv", index=False
+        )
+        if not gs_filt.empty:
+            gs_filt.to_file(
+                output_dir / "groundsource" / "groundsource_storm_catalog.gpkg",
+                driver="GPKG",
+            )
+
+    # Reference scores (SF v0.6.1 only when pre-computed files exist)
+    if is_sf:
+        rescore_json_path = (
+            REPO_ROOT
+            / "data"
+            / "processed"
+            / "sf_citywide"
+            / "sf_v061_rescore_metrics.json"
+        )
+        phase3_json_path = (
+            REPO_ROOT
+            / "data"
+            / "processed"
+            / "sf_citywide"
+            / "sf_v061_phase3_metrics.json"
+        )
+        ensemble_json_path = (
+            REPO_ROOT
+            / "data"
+            / "processed"
+            / "sf_citywide"
+            / "validation_ensemble_metrics.json"
+        )
+        if (
+            rescore_json_path.exists()
+            and phase3_json_path.exists()
+            and ensemble_json_path.exists()
+        ):
+            rescore_data = strip_non_reproducible_fields(
+                json.loads(rescore_json_path.read_text(encoding="utf-8"))
+            )
+            if "tier_b_sfpuc" in rescore_data:
+                rescore_data["tier_b_sfpuc"]["sfpuc_disclaimer_summary"] = (
+                    "Unclear across published disclaimers: Dec 2024 disclaimer describes "
+                    "stormwater runoff only (deep and contiguous >= 6 in over >= half an "
+                    "average City block) and excludes Bay/Pacific inundation, whereas July "
+                    "2019 disclaimer stated the model accounted for projected sea level rise "
+                    "and storm surge causing elevated Bay levels."
+                )
+            phase3_data = json.loads(phase3_json_path.read_text(encoding="utf-8"))
+            ensemble_data = json.loads(ensemble_json_path.read_text(encoding="utf-8"))
+
+            gs_info = rescore_data.get("groundsource", {})
+            subbasins_df = pd.DataFrame(
+                [
+                    {
+                        "n_subbasins": gs_info.get("n_subbasins", 41),
+                        "observed_flooded_subbasins": gs_info.get(
+                            "observed_flooded", 37
+                        ),
+                        "modeled_flooded_subbasins": gs_info.get("modeled_flooded", 41),
+                        "tp": gs_info.get("tp", 37),
+                        "fp": gs_info.get("fp", 4),
+                        "fn": gs_info.get("fn", 0),
+                        "tn": gs_info.get("tn", 0),
+                        "specificity": gs_info.get("specificity", 0.0),
+                        "note": "Zero discrimination on negative sub-basins; storm-date discovery catalog only.",
+                    }
+                ]
+            )
+            subbasins_df.to_csv(
+                output_dir / "groundsource" / "groundsource_subbasins.csv", index=False
+            )
+
+            tier_a_qa = {
+                ev["id"]: ev.get("gauge_hwm_validation")
+                for ev in ensemble_data.get("events", [])
             }
-        ]
-    )
-    subbasins_df.to_csv(
-        output_dir / "groundsource" / "groundsource_subbasins.csv", index=False
-    )
-
-    tier_a_qa = {
-        ev["id"]: ev.get("gauge_hwm_validation")
-        for ev in ensemble_data.get("events", [])
-    }
-    ver_tag = freeze_version if freeze_version.startswith("v") else f"v{freeze_version}"
-    reference_payload = {
-        "benchmark_version": output_dir.name,
-        "model_version": ver_tag,
-        "rescore_metrics": rescore_data,
-        "tier_a_presidio_qa": tier_a_qa,
-        "phase3_drainage_sweep": phase3_data.get("drainage_sweep", []),
-    }
-    (output_dir / "scores" / f"model_{ver_tag}.json").write_text(
-        json.dumps(reference_payload, indent=2) + "\n", encoding="utf-8"
-    )
+            ver_tag = (
+                freeze_version
+                if freeze_version.startswith("v")
+                else f"v{freeze_version}"
+            )
+            reference_payload = {
+                "benchmark_version": output_dir.name,
+                "model_version": ver_tag,
+                "rescore_metrics": rescore_data,
+                "tier_a_presidio_qa": tier_a_qa,
+                "phase3_drainage_sweep": phase3_data.get("drainage_sweep", []),
+            }
+            (output_dir / "scores" / f"model_{ver_tag}.json").write_text(
+                json.dumps(reference_payload, indent=2) + "\n", encoding="utf-8"
+            )
 
     # 7. Documentation & SHA256SUMS (excludes scores/)
-    _write_metrics_spec(output_dir / "metrics_spec.md")
-    _write_readme(output_dir / "README.md")
-    _write_data_dictionary(output_dir / "DATA_DICTIONARY.md")
-    _write_attribution(output_dir / "ATTRIBUTION.md")
+    _write_region_benchmark_docs(
+        output_dir,
+        region_id,
+        cfg,
+        exclude_wetlands_mhhw=exclude_wetlands_mhhw,
+        mhhw_m=mhhw_used_m,
+    )
     write_sha256sums(output_dir)
 
     return output_dir

@@ -8,7 +8,7 @@ This registry tracks all external geospatial datasets, climate/tide feeds, basem
 
 | Dataset | Provider / Source | License / Terms | Attribution & Usage Notes |
 | :--- | :--- | :--- | :--- |
-| **USGS 3DEP 1 m LiDAR DEM (`CA_SanFrancisco_B23`)** | USGS The National Map (`tnmaccess.nationalmap.gov`, `/vsicurl/` AWS S3) | **Public Domain** (U.S. Government work) | Credit *U.S. Geological Survey 3D Elevation Program (3DEP)* in documentation/metadata. |
+| **USGS 3DEP 1 m LiDAR DEM (`CA_SanFrancisco_B23`, `CA_SantaClaraCounty_2020_A20`, `CA_AlamedaCounty_2021_B21`, `CA_CaliforniaGaps_B23`)** | USGS The National Map (`tnmaccess.nationalmap.gov`, `/vsicurl/` AWS S3) | **Public Domain** (U.S. Government work) | Credit *U.S. Geological Survey 3D Elevation Program (3DEP)* in documentation/metadata. |
 | **Annual NLCD 2021 (Land Cover & Imperviousness)** | MRLC / USGS (`mrlc.gov/geoserver/mrlc_download/wcs`) | **Public Domain** (U.S. Government work) | Credit *USGS / Multi-Resolution Land Characteristics (MRLC) Consortium*. |
 | **USDA SSURGO Hydrologic Soil Groups (`CA689`)** | USDA NRCS Soil Data Access (`sdmdataaccess.sc.egov.usda.gov`) | **Public Domain** (U.S. Government work) | Credit *USDA Natural Resources Conservation Service (NRCS) SSURGO*. |
 | **OpenStreetMap (Roads, Rail, v0.1 Buildings)** | OpenStreetMap via Overpass API | **ODbL 1.0** (Open Database License) | **Attribution required** in `web/` UI (`© OpenStreetMap contributors`). Derivative model outputs remain openly licensed under ODbL terms where applicable. |
@@ -26,6 +26,8 @@ This registry tracks all external geospatial datasets, climate/tide feeds, basem
 
 | Dataset | Provider / Source | License / Terms | Usage & Attribution Notes |
 | :--- | :--- | :--- | :--- |
+| **USGS NWIS Streamflow & Stage (`11164500`, San Francisquito Creek at Stanford Univ.)** | USGS Water Services IV API (`waterservices.usgs.gov/nwis/iv/`) | **Public Domain** (U.S. Government work) | 15-min discharge (`00060`, cfs → `m³/s` via `× 0.0283168466`) and gage height (`00065`, ft). Official NWIS site datum = `112.69 ft NAVD88` (`34.3479 m NAVD88`), so `WSE (m NAVD88) = (112.69 + gage_height_ft) × 0.3048`. Design peaks (`10yr ≈ 133.1 m³/s [4,700 cfs]`, `100yr ≈ 254.9 m³/s [9,000 cfs]`) follow FEMA FIS / SFCJPA published discharges. |
+| **FEMA National Flood Hazard Layer (NFHL SFHA, Layer 28)** | FEMA Map Service Center ArcGIS REST (`hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28`) | **Public Domain** (U.S. Government work) | 100-yr Special Flood Hazard Area (`AE`, `AH`, `AO`, `VE`, `A`, `V`) polygons used as Tier B hydraulic validation benchmark for non-SF regions (e.g., `sfc_epa`). |
 | **USGS NWIS & STN High-Water Marks** | USGS Water Data / Flood Event Viewer | **Public Domain** (U.S. Government work) | Credit *U.S. Geological Survey*. Convert any `NGVD29` records to `NAVD88` meters. |
 | **Caltrans QuickMap / CHP Incident Logs / 511 SF Bay** | Caltrans / CHP / MTC 511 | **Public / CA Open Data** | Open agency feeds for highway & underpass flood closures (live-only; PeMS historical archive pending portal upgrade). |
 | **SF DEM Dispatched Calls — Closed (`2zdj-bwza`)** | City & County of San Francisco / DataSF (`data.sf.gov/resource/2zdj-bwza.json`) | **Open Data Commons PDDL** / DataSF Terms of Use | Filtered to `call_type_final_desc = 'TRAFFIC HAZARD'` within AR hindcast windows (`intersection_point`, `cad_number`); includes wind/debris hazards alongside flooding. |

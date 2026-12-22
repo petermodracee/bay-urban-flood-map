@@ -36,6 +36,13 @@ TNM_DEM_DATASET = "Digital Elevation Model (DEM) 1 meter"
 MRLC_WCS_URL = "https://www.mrlc.gov/geoserver/mrlc_download/wcs"
 NLCD_LANDCOVER_COVERAGE = "mrlc_download__NLCD_2021_Land_Cover_L48"
 NLCD_IMPERVIOUS_COVERAGE = "mrlc_download__NLCD_2021_Impervious_L48"
+EPA_NLCD_2021_CA_NORTH_ZIP = (
+    "https://gaftp.epa.gov/aqmg/nlcd/2011-2021_2021ed/2021/2021_R09_CA-North.zip"
+)
+EPA_NLCD_FALLBACK_MEMBERS = {
+    NLCD_LANDCOVER_COVERAGE: "2021_R09_CA-North_Land_Cover.tif",
+    NLCD_IMPERVIOUS_COVERAGE: "2021_R09_CA-North_Impervious.tif",
+}
 USDA_SDA_URL = "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
 OVERPASS_MIRRORS = (
     "https://overpass-api.de/api/interpreter",
@@ -54,6 +61,12 @@ DATASF_DEM_CALLS_URL = "https://data.sf.gov/resource/2zdj-bwza.json"
 DATASF_SFFD_CALLS_URL = "https://data.sf.gov/resource/nuek-vuh3.json"
 OPENFEMA_NFIP_CLAIMS_URL = "https://www.fema.gov/api/open/v3/NfipClaims"
 TIGERWEB_TRACTS_URL = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Tracts_Blocks/MapServer/0/query"
+FEMA_NFHL_SFHA_URL = (
+    "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28/query"
+)
+USGS_NWIS_IV_URL = "https://waterservices.usgs.gov/nwis/iv/"
+CFS_TO_M3_S = 0.028316846592
+FT_TO_M = 0.3048
 GROUNDSOURCE_PARQUET_URL = (
     "https://zenodo.org/records/18647054/files/groundsource_2026.parquet?download=1"
 )
@@ -199,9 +212,17 @@ def generate_alternating_block_hyetograph(
 
 
 def filter_tnm_items(
-    items: Sequence[Mapping[str, Any]], project_substring: str = "CA_SanFrancisco_B23"
+    items: Sequence[Mapping[str, Any]],
+    project_substring: str | Sequence[str] | None = "CA_SanFrancisco_B23",
 ) -> list[str]:
-    """Filter USGS TNM product items to unique GeoTIFF download URLs for a target project."""
+    """Filter USGS TNM product items to unique GeoTIFF download URLs for target project(s)."""
+    if isinstance(project_substring, str):
+        substrings: list[str] = [project_substring] if project_substring else []
+    elif project_substring is None:
+        substrings = []
+    else:
+        substrings = [str(s) for s in project_substring if s]
+
     urls: list[str] = []
     seen: set[str] = set()
     for item in items:
@@ -212,10 +233,8 @@ def filter_tnm_items(
         fmt = str(item.get("format") or "")
         if not download_url:
             continue
-        if (
-            project_substring
-            and project_substring not in title
-            and project_substring not in download_url
+        if substrings and not any(
+            sub in title or sub in download_url for sub in substrings
         ):
             continue
         if (
@@ -227,6 +246,17 @@ def filter_tnm_items(
         if download_url not in seen:
             seen.add(download_url)
             urls.append(download_url)
+    # Order by project priority when multiple substrings are provided (earlier first,
+    # so later/newer projects overwrite earlier ones in gdalwarp).
+    if len(substrings) > 1:
+
+        def _rank(u: str) -> tuple[int, str]:
+            for idx, sub in enumerate(substrings):
+                if sub in u:
+                    return (idx, u)
+            return (len(substrings), u)
+
+        return sorted(urls, key=_rank)
     return sorted(urls)
 
 
@@ -812,7 +842,7 @@ def _safe_float(value: Any) -> float:
 def parse_openfema_nfip_claims(
     payload: Mapping[str, Any] | Sequence[Mapping[str, Any]],
     *,
-    county_fips: str | None = None,
+    county_fips: str | Sequence[str] | None = None,
     start_year: int | None = None,
 ) -> pd.DataFrame:
     """Parse OpenFEMA FimaNfipClaims JSON into tract-level aggregated claim totals."""
@@ -834,7 +864,13 @@ def parse_openfema_nfip_claims(
     else:
         records = payload
 
-    county_norm = str(county_fips).strip().zfill(5) if county_fips else None
+    county_set: set[str] | None = None
+    if isinstance(county_fips, str) and county_fips.strip():
+        county_set = {county_fips.strip().zfill(5)}
+    elif isinstance(county_fips, Sequence) and not isinstance(county_fips, str):
+        normed = {str(c).strip().zfill(5) for c in county_fips if str(c).strip()}
+        county_set = normed or None
+
     agg: dict[str, dict[str, float | int]] = {}
     for rec in records:
         if not isinstance(rec, Mapping):
@@ -844,13 +880,13 @@ def parse_openfema_nfip_claims(
         )
         if tract is None:
             continue
-        if county_norm is not None:
+        if county_set is not None:
             rec_county = str(rec.get("countyCode") or "").strip()
             rec_county_norm = rec_county.zfill(5) if rec_county.isdigit() else ""
             if rec_county_norm:
-                if rec_county_norm != county_norm:
+                if rec_county_norm not in county_set:
                     continue
-            elif not tract.startswith(county_norm):
+            elif not any(tract.startswith(c) for c in county_set):
                 continue
         if start_year is not None:
             year_val = rec.get("yearOfLoss")
@@ -1441,6 +1477,225 @@ def _fetch_tidal_hydrographs(cfg: Mapping[str, Any], force: bool) -> None:
         )
 
 
+def parse_usgs_nwis_iv_json(
+    payload: Mapping[str, Any],
+    reference_time_utc: str,
+    gage_datum_navd88_ft: float | None = None,
+) -> list[dict[str, float | None]]:
+    """Parse USGS NWIS IV JSON (00060 cfs, 00065 ft) into sorted metric hydrograph rows."""
+    tref = datetime.fromisoformat(reference_time_utc).replace(tzinfo=None)
+    ts_list = payload.get("value", {}).get("timeSeries") or []
+    by_time: dict[float, dict[str, float | None]] = {}
+
+    for series in ts_list:
+        var_codes = series.get("variable", {}).get("variableCode") or []
+        param_cd = str(var_codes[0].get("value") or "") if var_codes else ""
+        if param_cd not in {"00060", "00065"}:
+            continue
+        nodata_val = series.get("variable", {}).get("noDataValue")
+        for val_block in series.get("values") or []:
+            for pt in val_block.get("value") or []:
+                raw_dt = pt.get("dateTime")
+                raw_v = pt.get("value")
+                if not raw_dt or raw_v in (None, ""):
+                    continue
+                try:
+                    val = float(raw_v)
+                except (TypeError, ValueError):
+                    continue
+                if nodata_val is not None and math.isclose(
+                    val, float(nodata_val), rel_tol=0.0, abs_tol=1e-6
+                ):
+                    continue
+                dt_obj = datetime.fromisoformat(str(raw_dt))
+                if dt_obj.tzinfo is not None:
+                    dt_utc = dt_obj.utctimetuple()
+                    dt_naive = datetime(*dt_utc[:6])
+                else:
+                    dt_naive = dt_obj
+                time_min = round((dt_naive - tref).total_seconds() / 60.0, 2)
+                row = by_time.setdefault(
+                    time_min,
+                    {
+                        "time_min": time_min,
+                        "discharge_m3_s": None,
+                        "gage_height_ft": None,
+                        "wse_navd88_m": None,
+                    },
+                )
+                if param_cd == "00060":
+                    row["discharge_m3_s"] = max(0.0, val * CFS_TO_M3_S)
+                elif param_cd == "00065":
+                    row["gage_height_ft"] = val
+                    if gage_datum_navd88_ft is not None:
+                        row["wse_navd88_m"] = (
+                            float(gage_datum_navd88_ft) + val
+                        ) * FT_TO_M
+
+    rows = [by_time[t] for t in sorted(by_time)]
+    if not rows:
+        raise ValueError("USGS NWIS IV payload returned no valid 00060/00065 records.")
+    return rows
+
+
+def generate_design_fluvial_hydrograph(
+    duration_hr: float,
+    timestep_min: float,
+    peak_discharge_m3_s: float,
+    baseflow_m3_s: float = 0.5,
+    peak_time_hr: float = 13.0,
+    rise_hr: float = 4.0,
+    recession_hr: float = 8.0,
+) -> list[dict[str, float | None]]:
+    """Generate a smooth asymmetric gamma-like synthetic design fluvial hydrograph (m^3/s)."""
+    if duration_hr <= 0 or timestep_min <= 0:
+        raise ValueError("duration_hr and timestep_min must be positive.")
+    if peak_discharge_m3_s < baseflow_m3_s:
+        raise ValueError("peak_discharge_m3_s must be >= baseflow_m3_s.")
+    total_min = duration_hr * 60.0
+    n_steps = round(total_min / timestep_min)
+    if not math.isclose(total_min / timestep_min, n_steps, abs_tol=1e-9):
+        raise ValueError("duration_hr * 60 must be divisible by timestep_min.")
+
+    rows: list[dict[str, float | None]] = []
+    amp = peak_discharge_m3_s - baseflow_m3_s
+    for idx in range(n_steps + 1):
+        t_min = idx * timestep_min
+        t_hr = t_min / 60.0
+        dt = t_hr - peak_time_hr
+        sigma = rise_hr / 2.0 if dt <= 0.0 else recession_hr / 2.0
+        q_val = baseflow_m3_s + amp * math.exp(-0.5 * (dt / max(sigma, 0.25)) ** 2)
+        rows.append(
+            {
+                "time_min": float(t_min),
+                "discharge_m3_s": round(float(q_val), 4),
+                "gage_height_ft": None,
+                "wse_navd88_m": None,
+            }
+        )
+    return rows
+
+
+def _write_fluvial_csv(
+    output_path: Path, rows: Sequence[Mapping[str, float | None]]
+) -> None:
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with output_path.open("w", encoding="utf-8", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(
+            ["time_min", "discharge_m3_s", "gage_height_ft", "wse_navd88_m"]
+        )
+        for row in rows:
+            writer.writerow(
+                [
+                    f"{float(row['time_min']):.2f}",
+                    ""
+                    if row.get("discharge_m3_s") is None
+                    else f"{float(row['discharge_m3_s']):.4f}",
+                    ""
+                    if row.get("gage_height_ft") is None
+                    else f"{float(row['gage_height_ft']):.4f}",
+                    ""
+                    if row.get("wse_navd88_m") is None
+                    else f"{float(row['wse_navd88_m']):.4f}",
+                ]
+            )
+
+
+def _fetch_usgs_stream_gauges(cfg: Mapping[str, Any], force: bool) -> None:
+    """Fetch USGS NWIS 15-min stream-gauge hydrographs and generate design fluvial CSVs."""
+    fluvial_cfg = cfg.get("fluvial_events") or {}
+    if not fluvial_cfg:
+        return
+    gauges_by_id = {
+        str(g["id"]): g for g in (cfg.get("project", {}).get("stream_gauges") or [])
+    }
+
+    for ev_key, ev_cfg in fluvial_cfg.items():
+        out_raw = ev_cfg.get("hydrograph_file")
+        if not out_raw:
+            continue
+        out_path = Path(str(out_raw))
+        if out_path.exists() and not force:
+            print(f"[00_fetch_data] Skipping existing {out_path}")
+            continue
+
+        method = str(ev_cfg.get("method", "usgs_nwis_iv")).strip().lower()
+        if method == "synthetic_design":
+            rows = generate_design_fluvial_hydrograph(
+                duration_hr=float(ev_cfg["duration_hr"]),
+                timestep_min=float(ev_cfg.get("timestep_min", 15.0)),
+                peak_discharge_m3_s=float(ev_cfg["peak_discharge_m3_s"]),
+                baseflow_m3_s=float(ev_cfg.get("baseflow_m3_s", 0.5)),
+                peak_time_hr=float(ev_cfg.get("peak_time_hr", 13.0)),
+                rise_hr=float(ev_cfg.get("rise_hr", 4.0)),
+                recession_hr=float(ev_cfg.get("recession_hr", 8.0)),
+            )
+            _write_fluvial_csv(out_path, rows)
+            q_peak = max(
+                float(r["discharge_m3_s"])
+                for r in rows
+                if r.get("discharge_m3_s") is not None
+            )
+            print(
+                f"[00_fetch_data] Wrote synthetic fluvial hydrograph {ev_key} "
+                f"({len(rows)} pts, Q_peak={q_peak:.2f} m^3/s) -> {out_path}"
+            )
+            continue
+
+        site_id = str(ev_cfg["site_id"])
+        gauge_meta = gauges_by_id.get(site_id, {})
+        datum_ft = ev_cfg.get(
+            "gage_datum_navd88_ft", gauge_meta.get("gage_datum_navd88_ft")
+        )
+        start_dt = str(ev_cfg["start_utc"])
+        end_dt = str(ev_cfg["end_utc"])
+        ref_utc = str(ev_cfg.get("reference_time_utc", start_dt))
+
+        payload: dict[str, Any] | None = None
+        last_err: Exception | None = None
+        for attempt in range(4):
+            try:
+                resp = requests.get(
+                    USGS_NWIS_IV_URL,
+                    params={
+                        "format": "json",
+                        "sites": site_id,
+                        "startDT": start_dt,
+                        "endDT": end_dt,
+                        "parameterCd": "00060,00065",
+                    },
+                    timeout=60,
+                )
+                resp.raise_for_status()
+                payload = resp.json()
+                break
+            except (requests.RequestException, ValueError) as exc:
+                last_err = exc
+                time.sleep(min(15.0, 2.0**attempt))
+        if payload is None:
+            raise RuntimeError(
+                f"USGS NWIS IV fetch failed for site {site_id} ({ev_key}): {last_err}"
+            ) from last_err
+
+        rows = parse_usgs_nwis_iv_json(
+            payload,
+            reference_time_utc=ref_utc,
+            gage_datum_navd88_ft=float(datum_ft) if datum_ft is not None else None,
+        )
+        _write_fluvial_csv(out_path, rows)
+        q_vals = [
+            float(r["discharge_m3_s"])
+            for r in rows
+            if r.get("discharge_m3_s") is not None
+        ]
+        q_peak = max(q_vals) if q_vals else 0.0
+        print(
+            f"[00_fetch_data] Wrote USGS {site_id} fluvial hydrograph {ev_key} "
+            f"({len(rows)} pts, Q_peak={q_peak:.2f} m^3/s) -> {out_path}"
+        )
+
+
 def _fetch_dem(
     output_path: Path,
     buffered_utm_bbox: tuple[float, float, float, float],
@@ -1448,6 +1703,13 @@ def _fetch_dem(
     project_crs: str,
     subgrid_res_m: float,
     force: bool,
+    tnm_projects: str | Sequence[str] | None = "CA_SanFrancisco_B23",
+    required_tokens: Sequence[str] | None = (
+        "x54y418",
+        "x54y419",
+        "x55y418",
+        "x55y419",
+    ),
 ) -> None:
     if output_path.exists() and not force:
         print(f"[00_fetch_data] Skipping existing {output_path}")
@@ -1467,20 +1729,20 @@ def _fetch_dem(
     )
     resp.raise_for_status()
     items = resp.json().get("items") or []
-    tile_urls = filter_tnm_items(items, project_substring="CA_SanFrancisco_B23")
+    tile_urls = filter_tnm_items(items, project_substring=tnm_projects)
     if not tile_urls:
         raise RuntimeError(
-            f"No CA_SanFrancisco_B23 3DEP 1m tiles returned by TNM for bbox {buffered_wgs84_bbox}"
+            f"No 3DEP 1m tiles (projects={tnm_projects!r}) returned by TNM for bbox {buffered_wgs84_bbox}"
         )
 
-    required_tokens = ("x54y418", "x54y419", "x55y418", "x55y419")
-    missing_tokens = [
-        tok for tok in required_tokens if not any(tok in u for u in tile_urls)
-    ]
-    if missing_tokens:
-        raise RuntimeError(
-            f"Missing expected SF 3DEP tile(s) {missing_tokens}; found {tile_urls}"
-        )
+    if required_tokens:
+        missing_tokens = [
+            tok for tok in required_tokens if not any(tok in u for u in tile_urls)
+        ]
+        if missing_tokens:
+            raise RuntimeError(
+                f"Missing expected 3DEP tile(s) {missing_tokens}; found {tile_urls}"
+            )
 
     print(f"[00_fetch_data] Streaming {len(tile_urls)} 3DEP 1m tiles via /vsicurl/:")
     for url in tile_urls:
@@ -1554,8 +1816,76 @@ def _fetch_nlcd_wcs(
         ("SUBSET", f"X({xmin_5070:.3f},{xmax_5070:.3f})"),
         ("SUBSET", f"Y({ymin_5070:.3f},{ymax_5070:.3f})"),
     ]
-    resp = requests.get(MRLC_WCS_URL, params=params, timeout=DEFAULT_HTTP_TIMEOUT_S)
-    resp.raise_for_status()
+    resp = None
+    last_err: Exception | None = None
+    for attempt in range(4):
+        try:
+            r = requests.get(
+                MRLC_WCS_URL, params=params, timeout=DEFAULT_HTTP_TIMEOUT_S
+            )
+            if r.status_code in {429, 500, 502, 503, 504}:
+                raise requests.HTTPError(
+                    f"HTTP {r.status_code} from MRLC WCS", response=r
+                )
+            r.raise_for_status()
+            resp = r
+            break
+        except requests.RequestException as exc:
+            last_err = exc
+            backoff_s = min(20.0, 2.0**attempt)
+            print(
+                f"[00_fetch_data] MRLC WCS attempt {attempt + 1}/4 failed for {coverage_id}: "
+                f"{exc}. Retrying in {backoff_s:.0f}s..."
+            )
+            time.sleep(backoff_s)
+    if resp is None:
+        member = EPA_NLCD_FALLBACK_MEMBERS.get(coverage_id)
+        if member:
+            vsipath = f"/vsizip//vsicurl/{EPA_NLCD_2021_CA_NORTH_ZIP}/{member}"
+            print(
+                f"[00_fetch_data] Falling back to EPA NLCD 2021 mirror via /vsizip//vsicurl/: {member}"
+            )
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            tmp_path = output_path.with_suffix(".tmp.tif")
+            cmd = [
+                "gdalwarp",
+                "-t_srs",
+                "EPSG:5070",
+                "-te",
+                f"{xmin_5070:.3f}",
+                f"{ymin_5070:.3f}",
+                f"{xmax_5070:.3f}",
+                f"{ymax_5070:.3f}",
+                "-tr",
+                "30",
+                "30",
+                "-r",
+                "near",
+                "-co",
+                "COMPRESS=DEFLATE",
+                "-overwrite",
+                vsipath,
+                str(tmp_path),
+            ]
+            env = os.environ.copy()
+            env.update(
+                {
+                    "GDAL_HTTP_MULTIRANGE": "YES",
+                    "GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR",
+                }
+            )
+            subprocess.run(cmd, env=env, check=True)
+            with rasterio.open(tmp_path) as src:
+                _assert_crs(src.crs, "EPSG:5070", str(output_path))
+                shape_info = f"{src.width}x{src.height} ({src.crs})"
+            tmp_path.replace(output_path)
+            print(
+                f"[00_fetch_data] Wrote NLCD (EPA fallback) {coverage_id} {shape_info} -> {output_path}"
+            )
+            return
+        raise RuntimeError(
+            f"MRLC WCS fetch failed for {coverage_id}: {last_err}"
+        ) from last_err
     content_type = resp.headers.get("Content-Type", "").lower()
     if "xml" in content_type or "html" in content_type:
         raise RuntimeError(
@@ -1742,6 +2072,175 @@ def _fetch_osm_layers(
             f"[00_fetch_data] Wrote OSM buildings ({len(buildings_gdf)} features) -> "
             f"{buildings_output_path}"
         )
+
+
+def parse_overpass_waterways(payload: Mapping[str, Any]) -> gpd.GeoDataFrame:
+    """Parse Overpass `out geom;` waterway ways into an EPSG:4326 LineString GeoDataFrame."""
+    columns = ["osm_id", "waterway", "name", "tunnel", "culvert"]
+    records: list[dict[str, Any]] = []
+    geometries: list[LineString] = []
+    for element in payload.get("elements", []):
+        if element.get("type") != "way":
+            continue
+        raw_geom = element.get("geometry") or []
+        if len(raw_geom) < 2:
+            continue
+        coords = [(float(pt["lon"]), float(pt["lat"])) for pt in raw_geom]
+        tags = element.get("tags") or {}
+        records.append(
+            {
+                "osm_id": int(element["id"]),
+                "waterway": tags.get("waterway"),
+                "name": tags.get("name"),
+                "tunnel": tags.get("tunnel"),
+                "culvert": tags.get("culvert"),
+            }
+        )
+        geometries.append(LineString(coords))
+    if not records:
+        return gpd.GeoDataFrame(
+            {col: [] for col in columns},
+            geometry=gpd.GeoSeries([], crs="EPSG:4326"),
+            crs="EPSG:4326",
+        )
+    return gpd.GeoDataFrame(records, geometry=geometries, crs="EPSG:4326")
+
+
+def parse_overpass_water_wetlands(payload: Mapping[str, Any]) -> gpd.GeoDataFrame:
+    """Parse Overpass `out geom;` water/wetland polygons into an EPSG:4326 GeoDataFrame."""
+    columns = ["osm_id", "natural", "water", "wetland", "landuse", "name"]
+    records: list[dict[str, Any]] = []
+    geometries: list[Polygon | MultiPolygon] = []
+    for element in payload.get("elements", []):
+        el_type = element.get("type")
+        tags = element.get("tags") or {}
+        geom: Polygon | MultiPolygon | None = None
+        if el_type == "way":
+            raw_geom = element.get("geometry") or []
+            if len(raw_geom) < 3:
+                continue
+            coords = _ring_coords_from_overpass(raw_geom)
+            if len(coords) < 4:
+                continue
+            poly = Polygon(coords)
+            if not poly.is_valid:
+                poly = poly.buffer(0)
+            if not poly.is_empty and isinstance(poly, (Polygon, MultiPolygon)):
+                geom = poly
+        elif el_type == "relation" and tags.get("type") == "multipolygon":
+            geom = _polygon_from_overpass_relation(element)
+        if geom is None or geom.is_empty:
+            continue
+        records.append(
+            {
+                "osm_id": int(element["id"]),
+                "natural": tags.get("natural"),
+                "water": tags.get("water"),
+                "wetland": tags.get("wetland"),
+                "landuse": tags.get("landuse"),
+                "name": tags.get("name"),
+            }
+        )
+        geometries.append(geom)
+    if not records:
+        return gpd.GeoDataFrame(
+            {col: [] for col in columns},
+            geometry=gpd.GeoSeries([], crs="EPSG:4326"),
+            crs="EPSG:4326",
+        )
+    return gpd.GeoDataFrame(records, geometry=geometries, crs="EPSG:4326")
+
+
+def _fetch_osm_water_layers(
+    domain: Mapping[str, Any],
+    buffered_wgs84_bbox: tuple[float, float, float, float],
+    force: bool,
+) -> None:
+    w, s, e, n = buffered_wgs84_bbox
+    obbox = f"{s:.6f},{w:.6f},{n:.6f},{e:.6f}"
+
+    waterways_raw = domain.get("osm_waterways_source")
+    if waterways_raw:
+        out_path = Path(str(waterways_raw))
+        if out_path.exists() and not force:
+            print(f"[00_fetch_data] Skipping existing {out_path}")
+        else:
+            query = (
+                "[out:json][timeout:180];\n"
+                "(\n"
+                f'  way["waterway"~"^(river|stream|canal|drain)$"]({obbox});\n'
+                ");\n"
+                "out geom;\n"
+            )
+            gdf = parse_overpass_waterways(_query_overpass_with_retry(query))
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            gdf.to_file(out_path, driver="GPKG")
+            print(
+                f"[00_fetch_data] Wrote OSM waterways ({len(gdf)} features) -> {out_path}"
+            )
+
+    wetlands_raw = domain.get("osm_water_wetlands_source")
+    if wetlands_raw:
+        out_path = Path(str(wetlands_raw))
+        if out_path.exists() and not force:
+            print(f"[00_fetch_data] Skipping existing {out_path}")
+        else:
+            query = (
+                "[out:json][timeout:180];\n"
+                "(\n"
+                f'  way["natural"~"^(water|wetland)$"]({obbox});\n'
+                f'  relation["natural"~"^(water|wetland)$"]["type"="multipolygon"]({obbox});\n'
+                f'  way["landuse"="reservoir"]({obbox});\n'
+                f'  relation["landuse"="reservoir"]["type"="multipolygon"]({obbox});\n'
+                ");\n"
+                "out geom;\n"
+            )
+            gdf = parse_overpass_water_wetlands(_query_overpass_with_retry(query))
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            gdf.to_file(out_path, driver="GPKG")
+            print(
+                f"[00_fetch_data] Wrote OSM water/wetlands ({len(gdf)} features) -> {out_path}"
+            )
+
+
+def _fetch_fema_nfhl_sfha(
+    output_path: Path,
+    buffered_wgs84_bbox: tuple[float, float, float, float],
+    force: bool,
+) -> None:
+    """Fetch public FEMA NFHL SFHA flood hazard polygons (Layer 28) clipped to bbox."""
+    if output_path.exists() and not force:
+        print(f"[00_fetch_data] Skipping existing {output_path}")
+        return
+    west, south, east, north = buffered_wgs84_bbox
+    resp = requests.get(
+        FEMA_NFHL_SFHA_URL,
+        params={
+            "where": "FLD_ZONE IN ('AE','AH','AO','VE','A','V')",
+            "geometry": f"{west:.6f},{south:.6f},{east:.6f},{north:.6f}",
+            "geometryType": "esriGeometryEnvelope",
+            "inSR": "4326",
+            "spatialRel": "esriSpatialRelIntersects",
+            "outFields": "FLD_ZONE,ZONE_SUBTY,SFHA_TF,STATIC_BFE",
+            "outSR": "4326",
+            "f": "geojson",
+        },
+        timeout=DEFAULT_HTTP_TIMEOUT_S,
+    )
+    resp.raise_for_status()
+    features = resp.json().get("features") or []
+    gdf = gpd.GeoDataFrame.from_features(features, crs="EPSG:4326")
+    if gdf.empty:
+        raise RuntimeError(
+            f"FEMA NFHL returned zero SFHA features for bbox {buffered_wgs84_bbox}"
+        )
+    gdf = gpd.clip(gdf, box(*buffered_wgs84_bbox)).copy()
+    _assert_crs(gdf.crs, "EPSG:4326", str(output_path))
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    gdf.to_file(output_path, driver="GPKG")
+    print(
+        f"[00_fetch_data] Wrote FEMA NFHL SFHA polygons ({len(gdf)} features) -> {output_path}"
+    )
 
 
 def _fetch_geojson_to_gpkg(
@@ -2161,17 +2660,12 @@ def _fetch_groundsource(
     bbox_tuple = tuple(float(v) for v in buffered_wgs84_bbox)
 
     gdf: gpd.GeoDataFrame | None = None
-    try:
+    if not url.startswith(("http://", "https://")):
         gdf = _read_parquet_clipped(url, bbox_tuple)
-    except Exception:
-        if not url.startswith(("http://", "https://")):
-            raise
-        gdf = None
-
-    if gdf is None:
+    else:
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp_parquet = Path(tmp_dir) / "groundsource_download.parquet"
-            with requests.get(url, stream=True, timeout=300) as resp:
+            with requests.get(url, stream=True, timeout=120) as resp:
                 resp.raise_for_status()
                 with tmp_parquet.open("wb") as fh:
                     for chunk in resp.iter_content(chunk_size=1024 * 1024):
@@ -2208,11 +2702,17 @@ def _fetch_nfip_claims(
     county_fips = sources_cfg.get("nfip_county_fips")
     start_year = sources_cfg.get("nfip_start_year")
     api_url = str(sources_cfg.get("nfip_claims_url") or OPENFEMA_NFIP_CLAIMS_URL)
-    filter_expr = (
-        f"countyCode eq '{str(county_fips).strip().zfill(5)}'"
-        if county_fips
-        else "state eq 'CA'"
-    )
+    if isinstance(county_fips, Sequence) and not isinstance(county_fips, str):
+        fips_list = [str(c).strip().zfill(5) for c in county_fips if str(c).strip()]
+        filter_expr = (
+            " or ".join(f"countyCode eq '{c}'" for c in fips_list)
+            if fips_list
+            else "state eq 'CA'"
+        )
+    elif county_fips:
+        filter_expr = f"countyCode eq '{str(county_fips).strip().zfill(5)}'"
+    else:
+        filter_expr = "state eq 'CA'"
     tract_field = "censusTract" if "/v2/" in api_url else "censusGeoid"
     select_fields = (
         f"{tract_field},countyCode,yearOfLoss,"
@@ -2246,7 +2746,7 @@ def _fetch_nfip_claims(
 
     claims_df = parse_openfema_nfip_claims(
         all_records,
-        county_fips=str(county_fips) if county_fips else None,
+        county_fips=county_fips if county_fips else None,
         start_year=int(start_year) if start_year is not None else None,
     )
 
@@ -2314,6 +2814,20 @@ def fetch_data(config_path: Path, force: bool = False) -> None:
     _fetch_mrms_qpe_stacks(cfg, force=force)
     _fetch_mrms_antecedent_5day(cfg, force=force)
     _fetch_tidal_hydrographs(cfg, force=force)
+    _fetch_usgs_stream_gauges(cfg, force=force)
+    region_id = str(project.get("region_id") or project.get("name") or "")
+    if "dem_tnm_projects" in domain:
+        tnm_projects = domain["dem_tnm_projects"]
+    else:
+        tnm_projects = "CA_SanFrancisco_B23" if region_id.startswith("sf_") else None
+    if "dem_required_tokens" in domain:
+        dem_req_tokens = domain["dem_required_tokens"]
+    else:
+        dem_req_tokens = (
+            ("x54y418", "x54y419", "x55y418", "x55y419")
+            if region_id.startswith("sf_")
+            else None
+        )
     _fetch_dem(
         output_path=Path(domain["dem_source"]),
         buffered_utm_bbox=buffered_utm_bbox,
@@ -2321,6 +2835,8 @@ def fetch_data(config_path: Path, force: bool = False) -> None:
         project_crs=project_crs,
         subgrid_res_m=float(domain["subgrid_resolution_m"]),
         force=force,
+        tnm_projects=tnm_projects,
+        required_tokens=dem_req_tokens,
     )
     _fetch_nlcd_wcs(
         output_path=Path(domain["nlcd_landcover_source"]),
@@ -2347,6 +2863,11 @@ def fetch_data(config_path: Path, force: bool = False) -> None:
         force=force,
         fetch_buildings=not bool(buildings_url),
     )
+    _fetch_osm_water_layers(
+        domain=domain,
+        buffered_wgs84_bbox=buffered_wgs84_bbox,
+        force=force,
+    )
     if buildings_url:
         _fetch_geojson_to_gpkg(
             url=str(buildings_url),
@@ -2361,12 +2882,24 @@ def fetch_data(config_path: Path, force: bool = False) -> None:
         project_crs=project_crs,
         force=force,
     )
-    _fetch_geojson_to_gpkg(
-        url=DATASF_100YR_URL,
-        output_path=Path(domain["validation_reference"]),
-        label="DataSF 100-yr flood risk",
-        force=force,
-    )
+    val_ref_raw = domain.get("validation_reference")
+    if val_ref_raw:
+        val_ref_provider = (
+            str(domain.get("validation_reference_provider") or "datasf").strip().lower()
+        )
+        if val_ref_provider == "fema_nfhl":
+            _fetch_fema_nfhl_sfha(
+                output_path=Path(str(val_ref_raw)),
+                buffered_wgs84_bbox=buffered_wgs84_bbox,
+                force=force,
+            )
+        elif val_ref_provider != "local":
+            _fetch_geojson_to_gpkg(
+                url=str(domain.get("validation_reference_url") or DATASF_100YR_URL),
+                output_path=Path(str(val_ref_raw)),
+                label="Tier B hydraulic flood benchmark",
+                force=force,
+            )
     _fetch_datasf_311(
         domain=domain,
         buffered_wgs84_bbox=buffered_wgs84_bbox,
