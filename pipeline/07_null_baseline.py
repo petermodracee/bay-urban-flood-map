@@ -504,10 +504,11 @@ def score_null_baseline(
     dem_shape = null_depth_m.shape
     cell_area_m2 = abs(float(dst_transform.a) * float(dst_transform.e))
 
-    # --- Tier B (SFPUC) ---
-    sfpuc_gdf = gpd.read_file(
-        benchmark_dir / "tier_b_sfpuc" / "sfpuc_100yr_flood_risk.gpkg"
-    ).to_crs(project_crs)
+    # --- Tier B (SFPUC or FEMA NFHL) ---
+    sfpuc_path = benchmark_dir / "tier_b_sfpuc" / "sfpuc_100yr_flood_risk.gpkg"
+    fema_path = benchmark_dir / "tier_b_fema" / "fema_nfhl_sfha.gpkg"
+    tier_b_path = sfpuc_path if sfpuc_path.exists() else fema_path
+    sfpuc_gdf = gpd.read_file(tier_b_path).to_crs(project_crs)
     sfpuc_mask = val_mod.rasterize_benchmark_polygons(
         sfpuc_gdf, dem_shape, dst_transform
     )
@@ -581,121 +582,137 @@ def score_null_baseline(
         ev_label = str(row["label"])
         ev_scen = str(row["scenario_id"])
 
-        pts_311 = gpd.read_file(benchmark_dir / str(row["tier_d_file"])).to_crs(
-            project_crs
-        )
-        m_d_land = val_mod.compute_point_capture_metrics(
-            pts_311,
-            null_depth_m,
-            land_valid_mask,
-            dst_transform,
-            benchmark_mask=sfpuc_mask,
-            nodata_value=nodata_value,
-            radii_m=radii,
-            thresholds_m=thresholds,
-            subtype_col="category",
-            group_col="event",
-            control_coords=land_ctrl,
-        )
-        m_d_row = val_mod.compute_point_capture_metrics(
-            pts_311,
-            null_depth_m,
-            land_valid_mask,
-            dst_transform,
-            benchmark_mask=sfpuc_mask,
-            nodata_value=nodata_value,
-            radii_m=radii,
-            thresholds_m=thresholds,
-            subtype_col="category",
-            group_col="event",
-            control_coords=row_ctrl,
-        )
-        tier_d_land_events.append(
-            {"id": ev_id, "label": ev_label, "scenario": ev_scen, **m_d_land}
-        )
-        tier_d_row_events.append(
-            {"id": ev_id, "label": ev_label, "scenario": ev_scen, **m_d_row}
-        )
+        raw_d = row.get("tier_d_file")
+        if (
+            pd.notna(raw_d)
+            and str(raw_d).strip()
+            and (benchmark_dir / str(raw_d)).exists()
+        ):
+            pts_311 = gpd.read_file(benchmark_dir / str(raw_d)).to_crs(project_crs)
+            m_d_land = val_mod.compute_point_capture_metrics(
+                pts_311,
+                null_depth_m,
+                land_valid_mask,
+                dst_transform,
+                benchmark_mask=sfpuc_mask,
+                nodata_value=nodata_value,
+                radii_m=radii,
+                thresholds_m=thresholds,
+                subtype_col="category",
+                group_col="event",
+                control_coords=land_ctrl,
+            )
+            m_d_row = val_mod.compute_point_capture_metrics(
+                pts_311,
+                null_depth_m,
+                land_valid_mask,
+                dst_transform,
+                benchmark_mask=sfpuc_mask,
+                nodata_value=nodata_value,
+                radii_m=radii,
+                thresholds_m=thresholds,
+                subtype_col="category",
+                group_col="event",
+                control_coords=row_ctrl,
+            )
+            tier_d_land_events.append(
+                {"id": ev_id, "label": ev_label, "scenario": ev_scen, **m_d_land}
+            )
+            tier_d_row_events.append(
+                {"id": ev_id, "label": ev_label, "scenario": ev_scen, **m_d_row}
+            )
 
-        pts_c = gpd.read_file(benchmark_dir / str(row["tier_c_file"])).to_crs(
-            project_crs
-        )
-        m_c_land = val_mod.compute_point_capture_metrics(
-            pts_c,
-            null_depth_m,
-            land_valid_mask,
-            dst_transform,
-            benchmark_mask=None,
-            nodata_value=nodata_value,
-            radii_m=radii,
-            thresholds_m=thresholds,
-            subtype_col="category",
-            group_col="event",
-            control_coords=land_ctrl,
-        )
-        m_c_row = val_mod.compute_point_capture_metrics(
-            pts_c,
-            null_depth_m,
-            land_valid_mask,
-            dst_transform,
-            benchmark_mask=None,
-            nodata_value=nodata_value,
-            radii_m=radii,
-            thresholds_m=thresholds,
-            subtype_col="category",
-            group_col="event",
-            control_coords=row_ctrl,
-        )
-        tier_c_land_events.append(
-            {"id": ev_id, "label": ev_label, "scenario": ev_scen, **m_c_land}
-        )
-        tier_c_row_events.append(
-            {"id": ev_id, "label": ev_label, "scenario": ev_scen, **m_c_row}
-        )
+        raw_c = row.get("tier_c_file")
+        if (
+            pd.notna(raw_c)
+            and str(raw_c).strip()
+            and (benchmark_dir / str(raw_c)).exists()
+        ):
+            pts_c = gpd.read_file(benchmark_dir / str(raw_c)).to_crs(project_crs)
+            m_c_land = val_mod.compute_point_capture_metrics(
+                pts_c,
+                null_depth_m,
+                land_valid_mask,
+                dst_transform,
+                benchmark_mask=None,
+                nodata_value=nodata_value,
+                radii_m=radii,
+                thresholds_m=thresholds,
+                subtype_col="category",
+                group_col="event",
+                control_coords=land_ctrl,
+            )
+            m_c_row = val_mod.compute_point_capture_metrics(
+                pts_c,
+                null_depth_m,
+                land_valid_mask,
+                dst_transform,
+                benchmark_mask=None,
+                nodata_value=nodata_value,
+                radii_m=radii,
+                thresholds_m=thresholds,
+                subtype_col="category",
+                group_col="event",
+                control_coords=row_ctrl,
+            )
+            tier_c_land_events.append(
+                {"id": ev_id, "label": ev_label, "scenario": ev_scen, **m_c_land}
+            )
+            tier_c_row_events.append(
+                {"id": ev_id, "label": ev_label, "scenario": ev_scen, **m_c_row}
+            )
 
-    tier_d = {
-        "n_events": len(tier_d_row_events),
-        "valid_land_controls": {
-            "events": tier_d_land_events,
-            "unweighted_mean": val_mod.aggregate_ensemble_311_metrics(
-                tier_d_land_events
-            )["ensemble_mean"],
-            "pooled": val_mod.compute_pooled_ensemble_point_metrics(
-                tier_d_land_events, radii_m=radii, thresholds_m=thresholds
-            ),
-        },
-        "right_of_way_controls": {
-            "events": tier_d_row_events,
-            "unweighted_mean": val_mod.aggregate_ensemble_311_metrics(
-                tier_d_row_events
-            )["ensemble_mean"],
-            "pooled": val_mod.compute_pooled_ensemble_point_metrics(
-                tier_d_row_events, radii_m=radii, thresholds_m=thresholds
-            ),
-        },
-    }
+    tier_d = (
+        {
+            "n_events": len(tier_d_row_events),
+            "valid_land_controls": {
+                "events": tier_d_land_events,
+                "unweighted_mean": val_mod.aggregate_ensemble_311_metrics(
+                    tier_d_land_events
+                )["ensemble_mean"],
+                "pooled": val_mod.compute_pooled_ensemble_point_metrics(
+                    tier_d_land_events, radii_m=radii, thresholds_m=thresholds
+                ),
+            },
+            "right_of_way_controls": {
+                "events": tier_d_row_events,
+                "unweighted_mean": val_mod.aggregate_ensemble_311_metrics(
+                    tier_d_row_events
+                )["ensemble_mean"],
+                "pooled": val_mod.compute_pooled_ensemble_point_metrics(
+                    tier_d_row_events, radii_m=radii, thresholds_m=thresholds
+                ),
+            },
+        }
+        if tier_d_row_events
+        else {"n_events": 0}
+    )
 
-    tier_c = {
-        "n_events": len(tier_c_row_events),
-        "valid_land_controls": {
-            "events": tier_c_land_events,
-            "unweighted_mean": val_mod.aggregate_ensemble_311_metrics(
-                tier_c_land_events
-            )["ensemble_mean"],
-            "pooled": val_mod.compute_pooled_ensemble_point_metrics(
-                tier_c_land_events, radii_m=radii, thresholds_m=thresholds
-            ),
-        },
-        "right_of_way_controls": {
-            "events": tier_c_row_events,
-            "unweighted_mean": val_mod.aggregate_ensemble_311_metrics(
-                tier_c_row_events
-            )["ensemble_mean"],
-            "pooled": val_mod.compute_pooled_ensemble_point_metrics(
-                tier_c_row_events, radii_m=radii, thresholds_m=thresholds
-            ),
-        },
-    }
+    tier_c = (
+        {
+            "n_events": len(tier_c_row_events),
+            "valid_land_controls": {
+                "events": tier_c_land_events,
+                "unweighted_mean": val_mod.aggregate_ensemble_311_metrics(
+                    tier_c_land_events
+                )["ensemble_mean"],
+                "pooled": val_mod.compute_pooled_ensemble_point_metrics(
+                    tier_c_land_events, radii_m=radii, thresholds_m=thresholds
+                ),
+            },
+            "right_of_way_controls": {
+                "events": tier_c_row_events,
+                "unweighted_mean": val_mod.aggregate_ensemble_311_metrics(
+                    tier_c_row_events
+                )["ensemble_mean"],
+                "pooled": val_mod.compute_pooled_ensemble_point_metrics(
+                    tier_c_row_events, radii_m=radii, thresholds_m=thresholds
+                ),
+            },
+        }
+        if tier_c_row_events
+        else {"n_events": 0}
+    )
 
     # --- Tier E (NFIP) ---
     nfip_path = benchmark_dir / "tier_e_nfip" / "nfip_claims_tracts.gpkg"
@@ -860,10 +877,10 @@ def run_null_baseline(
             "method": "pyflwdir.dem.fill_depressions (Wang & Liu 2006, 8-connectivity, outlets='edge')",
             "dem_source": dem_desc,
             "buildings_zeroed": variant == "bare_earth",
-            "output_raster": str(output_tif.relative_to(REPO_ROOT)),
+            "output_raster": str(output_tif.resolve().relative_to(REPO_ROOT)),
             "crs": project_crs,
             "resolution_m": abs(float(dst_transform.a)),
-            "valid_land_mask": str(valid_mask_tif.relative_to(REPO_ROOT)),
+            "valid_land_mask": str(valid_mask_tif.resolve().relative_to(REPO_ROOT)),
             "hand_variant": "skipped (streamless piped urban peninsula lacks non-arbitrary stream initiation threshold)",
         },
         "rescore_metrics": rescore_metrics,
