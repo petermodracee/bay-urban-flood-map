@@ -717,6 +717,7 @@ export:
   cog_blocksize: 256
   benchmark_geojson_file: "data/web_outputs/sfc_epa/sfc_epa_fema_nfhl_benchmark.geojson"
   benchmark_simplify_tolerance_m: 1.0
+  tier_a_scores_file: "benchmark/sfc_epa_v1/scores/model_v0.8.0_fluvial_pumps_tier0.json"
   tier_a_gauges_geojson_file: "data/web_outputs/sfc_epa/sfc_epa_tier_a_gauges.geojson"
   tier_e_nfip_geojson_file: "data/web_outputs/sfc_epa/sfc_epa_tier_e_nfip_tracts.geojson"
   topo_contours_geojson_file: "data/web_outputs/sfc_epa/sfc_epa_topo_contours.geojson"
@@ -724,6 +725,7 @@ export:
   holdout_storms: []
   manifest_file: "data/web_outputs/sfc_epa/manifest.json"
   manifest_version: "v0.8.0"
+  web_data_subpath: "sfc_epa"
   license: "CC-BY-4.0"
   attribution: "SF Bay Urban Flood Map (Peter Modracee). Includes data © OpenStreetMap contributors (ODbL); see ATTRIBUTION.md."
   web_data_url_prefix: "/data"

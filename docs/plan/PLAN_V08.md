@@ -62,10 +62,10 @@
 ---
 
 ## Phase 4: Full Hazard-Mode Matrix, COG Export & Multi-Region Manifest (`docs/DATA_CONTRACTS.md`, `pipeline/04_export_cog.py`)
-- [ ] Update [`docs/DATA_CONTRACTS.md`](../DATA_CONTRACTS.md) first to define the **multi-region manifest contract** (top-level `regions.json` index pointing to per-region `manifest.json` files with region `id`, `label`, `bounds`, `center`, `zoom`, and `manifest_url`, preserving full backwards compatibility with single-region `manifest.json`) so `web/` mounts all modeled regions concurrently.
-- [ ] Run the full `sfc_epa` hazard-mode matrix (`Rain Only` [pluvial + fluvial], `Compound`, `Coast Only` × `0 / +1 / +3 / +5 ft` SLR + 4 ARs) on the selected `v0.8` configuration.
-- [ ] Export all `sfc_epa` `EPSG:3857` COGs (`depth`, `delta`, `synergy`), 3D terrain DEM COG, validation GeoJSONs (including Tier A USGS `11164500` + NOAA `9414523` pins), per-region `manifest.json`, and top-level `regions.json` via `pipeline/04_export_cog.py`.
-- [ ] Verify representative `sfc_epa` COGs across all modes and metrics with `gdalinfo` (`EPSG:3857`, `LAYOUT=COG`, internal overviews).
+- [x] Update [`docs/DATA_CONTRACTS.md`](../DATA_CONTRACTS.md) first to define the **multi-region manifest contract** (top-level `regions.json` index pointing to per-region `manifest.json` files with region `id`, `label`, `bounds`, `center`, `zoom`, and `manifest_url`, preserving full backwards compatibility with single-region `manifest.json`) so `web/` mounts all modeled regions concurrently.
+- [x] Run the full `sfc_epa` hazard-mode matrix (`Rain Only` [pluvial + fluvial], `Compound`, `Coast Only` × `0 / +1 / +3 / +5 ft` SLR + 4 ARs) on the selected `v0.8` configuration.
+- [x] Export all `sfc_epa` `EPSG:3857` COGs (`depth`, `delta`, `synergy`), 3D terrain DEM COG, validation GeoJSONs (including Tier A USGS `11164500` + NOAA `9414523` pins), per-region `manifest.json`, and top-level `regions.json` via `pipeline/04_export_cog.py`.
+- [x] Verify representative `sfc_epa` COGs across all modes and metrics with `gdalinfo` (`EPSG:3857`, `LAYOUT=COG`, internal overviews).
 
 ---
 

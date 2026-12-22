@@ -21,7 +21,7 @@ import geopandas as gpd
 import numpy as np
 import xarray as xr
 import yaml
-from pyproj import CRS
+from pyproj import CRS, Transformer
 from rasterio.enums import Resampling
 from rasterio.features import rasterize
 from rasterio.transform import Affine, from_origin
@@ -583,6 +583,7 @@ def export_tier_a_gauges_geojson(
     project_crs: str,
     output_path: Path,
     exclude_storms: Sequence[str] = (),
+    stream_gauges_cfg: Sequence[Mapping[str, Any]] = (),
 ) -> tuple[Path, int]:
     """Export Tier A gauge observed vs. modeled peak NAVD88 GeoJSON pins in EPSG:4326."""
     if not ensemble_metrics_path.exists():
@@ -599,6 +600,15 @@ def export_tier_a_gauges_geojson(
             str(g.get("name", g["id"])),
         )
         for g in tide_gauges_cfg
+        if "x_epsg26910" in g and "y_epsg26910" in g
+    }
+    stream_by_id = {
+        str(g["id"]): (
+            float(g["x_epsg26910"]),
+            float(g["y_epsg26910"]),
+            str(g.get("name", g["id"])),
+        )
+        for g in stream_gauges_cfg
         if "x_epsg26910" in g and "y_epsg26910" in g
     }
     excluded = {str(s) for s in exclude_storms}
@@ -628,6 +638,31 @@ def export_tier_a_gauges_geojson(
                     "rmse_m": st.get("rmse_m"),
                     "peak_timing_error_min": st.get("peak_timing_error_min"),
                     "datum": datum,
+                }
+            )
+            geoms.append(Point(x_utm, y_utm))
+
+    # Optional USGS stream-gauge validation pins (v0.8+ sfc_epa ar_events format)
+    for event in payload.get("ar_events", []):
+        storm_id = str(event.get("id", ""))
+        if storm_id in excluded:
+            continue
+        for sg_id, (x_utm, y_utm, sg_name) in stream_by_id.items():
+            sg_val = event.get(f"tier_a_usgs_{sg_id}") or {}
+            if sg_val.get("status") != "evaluated":
+                continue
+            rows.append(
+                {
+                    "station_id": sg_id,
+                    "name": sg_name,
+                    "provider": "usgs_nwis",
+                    "storm_id": storm_id,
+                    "observed_peak_navd88_m": sg_val.get("obs_peak_navd88_m"),
+                    "modeled_peak_navd88_m": sg_val.get("mod_peak_navd88_m"),
+                    "bias_m": sg_val.get("bias_m"),
+                    "rmse_m": sg_val.get("rmse_m"),
+                    "peak_timing_error_min": sg_val.get("peak_timing_error_min"),
+                    "datum": "NAVD88",
                 }
             )
             geoms.append(Point(x_utm, y_utm))
@@ -1064,32 +1099,37 @@ def build_osm_water_wetland_mask(
     """Rasterize OSM water/wetland polygons (natural=water|wetland, water=*, landuse=reservoir)."""
     if not osm_pbf_path.exists():
         return np.zeros(target_shape, dtype=bool)
-    gdf = gpd.read_file(osm_pbf_path, layer="multipolygons")
+    if osm_pbf_path.suffix.lower() == ".pbf":
+        gdf = gpd.read_file(osm_pbf_path, layer="multipolygons")
+    else:
+        gdf = gpd.read_file(osm_pbf_path)
     if gdf.empty:
         return np.zeros(target_shape, dtype=bool)
 
     nat = (
         gdf["natural"].fillna("").astype(str).str.strip().str.lower()
         if "natural" in gdf.columns
-        else ""
+        else None
     )
     lu = (
         gdf["landuse"].fillna("").astype(str).str.strip().str.lower()
         if "landuse" in gdf.columns
-        else ""
+        else None
     )
     ot = (
         gdf["other_tags"].fillna("").astype(str).str.lower()
         if "other_tags" in gdf.columns
-        else ""
+        else None
     )
-    is_water = (
-        nat.isin({"water", "wetland"})
-        | (lu == "reservoir")
-        | ot.str.contains(
+    is_water = np.zeros(len(gdf), dtype=bool)
+    if nat is not None:
+        is_water |= nat.isin({"water", "wetland"}).to_numpy(dtype=bool)
+    if lu is not None:
+        is_water |= (lu == "reservoir").to_numpy(dtype=bool)
+    if ot is not None:
+        is_water |= ot.str.contains(
             '"water"=>|"natural"=>"wetland"|"landuse"=>"reservoir"', regex=True
-        )
-    )
+        ).to_numpy(dtype=bool)
     water_gdf = gdf[is_water].to_crs(project_crs)
     study_poly = box(*(float(v) for v in bbox_epsg26910))
     water_gdf = water_gdf[water_gdf.intersects(study_poly)]
@@ -1226,7 +1266,9 @@ def _build_land_mask(
 
     # 2. OSM water/wetland mask (Crissy Marsh, Quartermaster Reach, Mountain Lake, Lake Merced,
     # Spreckels, Chain of Lakes, Laguna Honda, Yosemite Slough, Heron's Head, Botanical Garden).
-    osm_pbf_raw = export_cfg.get("osm_water_pbf_source")
+    osm_pbf_raw = export_cfg.get("osm_water_pbf_source") or domain.get(
+        "osm_water_wetlands_source"
+    )
     if osm_pbf_raw and Path(osm_pbf_raw).exists():
         osm_water = build_osm_water_wetland_mask(
             osm_pbf_path=Path(osm_pbf_raw),
@@ -1514,6 +1556,9 @@ def _export_overlays_and_manifest(
         str(export_cfg.get("web_data_url_prefix", "/data")),
         manifest_version,
     )
+    web_subpath = str(export_cfg.get("web_data_subpath") or "").strip("/")
+    if web_subpath:
+        url_prefix = f"{url_prefix}/{web_subpath}"
     holdout_storms = {str(s) for s in export_cfg.get("holdout_storms", [])}
 
     overlays: dict[str, Any] = {}
@@ -1535,18 +1580,21 @@ def _export_overlays_and_manifest(
             f"-> {geojson_path}"
         )
     if geojson_path.exists():
+        val_provider = str(domain.get("validation_reference_provider") or "").lower()
+        tier_b_label = (
+            "FEMA NFHL 100-Yr SFHA"
+            if val_provider == "fema_nfhl"
+            else "SFPUC 100-Yr Flood Risk"
+        )
         overlays["tier_b_benchmark"] = {
             "url": f"{url_prefix}/{geojson_path.name}",
-            "label": "SFPUC 100-Yr Flood Risk",
+            "label": tier_b_label,
         }
 
     tier_c_by_storm: dict[str, dict[str, Any]] = {}
     tier_d_by_storm: dict[str, dict[str, Any]] = {}
-    region_prefix = (
-        "sf"
-        if str(cfg["project"].get("region_id", "")).startswith("sf")
-        else str(cfg["project"].get("region_id", "region"))
-    )
+    region_id_str = str(cfg["project"].get("region_id", "region"))
+    region_prefix = "sf" if region_id_str.startswith("sf_") else region_id_str
 
     valid_land_mask: np.ndarray | None = None
     land_transform: Affine | None = None
@@ -1633,14 +1681,17 @@ def _export_overlays_and_manifest(
     if tier_d_by_storm:
         overlays["tier_d_by_storm"] = tier_d_by_storm
 
-    ens_path_raw = val_cfg.get("ensemble_metrics_file")
+    ens_path_raw = export_cfg.get("tier_a_scores_file") or val_cfg.get(
+        "ensemble_metrics_file"
+    )
     tier_a_out_raw = export_cfg.get("tier_a_gauges_geojson_file")
     tide_gauges_cfg = cfg["project"].get("tide_gauges", [])
+    stream_gauges_cfg = cfg["project"].get("stream_gauges", [])
     if (
         ens_path_raw
         and tier_a_out_raw
         and Path(ens_path_raw).exists()
-        and tide_gauges_cfg
+        and (tide_gauges_cfg or stream_gauges_cfg)
     ):
         tier_a_path, count_a = export_tier_a_gauges_geojson(
             ensemble_metrics_path=Path(ens_path_raw),
@@ -1648,10 +1699,16 @@ def _export_overlays_and_manifest(
             project_crs=project_crs,
             output_path=Path(tier_a_out_raw),
             exclude_storms=sorted(holdout_storms),
+            stream_gauges_cfg=stream_gauges_cfg,
+        )
+        tier_a_label = (
+            "USGS Stream & NOAA Tide Gauges (NAVD88)"
+            if stream_gauges_cfg
+            else "NOAA Tide Gauges (NAVD88)"
         )
         overlays["tier_a_gauges"] = {
             "url": f"{url_prefix}/{tier_a_path.name}",
-            "label": "NOAA Tide Gauges (NAVD88)",
+            "label": tier_a_label,
             "count": count_a,
         }
         print(
@@ -1805,6 +1862,85 @@ def _export_overlays_and_manifest(
     return manifest_path
 
 
+def build_regions_index(
+    region_configs: Sequence[Path],
+    *,
+    version: str = "v0.8.0",
+) -> dict[str, Any]:
+    """Build top-level v0.8+ multi-region regions.json index from region YAML configs."""
+    regions: list[dict[str, Any]] = []
+    all_w: list[float] = []
+    all_s: list[float] = []
+    all_e: list[float] = []
+    all_n: list[float] = []
+
+    for cfg_path in region_configs:
+        cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+        project = cfg["project"]
+        domain = cfg["domain"]
+        export_cfg = cfg["export"]
+        region_id = str(project.get("region_id") or project["name"])
+        label = str(
+            project.get("label")
+            or ("San Francisco" if region_id == "sf_citywide" else region_id)
+        )
+        proj_crs = str(project["crs"])
+        bbox_utm = [float(v) for v in domain["bbox_epsg26910"]]
+        t_wgs = Transformer.from_crs(proj_crs, "EPSG:4326", always_xy=True)
+        w, s, e, n = t_wgs.transform_bounds(*bbox_utm, densify_pts=21)
+        bounds = [round(w, 5), round(s, 5), round(e, 5), round(n, 5)]
+        center = [round(0.5 * (w + e), 5), round(0.5 * (s + n), 5)]
+        all_w.append(w)
+        all_s.append(s)
+        all_e.append(e)
+        all_n.append(n)
+
+        mode_order = ("rain", "compound", "coast")
+        present_modes = {resolve_scenario_mode(sc) for sc in cfg.get("scenarios", [])}
+        modes = [m for m in mode_order if m in present_modes]
+
+        reg_ver = str(export_cfg.get("manifest_version", version)).strip()
+        prefix = resolve_asset_url_prefix(
+            str(export_cfg.get("web_data_url_prefix", "/data")), reg_ver
+        )
+        subpath = str(export_cfg.get("web_data_subpath") or "").strip("/")
+        manifest_url = (
+            f"{prefix}/{subpath}/manifest.json"
+            if subpath
+            else f"{prefix}/manifest.json"
+        )
+
+        default_zoom = 12.2 if region_id == "sf_citywide" else 12.8
+        regions.append(
+            {
+                "id": region_id,
+                "label": label,
+                "bounds": bounds,
+                "center": center,
+                "zoom": float(export_cfg.get("default_zoom", default_zoom)),
+                "modes": modes,
+                "manifest_url": manifest_url,
+            }
+        )
+
+    if all_w:
+        bay_center = [
+            round(0.5 * (min(all_w) + max(all_e)), 5),
+            round(0.5 * (min(all_s) + max(all_n)), 5),
+        ]
+    else:
+        bay_center = [-122.28, 37.62]
+
+    return {
+        "version": version,
+        "default_camera": {
+            "center": bay_center,
+            "zoom": 9.8,
+        },
+        "regions": regions,
+    }
+
+
 def export_overlays_only(config_path: Path) -> Path:
     """Export lightweight validation GeoJSON overlays and manifest.json without re-running COGs."""
     with config_path.open("r", encoding="utf-8") as f:
@@ -1840,8 +1976,41 @@ def main() -> None:
         action="store_true",
         help="Export validation GeoJSON overlays and manifest.json from existing COGs without re-exporting rasters.",
     )
+    parser.add_argument(
+        "--write-regions-index",
+        action="store_true",
+        help="Write top-level multi-region regions.json index from --region-configs.",
+    )
+    parser.add_argument(
+        "--region-configs",
+        type=Path,
+        nargs="+",
+        default=[Path("configs/sf_citywide.yml"), Path("configs/sfc_epa.yml")],
+        help="Region config YAML paths to include in regions.json.",
+    )
+    parser.add_argument(
+        "--regions-output",
+        type=Path,
+        default=Path("data/web_outputs/regions.json"),
+        help="Output path for top-level regions.json.",
+    )
+    parser.add_argument(
+        "--regions-version",
+        type=str,
+        default="v0.8.0",
+        help="Top-level version tag written to regions.json.",
+    )
     args = parser.parse_args()
-    if args.overlays_only:
+    if args.write_regions_index:
+        payload = build_regions_index(args.region_configs, version=args.regions_version)
+        args.regions_output.parent.mkdir(parents=True, exist_ok=True)
+        args.regions_output.write_text(
+            json.dumps(payload, indent=2) + "\n", encoding="utf-8"
+        )
+        print(
+            f"[04_export_cog] Wrote multi-region index ({len(payload['regions'])} regions) -> {args.regions_output}"
+        )
+    elif args.overlays_only:
         export_overlays_only(args.config)
     else:
         export_cog(args.config, args.scenario, export_all=args.all_scenarios)
