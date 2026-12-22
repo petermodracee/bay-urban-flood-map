@@ -1,0 +1,32 @@
+{
+  "block_size_m": 1000,
+  "n_blocks": 66,
+  "n_boot": 2000,
+  "tier_b_fema_100yr_slr0ft_csi": {
+    "selected_tier0_fluvial_pumps": {
+      "mean": 0.248,
+      "ci95_lo": 0.1867,
+      "ci95_hi": 0.3074
+    },
+    "zeroshot_v07": {
+      "mean": 0.1068,
+      "ci95_lo": 0.0693,
+      "ci95_hi": 0.1506
+    },
+    "bare_earth_null_native": {
+      "mean": 0.1647,
+      "ci95_lo": 0.1116,
+      "ci95_hi": 0.2185
+    },
+    "delta_selected_minus_zeroshot": {
+      "mean": 0.1412,
+      "ci95_lo": 0.0834,
+      "ci95_hi": 0.1966
+    },
+    "delta_selected_minus_null": {
+      "mean": 0.0834,
+      "ci95_lo": 0.0255,
+      "ci95_hi": 0.1488
+    }
+  }
+}

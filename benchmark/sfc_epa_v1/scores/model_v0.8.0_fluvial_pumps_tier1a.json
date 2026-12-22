@@ -1,0 +1,231 @@
+{
+  "benchmark_version": "sfc_epa_v1",
+  "region_id": "sfc_epa",
+  "model_label": "v0.8.0_fluvial_pumps_tier1a",
+  "runs_dir": "data/runs/sfc_epa_tier1a",
+  "generated_utc": "2026-12-22T08:33:10Z",
+  "tier_b_fema_nfhl": {
+    "sfc_epa_100yr_slr0ft": {
+      "wet_area_0p05m_km2": 8.7515,
+      "wet_area_0p1524m_km2": 6.4418,
+      "raw_0p1524m": {
+        "tp": 949030,
+        "fp": 661430,
+        "fn": 2283147,
+        "hit_rate": 0.293619,
+        "false_alarm_ratio": 0.410709,
+        "csi": 0.243741
+      },
+      "raw_0p05m": {
+        "tp": 1183814,
+        "fp": 1004059,
+        "fn": 2048363,
+        "hit_rate": 0.366259,
+        "false_alarm_ratio": 0.45892,
+        "csi": 0.279449
+      },
+      "deep_and_contiguous_5574m2": {
+        "tp": 851031,
+        "fp": 549638,
+        "fn": 2381146,
+        "hit_rate": 0.2633,
+        "false_alarm_ratio": 0.392411,
+        "csi": 0.225032
+      }
+    },
+    "sfc_epa_100yr_rain": {
+      "wet_area_0p05m_km2": 6.8243,
+      "wet_area_0p1524m_km2": 4.8349,
+      "raw_0p1524m": {
+        "tp": 646413,
+        "fp": 562312,
+        "fn": 2585764,
+        "hit_rate": 0.199993,
+        "false_alarm_ratio": 0.465211,
+        "csi": 0.170356
+      },
+      "raw_0p05m": {
+        "tp": 825978,
+        "fp": 880100,
+        "fn": 2406199,
+        "hit_rate": 0.255549,
+        "false_alarm_ratio": 0.515862,
+        "csi": 0.200857
+      },
+      "deep_and_contiguous_5574m2": {
+        "tp": 586719,
+        "fp": 455785,
+        "fn": 2645458,
+        "hit_rate": 0.181524,
+        "false_alarm_ratio": 0.437202,
+        "csi": 0.15909
+      }
+    }
+  },
+  "tier_e_nfip": {
+    "sfc_epa_100yr_slr0ft": {
+      "n_tracts": 46,
+      "n_tracts_with_claims": 31,
+      "n_zero_claim_tracts": 15,
+      "zero_claim_tract_fraction": 0.3261,
+      "total_claims": 654,
+      "total_paid_usd": 14789811.24,
+      "primary_claim_metric": "claim_count",
+      "primary_exposure_metric": "exposed_buildings",
+      "spearman_rho": 0.153876,
+      "p_value": 0.307248,
+      "kendall_tau_b": 0.1112,
+      "kendall_p_value": 0.300739,
+      "binary_presence_mwu": {
+        "auc": 0.637634,
+        "p_value": 0.068321,
+        "median_flooded_m2_with_claims": 105236.0,
+        "median_flooded_m2_zero_claims": 77164.0
+      },
+      "additional_correlations": {
+        "total_paid_usd_vs_exposed_buildings": {
+          "spearman_rho": 0.028259,
+          "p_value": 0.852112,
+          "kendall_tau_b": 0.031336,
+          "kendall_p_value": 0.802639
+        },
+        "claim_count_vs_exposed_building_area_m2": {
+          "spearman_rho": 0.150194,
+          "p_value": 0.319106,
+          "kendall_tau_b": 0.124419,
+          "kendall_p_value": 0.320777
+        },
+        "claim_count_vs_exposed_building_fraction": {
+          "spearman_rho": 0.148584,
+          "p_value": 0.32438,
+          "kendall_tau_b": 0.124419,
+          "kendall_p_value": 0.320777
+        },
+        "claim_count_vs_flooded_land_area_m2": {
+          "spearman_rho": 0.159196,
+          "p_value": 0.290619,
+          "kendall_tau_b": 0.111187,
+          "kendall_p_value": 0.300739
+        },
+        "total_paid_usd_vs_flooded_land_area_m2": {
+          "spearman_rho": 0.080269,
+          "p_value": 0.595914,
+          "kendall_tau_b": 0.051986,
+          "kendall_p_value": 0.626535
+        }
+      },
+      "binary_presence_auc": 0.6376
+    },
+    "sfc_epa_100yr_rain": {
+      "n_tracts": 46,
+      "n_tracts_with_claims": 31,
+      "n_zero_claim_tracts": 15,
+      "zero_claim_tract_fraction": 0.3261,
+      "total_claims": 654,
+      "total_paid_usd": 14789811.24,
+      "primary_claim_metric": "claim_count",
+      "primary_exposure_metric": "exposed_buildings",
+      "spearman_rho": 0.149104,
+      "p_value": 0.32267,
+      "kendall_tau_b": 0.0405,
+      "kendall_p_value": 0.706034,
+      "binary_presence_mwu": {
+        "auc": 0.607527,
+        "p_value": 0.122972,
+        "median_flooded_m2_with_claims": 66436.0,
+        "median_flooded_m2_zero_claims": 77164.0
+      },
+      "additional_correlations": {
+        "total_paid_usd_vs_exposed_buildings": {
+          "spearman_rho": 0.028574,
+          "p_value": 0.850482,
+          "kendall_tau_b": 0.027514,
+          "kendall_p_value": 0.826814
+        },
+        "claim_count_vs_exposed_building_area_m2": {
+          "spearman_rho": 0.150194,
+          "p_value": 0.319106,
+          "kendall_tau_b": 0.124419,
+          "kendall_p_value": 0.320777
+        },
+        "claim_count_vs_exposed_building_fraction": {
+          "spearman_rho": 0.140536,
+          "p_value": 0.35156,
+          "kendall_tau_b": 0.116642,
+          "kendall_p_value": 0.351953
+        },
+        "claim_count_vs_flooded_land_area_m2": {
+          "spearman_rho": 0.066421,
+          "p_value": 0.660969,
+          "kendall_tau_b": 0.040526,
+          "kendall_p_value": 0.706034
+        },
+        "total_paid_usd_vs_flooded_land_area_m2": {
+          "spearman_rho": 0.021397,
+          "p_value": 0.887758,
+          "kendall_tau_b": 0.008318,
+          "kendall_p_value": 0.937941
+        }
+      },
+      "binary_presence_auc": 0.6075
+    }
+  },
+  "ar_events": [
+    {
+      "id": "ar_20221231",
+      "label": "Dec 31, 2022 Atmospheric River",
+      "scenario": "sfc_epa_ar_20221231",
+      "wet_area_0p05m_km2": 6.2814,
+      "wet_area_0p1524m_km2": 4.5723,
+      "max_depth_m": 9.1463,
+      "fema_sfha_0p1524m": {
+        "tp": 675596,
+        "fp": 467483,
+        "fn": 2556581,
+        "hit_rate": 0.209022,
+        "false_alarm_ratio": 0.408968,
+        "csi": 0.18261
+      },
+      "tier_a_usgs_11164500": {
+        "status": "evaluated",
+        "obs_peak_navd88_m": 38.5237,
+        "obs_peak_time_min": 1027.0,
+        "mod_peak_navd88_m": 40.5009,
+        "mod_peak_time_min": 1140.0,
+        "peak_error_m": 1.9772,
+        "peak_timing_error_min": 113.0,
+        "rmse_m": 0.9623,
+        "mae_m": 0.878,
+        "bias_m": 0.878
+      }
+    },
+    {
+      "id": "ar_20230109",
+      "label": "Jan 9, 2023 Atmospheric River",
+      "scenario": "sfc_epa_ar_20230109",
+      "wet_area_0p05m_km2": 3.2632,
+      "wet_area_0p1524m_km2": 2.2294,
+      "max_depth_m": 8.8707,
+      "fema_sfha_0p1524m": {
+        "tp": 369594,
+        "fp": 187758,
+        "fn": 2862583,
+        "hit_rate": 0.114348,
+        "false_alarm_ratio": 0.336875,
+        "csi": 0.10807
+      },
+      "tier_a_usgs_11164500": {
+        "status": "evaluated",
+        "obs_peak_navd88_m": 37.3075,
+        "obs_peak_time_min": 1035.0,
+        "mod_peak_navd88_m": 39.1531,
+        "mod_peak_time_min": 960.0,
+        "peak_error_m": 1.8456,
+        "peak_timing_error_min": -75.0,
+        "rmse_m": 0.8544,
+        "mae_m": 0.7497,
+        "bias_m": 0.7497
+      }
+    }
+  ]
+}
