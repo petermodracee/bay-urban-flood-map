@@ -707,6 +707,11 @@ validation:
     groundsource_url: "https://zenodo.org/records/18647054/files/groundsource_2026.parquet?download=1"
     nfip_claims_file: "data/raw/sfc_epa/sfc_epa_nfip_claims_tracts.gpkg"
     nfip_county_fips: ["06081", "06085"]
+    civic_311_seeclickfix_file: "data/raw/sfc_epa/sfc_epa_seeclickfix_flood_reports.geojson"
+    civic_311_seeclickfix_after_utc: "2020-01-01T00:00:00Z"
+    civic_311_seeclickfix_max_pages: 20
+    civic_311_paloalto_file: "data/raw/sfc_epa/sfc_epa_paloalto_311_flood_reports.geojson"
+    civic_311_paloalto_api_base: "https://api.data.paloalto.gov"
 
 export:
   min_depth_m: 0.05

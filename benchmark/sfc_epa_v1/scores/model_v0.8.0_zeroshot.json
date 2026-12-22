@@ -3,7 +3,7 @@
   "region_id": "sfc_epa",
   "model_label": "v0.8.0_zeroshot",
   "runs_dir": "data/runs/sfc_epa_zeroshot",
-  "generated_utc": "2026-12-22T07:22:32Z",
+  "generated_utc": "2026-12-22T20:01:35Z",
   "tier_b_fema_nfhl": {
     "sfc_epa_100yr_slr0ft": {
       "wet_area_0p05m_km2": 3.3715,
@@ -59,6 +59,160 @@
         "hit_rate": 0.017937,
         "false_alarm_ratio": 0.130258,
         "csi": 0.017889
+      }
+    }
+  },
+  "tier_d_civic_311": {
+    "seeclickfix": {
+      "sfc_epa_100yr_slr0ft": {
+        "n_points": 125,
+        "n_controls": 2000,
+        "depth_threshold_m": 0.05,
+        "radii": {
+          "0m": {
+            "capture_pct": 12.8,
+            "control_base_pct": 4.3,
+            "lift": 2.977,
+            "roc_auc": 0.5402
+          },
+          "25m": {
+            "capture_pct": 76.8,
+            "control_base_pct": 61.65,
+            "lift": 1.246,
+            "roc_auc": 0.6033
+          },
+          "50m": {
+            "capture_pct": 96.0,
+            "control_base_pct": 91.9,
+            "lift": 1.045,
+            "roc_auc": 0.5803
+          }
+        }
+      },
+      "sfc_epa_100yr_rain": {
+        "n_points": 125,
+        "n_controls": 2000,
+        "depth_threshold_m": 0.05,
+        "radii": {
+          "0m": {
+            "capture_pct": 12.8,
+            "control_base_pct": 4.25,
+            "lift": 3.012,
+            "roc_auc": 0.5402
+          },
+          "25m": {
+            "capture_pct": 76.8,
+            "control_base_pct": 61.65,
+            "lift": 1.246,
+            "roc_auc": 0.6032
+          },
+          "50m": {
+            "capture_pct": 96.0,
+            "control_base_pct": 91.9,
+            "lift": 1.045,
+            "roc_auc": 0.5802
+          }
+        }
+      },
+      "sfc_epa_ar_20211024": {
+        "n_points": 125,
+        "n_controls": 2000,
+        "depth_threshold_m": 0.05,
+        "radii": {
+          "0m": {
+            "capture_pct": 0.0,
+            "control_base_pct": 0.35,
+            "lift": 0.0,
+            "roc_auc": 0.4935
+          },
+          "25m": {
+            "capture_pct": 20.8,
+            "control_base_pct": 17.8,
+            "lift": 1.169,
+            "roc_auc": 0.5468
+          },
+          "50m": {
+            "capture_pct": 40.8,
+            "control_base_pct": 39.15,
+            "lift": 1.042,
+            "roc_auc": 0.5369
+          }
+        }
+      },
+      "sfc_epa_ar_20221231": {
+        "n_points": 125,
+        "n_controls": 2000,
+        "depth_threshold_m": 0.05,
+        "radii": {
+          "0m": {
+            "capture_pct": 0.0,
+            "control_base_pct": 0.4,
+            "lift": 0.0,
+            "roc_auc": 0.4935
+          },
+          "25m": {
+            "capture_pct": 18.4,
+            "control_base_pct": 17.1,
+            "lift": 1.076,
+            "roc_auc": 0.5752
+          },
+          "50m": {
+            "capture_pct": 39.2,
+            "control_base_pct": 37.5,
+            "lift": 1.045,
+            "roc_auc": 0.5355
+          }
+        }
+      },
+      "sfc_epa_ar_20230109": {
+        "n_points": 125,
+        "n_controls": 2000,
+        "depth_threshold_m": 0.05,
+        "radii": {
+          "0m": {
+            "capture_pct": 0.0,
+            "control_base_pct": 0.0,
+            "lift": 0.0,
+            "roc_auc": 0.5
+          },
+          "25m": {
+            "capture_pct": 0.0,
+            "control_base_pct": 0.15,
+            "lift": 0.0,
+            "roc_auc": 0.4993
+          },
+          "50m": {
+            "capture_pct": 0.0,
+            "control_base_pct": 0.2,
+            "lift": 0.0,
+            "roc_auc": 0.4988
+          }
+        }
+      },
+      "sfc_epa_ar_20241122": {
+        "n_points": 125,
+        "n_controls": 2000,
+        "depth_threshold_m": 0.05,
+        "radii": {
+          "0m": {
+            "capture_pct": 0.0,
+            "control_base_pct": 0.0,
+            "lift": 0.0,
+            "roc_auc": 0.4998
+          },
+          "25m": {
+            "capture_pct": 1.6,
+            "control_base_pct": 1.55,
+            "lift": 1.032,
+            "roc_auc": 0.5375
+          },
+          "50m": {
+            "capture_pct": 5.6,
+            "control_base_pct": 4.85,
+            "lift": 1.155,
+            "roc_auc": 0.5271
+          }
+        }
       }
     }
   },

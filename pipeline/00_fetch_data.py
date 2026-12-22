@@ -2790,6 +2790,373 @@ def _fetch_nfip_claims(
     )
 
 
+SEECLICKFIX_ISSUES_URL = "https://seeclickfix.com/api/v2/issues"
+CIVIC_FLOOD_KEYWORDS: tuple[str, ...] = (
+    "flood",
+    "standing water",
+    "storm drain",
+    "stormwater",
+    "catch basin",
+    "clogged drain",
+    "blocked drain",
+    "ponding",
+    "puddle",
+    "water pooling",
+    "water collects",
+    "overflowing",
+)
+
+
+def _load_dotenv_values(dotenv_path: Path = Path(".env")) -> dict[str, str]:
+    """Read KEY=VALUE pairs from a local .env file without mutating os.environ."""
+    values: dict[str, str] = {}
+    if not dotenv_path.exists():
+        return values
+    for raw_line in dotenv_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        key = key.strip()
+        val = val.strip().strip('"').strip("'")
+        if key:
+            values[key] = val
+    return values
+
+
+def _is_civic_flood_text(summary: str, description: str) -> bool:
+    s_low = (summary or "").lower()
+    text = f"{s_low} {(description or '').lower()}"
+    if any(tok in s_low for tok in ("stormwater", "storm drain", "flood")):
+        return True
+    return any(kw in text for kw in CIVIC_FLOOD_KEYWORDS)
+
+
+def _infer_city_from_address(address: str, default_city: str = "Menlo Park") -> str:
+    low = (address or "").lower()
+    if "east palo alto" in low:
+        return "East Palo Alto"
+    if "menlo park" in low:
+        return "Menlo Park"
+    if "palo alto" in low:
+        return "Palo Alto"
+    return default_city
+
+
+def parse_seeclickfix_flood_issues(
+    issues: Sequence[Mapping[str, Any]],
+    bbox_wgs84: tuple[float, float, float, float] | None = None,
+) -> gpd.GeoDataFrame:
+    """Filter SeeClickFix API v2 issues to verified flooding / storm-drain reports (EPSG:4326)."""
+    columns = ["issue_id", "source", "city", "created_at", "summary", "address"]
+    seen_ids: set[str] = set()
+    rows: list[dict[str, Any]] = []
+    geoms: list[Point] = []
+
+    for item in issues:
+        issue_id = str(item.get("id") or "").strip()
+        if issue_id and issue_id in seen_ids:
+            continue
+        summary = str(item.get("summary") or "")
+        desc = str(item.get("description") or "")
+        if not _is_civic_flood_text(summary, desc):
+            continue
+        lat = item.get("lat")
+        lng = item.get("lng")
+        if lat is None or lng is None:
+            continue
+        lat_f, lng_f = float(lat), float(lng)
+        if not (math.isfinite(lat_f) and math.isfinite(lng_f)):
+            continue
+        if bbox_wgs84 is not None:
+            min_lon, min_lat, max_lon, max_lat = bbox_wgs84
+            if not (min_lon <= lng_f <= max_lon and min_lat <= lat_f <= max_lat):
+                continue
+        if issue_id:
+            seen_ids.add(issue_id)
+        address = str(item.get("address") or "")
+        rows.append(
+            {
+                "issue_id": issue_id,
+                "source": "seeclickfix",
+                "city": _infer_city_from_address(address, default_city="Menlo Park"),
+                "created_at": str(item.get("created_at") or ""),
+                "summary": summary[:120],
+                "address": address[:160],
+            }
+        )
+        geoms.append(Point(lng_f, lat_f))
+
+    if not rows:
+        return gpd.GeoDataFrame(
+            {col: [] for col in columns},
+            geometry=gpd.GeoSeries([], crs="EPSG:4326"),
+            crs="EPSG:4326",
+        )
+    return gpd.GeoDataFrame(rows, geometry=geoms, crs="EPSG:4326")
+
+
+def parse_paloalto_311_payload(
+    payload: Mapping[str, Any] | Sequence[Mapping[str, Any]],
+    bbox_wgs84: tuple[float, float, float, float] | None = None,
+) -> gpd.GeoDataFrame:
+    """Parse PaloAlto311 Junar v2 table (result.fArray) or list-of-dicts JSON into EPSG:4326 GeoDataFrame."""
+    columns = ["issue_id", "source", "city", "created_at", "summary", "address"]
+    records: list[dict[str, Any]] = []
+
+    if isinstance(payload, Sequence) and not isinstance(payload, (str, bytes)):
+        records = [dict(r) for r in payload if isinstance(r, Mapping)]
+    elif isinstance(payload, Mapping):
+        result = payload.get("result")
+        if isinstance(result, Mapping) and isinstance(result.get("fArray"), list):
+            n_cols = int(result.get("fLength") or 0)
+            arr = result["fArray"]
+            if n_cols > 0 and len(arr) >= n_cols * 2:
+                headers = [
+                    str(arr[c].get("fStr") if isinstance(arr[c], Mapping) else arr[c])
+                    .strip()
+                    .lower()
+                    for c in range(n_cols)
+                ]
+                for start in range(n_cols, len(arr), n_cols):
+                    chunk = arr[start : start + n_cols]
+                    if len(chunk) < n_cols:
+                        break
+                    row_dict = {
+                        headers[c]: (
+                            chunk[c].get("fStr")
+                            if isinstance(chunk[c], Mapping)
+                            else chunk[c]
+                        )
+                        for c in range(n_cols)
+                    }
+                    records.append(row_dict)
+        elif isinstance(payload.get("data"), list):
+            records = [dict(r) for r in payload["data"] if isinstance(r, Mapping)]
+
+    rows: list[dict[str, Any]] = []
+    geoms: list[Point] = []
+    for idx, rec in enumerate(records):
+        norm = {str(k).strip().lower(): v for k, v in rec.items()}
+        summary = str(
+            norm.get("request_type")
+            or norm.get("service_name")
+            or norm.get("category")
+            or norm.get("summary")
+            or ""
+        )
+        desc = str(norm.get("description") or norm.get("details") or "")
+        if not _is_civic_flood_text(summary, desc):
+            continue
+        lat_raw = norm.get("latitude") or norm.get("lat")
+        lng_raw = norm.get("longitude") or norm.get("lon") or norm.get("lng")
+        if lat_raw is None or lng_raw is None:
+            continue
+        try:
+            lat_f, lng_f = float(lat_raw), float(lng_raw)
+        except (TypeError, ValueError):
+            continue
+        if not (math.isfinite(lat_f) and math.isfinite(lng_f)):
+            continue
+        if bbox_wgs84 is not None:
+            min_lon, min_lat, max_lon, max_lat = bbox_wgs84
+            if not (min_lon <= lng_f <= max_lon and min_lat <= lat_f <= max_lat):
+                continue
+        issue_id = str(
+            norm.get("request_id") or norm.get("id") or f"pa311_{idx}"
+        ).strip()
+        rows.append(
+            {
+                "issue_id": issue_id,
+                "source": "paloalto_311",
+                "city": "Palo Alto",
+                "created_at": str(
+                    norm.get("requested_datetime")
+                    or norm.get("created_at")
+                    or norm.get("date")
+                    or ""
+                ),
+                "summary": summary[:120],
+                "address": str(norm.get("address") or norm.get("location") or "")[:160],
+            }
+        )
+        geoms.append(Point(lng_f, lat_f))
+
+    if not rows:
+        return gpd.GeoDataFrame(
+            {col: [] for col in columns},
+            geometry=gpd.GeoSeries([], crs="EPSG:4326"),
+            crs="EPSG:4326",
+        )
+    return gpd.GeoDataFrame(rows, geometry=geoms, crs="EPSG:4326")
+
+
+def _fetch_civic_311_sources(
+    cfg: Mapping[str, Any],
+    buffered_wgs84_bbox: tuple[float, float, float, float],
+    force: bool = False,
+) -> None:
+    """Fetch optional Tier D civic 311 flood reports (SeeClickFix + PaloAlto311)."""
+    sources_cfg = cfg.get("validation", {}).get("sources") or {}
+    min_lon, min_lat, max_lon, max_lat = buffered_wgs84_bbox
+
+    # 1) SeeClickFix API v2 (Menlo Park ACT Menlo Park, unauthenticated)
+    scf_raw = sources_cfg.get("civic_311_seeclickfix_file")
+    if scf_raw:
+        scf_path = Path(str(scf_raw))
+        if scf_path.exists() and not force:
+            print(f"[00_fetch_data] Cached Tier D SeeClickFix reports -> {scf_path}")
+        else:
+            after_utc = str(
+                sources_cfg.get("civic_311_seeclickfix_after_utc")
+                or "2020-01-01T00:00:00Z"
+            )
+            max_pages = int(sources_cfg.get("civic_311_seeclickfix_max_pages") or 20)
+            all_issues: list[dict[str, Any]] = []
+
+            # Fetch targeted AR storm windows first so all hindcast events are guaranteed covered
+            storm_windows: list[tuple[str, str]] = []
+            for ev in (cfg.get("validation") or {}).get("hindcast_ensemble") or []:
+                ev_id = str(ev.get("id") or "")
+                rain_cfg = (cfg.get("rain_events") or {}).get(f"rain_{ev_id}") or {}
+                start_d = rain_cfg.get("start_date")
+                end_d = rain_cfg.get("end_date")
+                if start_d and end_d:
+                    dt0 = datetime.strptime(str(start_d), "%Y-%m-%d") - timedelta(
+                        days=1
+                    )
+                    dt1 = datetime.strptime(str(end_d), "%Y-%m-%d") + timedelta(days=5)
+                    storm_windows.append(
+                        (
+                            dt0.strftime("%Y-%m-%dT00:00:00Z"),
+                            dt1.strftime("%Y-%m-%dT23:59:59Z"),
+                        )
+                    )
+
+            for win_after, win_before in storm_windows:
+                try:
+                    resp = requests.get(
+                        SEECLICKFIX_ISSUES_URL,
+                        params={
+                            "min_lat": min_lat,
+                            "max_lat": max_lat,
+                            "min_lng": min_lon,
+                            "max_lng": max_lon,
+                            "status": "open,acknowledged,closed,archived",
+                            "after": win_after,
+                            "before": win_before,
+                            "per_page": 100,
+                        },
+                        timeout=30,
+                    )
+                    if resp.ok:
+                        all_issues.extend(resp.json().get("issues") or [])
+                except requests.RequestException as exc:
+                    print(
+                        f"[00_fetch_data] SeeClickFix storm-window fetch warning "
+                        f"({win_after}..{win_before}): {type(exc).__name__}"
+                    )
+
+            # Fetch broad recent archive pages for pooled pluvial hotspot validation
+            for page in range(1, max_pages + 1):
+                try:
+                    resp = requests.get(
+                        SEECLICKFIX_ISSUES_URL,
+                        params={
+                            "min_lat": min_lat,
+                            "max_lat": max_lat,
+                            "min_lng": min_lon,
+                            "max_lng": max_lon,
+                            "status": "open,acknowledged,closed,archived",
+                            "after": after_utc,
+                            "per_page": 100,
+                            "page": page,
+                        },
+                        timeout=30,
+                    )
+                    if not resp.ok:
+                        break
+                    data = resp.json()
+                    batch = data.get("issues") or []
+                    if not batch:
+                        break
+                    all_issues.extend(batch)
+                    if not (
+                        data.get("metadata", {}).get("pagination", {}).get("next_page")
+                    ):
+                        break
+                    time.sleep(0.1)
+                except requests.RequestException as exc:
+                    print(
+                        f"[00_fetch_data] SeeClickFix page {page} warning: "
+                        f"{type(exc).__name__}"
+                    )
+                    break
+
+            gdf_scf = parse_seeclickfix_flood_issues(
+                all_issues, bbox_wgs84=buffered_wgs84_bbox
+            )
+            scf_path.parent.mkdir(parents=True, exist_ok=True)
+            gdf_scf.to_file(scf_path, driver="GeoJSON")
+            print(
+                f"[00_fetch_data] Saved {len(gdf_scf)} Tier D SeeClickFix flood/drain "
+                f"reports (from {len(all_issues)} raw issues) -> {scf_path}"
+            )
+
+    # 2) PaloAlto311 API v2 (optional — requires PALOALTO_API_KEY + PALOALTO_311_GUID)
+    pa_raw = sources_cfg.get("civic_311_paloalto_file")
+    if pa_raw:
+        pa_path = Path(str(pa_raw))
+        if pa_path.exists() and not force:
+            print(f"[00_fetch_data] Cached Tier D PaloAlto311 reports -> {pa_path}")
+            return
+        dotenv_vals = _load_dotenv_values()
+        api_key = os.environ.get("PALOALTO_API_KEY") or dotenv_vals.get(
+            "PALOALTO_API_KEY", ""
+        )
+        guid = os.environ.get("PALOALTO_311_GUID") or dotenv_vals.get(
+            "PALOALTO_311_GUID", ""
+        )
+        api_base = str(
+            sources_cfg.get("civic_311_paloalto_api_base")
+            or "https://api.data.paloalto.gov"
+        ).rstrip("/")
+        if not api_key or not guid:
+            print(
+                "[00_fetch_data] Skipping PaloAlto311 API fetch "
+                "(set PALOALTO_API_KEY and PALOALTO_311_GUID in .env to enable)."
+            )
+            return
+        endpoint = f"{api_base}/api/v2/datastreams/{guid}/data.json/"
+        try:
+            resp = requests.get(
+                endpoint,
+                params={"auth_key": api_key, "limit": 50000},
+                timeout=30,
+            )
+            if not resp.ok:
+                print(
+                    f"[00_fetch_data] PaloAlto311 API returned HTTP {resp.status_code} "
+                    f"for GUID={guid}; skipping."
+                )
+                return
+            gdf_pa = parse_paloalto_311_payload(
+                resp.json(), bbox_wgs84=buffered_wgs84_bbox
+            )
+            pa_path.parent.mkdir(parents=True, exist_ok=True)
+            gdf_pa.to_file(pa_path, driver="GeoJSON")
+            print(
+                f"[00_fetch_data] Saved {len(gdf_pa)} Tier D PaloAlto311 flood/drain "
+                f"reports -> {pa_path}"
+            )
+        except requests.RequestException as exc:
+            # Never log exc directly because urllib3 exception strings may embed auth_key
+            print(
+                f"[00_fetch_data] PaloAlto311 API unreachable ({type(exc).__name__} on "
+                f"{api_base}); skipping."
+            )
+
+
 def fetch_data(config_path: Path, force: bool = False) -> None:
     """Fetch all Phase 0 raw datasets and generate design-storm hyetographs."""
     with config_path.open("r", encoding="utf-8") as f:
@@ -2925,6 +3292,11 @@ def fetch_data(config_path: Path, force: bool = False) -> None:
         cfg=cfg,
         buffered_wgs84_bbox=buffered_wgs84_bbox,
         project_crs=project_crs,
+        force=force,
+    )
+    _fetch_civic_311_sources(
+        cfg=cfg,
+        buffered_wgs84_bbox=buffered_wgs84_bbox,
         force=force,
     )
     print("[00_fetch_data] Phase 0 fetch complete.")
