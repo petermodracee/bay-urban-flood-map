@@ -1,0 +1,94 @@
+# PLAN_V08.md — San Francisquito Creek / East Palo Alto Separate-MS4 & Fluvial Pilot
+
+**Goal:** Prove that `bay-urban-flood-map` generalizes beyond San Francisco's combined-sewer peninsula to a **flatland, bay-margin, separate-MS4, creek-fed** watershed: **Lower San Francisquito Creek / East Palo Alto (`sfc_epa`)**. This milestone adds upstream fluvial creek inflows (`sfincs.dis`/`sfincs.src`), pumped-polder structures (`sfincs.pump` + `polder_mask_source`), a zero-shot spatial transfer baseline, controlled separate-MS4 drainage ablations (Tier 0 vs. rate-matched Tier 1a/1b/2), live Tier A stream-gauge validation at USGS `11164500`, and a **unified multi-region map** in `web/` where all modeled watersheds render simultaneously.
+
+---
+
+## Design Decisions Locked In
+
+1. **Target Domain (`sfc_epa`):** Lower San Francisquito Creek floodplain spanning East Palo Alto, eastern Menlo Park, and Palo Alto Baylands (~30–40 km², `EPSG:26910`), modeled at **`20 m` grid / `2 m` subgrid** to match `sf_citywide` 1:1 for an apples-to-apples zero-shot spatial transfer test.
+2. **Historical Event Set (Same 4 Modern ARs):** Use the same 4 published atmospheric rivers as SF (`ar_20211024`, `ar_20221231`, `ar_20230109`, `ar_20241122`), with **Dec 31, 2022** (when San Francisquito Creek overtopped its banks and flooded East Palo Alto / Palo Alto) as the flagship compound fluvial–pluvial–coastal event. All 4 events have 1 km NOAA MRMS QPE, 15-min USGS `11164500` streamflow/stage, 6-min NOAA `9414523` Redwood City verified tides, and post-2019 SFCJPA channel/levee geometry matching modern 3DEP LiDAR. *(Pre-MRMS / pre-project floods like Dec 2012 or Feb 1998 are intentionally excluded to avoid forcing-type and channel-geometry mismatches.)*
+3. **Separate Region Benchmark (`benchmark/sfc_epa_v1`):** Freeze a new model-neutral benchmark for San Francisquito / East Palo Alto (`benchmark/sfc_epa_v1`) before running ablations, keeping `benchmark/sf_v1` (Zenodo `10.5281/zenodo.25045446`) completely untouched.
+4. **Zero-Shot Transfer First:** Run the frozen `v0.7` SF physics **unmodified** (`Tier 0` `5.0 mm/hr`, no creek inflow, no pumps) as Baseline 0 before enabling fluvial BCs, pump structures, or separate-MS4 drainage tiers, directly measuring out-of-sample transfer skill and isolating the gain from each new physical component.
+5. **Unified Multi-Region Map (No Hard Region Switcher):** Render all modeled regions (`sf_citywide` and `sfc_epa`) **simultaneously** on a single Bay Area map so users can pan seamlessly across the Bay and flip Storm / SLR / Hazard Mode controls across all regions at once, paired with a lightweight **"Jump to" camera preset** (`Bay Overview | San Francisco | San Francisquito / East Palo Alto`), subtle modeled-domain outlines at low zoom, and `[lng, lat]` bbox-routed click-to-query.
+6. **Explicit Deferrals (Out of Scope for `v0.8`):**
+   - **Caltrans PeMS Tier C provider:** Deferred (PeMS historical CHP downloads remain unavailable during portal upgrade).
+   - **SFEI shoreline/levee crest viewer overlay toggle:** Deferred to a later UX pass (keeps `v0.8` focused on core fluvial/MS4 physics and avoids SFEI vector redistribution questions).
+
+---
+
+## Phase 0: CI, Multi-County Data Generalization, Config & Benchmark Freeze (`.github/`, `configs/`, `pipeline/`)
+- [ ] Add a lightweight **GitHub Actions CI workflow** (`.github/workflows/ci.yml`) running `pytest`, `ruff check && ruff format --check`, `cd web && node --test src/*.test.js && npm run lint && npm run build` on pull requests to catch regressions while generalizing `pipeline/` and `web/`.
+- [ ] Generalize `pipeline/00_fetch_data.py` beyond San Francisco so any Bay Area region config can fetch:
+  - Multi-county USGS 3DEP LiDAR / topobathy DEM (`2 m`), NLCD 2021 landcover + imperviousness, USDA SSURGO HSG soils, OSM roads/rail/buildings/waterways, and SFEI Bay Shore Inventory levees clipped to `domain.bbox_epsg26910`.
+  - **USGS NWIS 15-min streamflow (`00060`) & gage height (`00065`)** for configured stream gauges (starting with `11164500` — San Francisquito Creek at Stanford University), with NAVD88 datum conversion documented in [`docs/DATA_SOURCES.md`](../DATA_SOURCES.md).
+  - NOAA CO-OPS tides anchored at Redwood City (`9414523`) + regional Bay gauges, 1 km NOAA MRMS QPE for the 4 ARs, and OpenFEMA `v3/NfipClaims` filtered to San Mateo + Santa Clara counties.
+  - Open Tier B / Tier D reference layers where available (FEMA NFHL floodways/SFHA, SFCJPA inundation boundaries if public, Groundsource events, and any open municipal flood reports).
+- [ ] Create `configs/sfc_epa.yml` defining `sfc_epa` domain bounds, NOAA Atlas 14 Vol. 6 IDF depths for East Palo Alto/Palo Alto (`10yr`, `100yr`), 4 AR event specs, NOAA `9414523` tidal BCs (`constant_msl`, `winter_tide`, `surge_100yr`, observed AR tides), USGS `11164500` upstream inflow point, and documented pumped-polder boundaries / pump stations (e.g., East Palo Alto O'Connor Pump Station).
+- [ ] Run `pipeline/01_prep_terrain.py` for `sfc_epa` with reproducible hydro-enforcement QA: carve creek bridge/culvert deck obstructions along lower San Francisquito Creek (US-101, Newell Rd, Middlefield Rd, Pope/Chaucer, Hwy 109), preserve SFEI Bayfront and lower-creek levees upward-only (`max(dem, Z_Mean)`), and add a lightweight **pre-run DEM breach / bridge-carving audit** (first half of [#91](https://github.com/petermodracee/bay-urban-flood-map/issues/91); full Bay-wide post-run FP cluster classifier deferred to `v1.0`).
+- [ ] Freeze `benchmark/sfc_epa_v1` (model-neutral valid-land mask incorporating the OSM water/wetland + MHHW exclusion from day 1 per [#90](https://github.com/petermodracee/bay-urban-flood-map/issues/90) so Palo Alto Baylands / EPA tidal marshes are cleanly masked while keeping `sf_v1` frozen, plus right-of-way controls, forcing metadata, Tier A USGS `11164500` + NOAA `9414523` observations, Tier B/D/E references, and `SHA256SUMS`) via `pipeline/05_freeze_benchmark.py`.
+
+---
+
+## Phase 1: Zero-Shot Spatial Transfer Baseline (`pipeline/02_build_sfincs.py`, `03_validate_sfc_epa.py`, `07_null_baseline.py`)
+- [ ] Run frozen `v0.7` physics **unmodified** on `sfc_epa` (`Tier 0` `5.0 mm/hr`, no creek discharge, no pumps) across the 4 ARs + `100yr` Rain-Only and Compound scenarios.
+- [ ] Build `pipeline/03_validate_sfc_epa.py` (sharing core scoring/control helpers with `03_validate_sf.py`) and run `pipeline/07_null_baseline.py` (`bare_earth` depression-filling null) on `sfc_epa`.
+- [ ] Record zero-shot baseline scores against `benchmark/sfc_epa_v1` (Tier A/B/D/E + bare-earth null) to anchor all subsequent ablations.
+
+---
+
+## Phase 2: Fluvial Inflow (`sfincs.dis`) & Pumped-Polder (`sfincs.pump`) Physics (`pipeline/02_build_sfincs.py`, `tests/`)
+- [ ] Extend `pipeline/02_build_sfincs.py` to support **upstream creek discharge boundary conditions** (`sfincs.src` + `sfincs.dis`):
+  - Historical AR runs: inject observed 15-min USGS `11164500` discharge hydrographs (`m³/s`) at the upstream creek entry point.
+  - Design storm runs (`10yr`, `100yr`): inject synthetic peak discharge hydrographs scaled to published USGS StreamStats / FEMA FIS return-period peaks for San Francisquito Creek, synchronized with the design hyetograph/tide.
+  - Ensure **Coast-Only (`rain: null`)** runs omit fluvial storm hydrographs (or hold baseflow only) so Rain/Fluvial, Coast-Only, and Compound decompose cleanly.
+- [ ] Extend `pipeline/02_build_sfincs.py` to support **pumped-polder drainage** (reusable SFINCS type-1 `pump` infrastructure per [#92](https://github.com/petermodracee/bay-urban-flood-map/issues/92), keeping `sf_citywide` `v0.7.0` frozen):
+  - Add SFINCS `pump` structures (`sfincs.src` / pump discharge configuration per HydroMT-SFINCS) at documented East Palo Alto / Baylands pump stations (location, rated capacity `m³/s`, trigger depth/water level).
+  - Enforce `polder_mask_source` exclusions so Tier 1b `(DEM - tide)` gravity tide-locking is never applied inside mechanically pumped polders.
+- [ ] Add fast offline `pytest` unit tests covering `sfincs.src`/`sfincs.dis` generation, `pump` structure configuration, Coast-Only fluvial exclusion, and `polder_mask_source` masking in Tier 1b.
+
+---
+
+## Phase 3: Separate-MS4 Drainage Ablation & Validation Report (`pipeline/`, `docs/reports/`)
+- [ ] Run controlled ablations on `sfc_epa` (with fluvial inflow + pumps enabled) comparing:
+  1. Zero-shot baseline (no fluvial, no pumps, `Tier 0` `5.0 mm/hr`)
+  2. Fluvial + pumps + `Tier 0` (`5.0 mm/hr` uniform)
+  3. Fluvial + pumps + rate-matched `Tier 1a` (impervious-scaled 2D drainage)
+  4. Fluvial + pumps + rate-matched `Tier 1b` (tide-locked outside `polder_mask_source`)
+  5. Optional `Tier 2` (if open Palo Alto / East Palo Alto / Menlo Park storm-drain GIS is available)
+- [ ] Score all variants against `benchmark/sfc_epa_v1` with spatial block bootstrap 95% CIs (`pipeline/08_bootstrap_ci.py`), including live Tier A peak WSE & timing at USGS `11164500` (and NOAA `9414523`) and paired comparisons against the bare-earth null baseline.
+- [ ] Select the winning `sfc_epa` configuration under the parsimony rules in [`docs/VALIDATION_SPEC.md`](../VALIDATION_SPEC.md) and publish `docs/reports/sfc_epa_v08_pilot_report.md`.
+
+---
+
+## Phase 4: Full Hazard-Mode Matrix, COG Export & Multi-Region Manifest (`docs/DATA_CONTRACTS.md`, `pipeline/04_export_cog.py`)
+- [ ] Update [`docs/DATA_CONTRACTS.md`](../DATA_CONTRACTS.md) first to define the **multi-region manifest contract** (top-level `regions.json` index pointing to per-region `manifest.json` files with region `id`, `label`, `bounds`, `center`, `zoom`, and `manifest_url`, preserving full backwards compatibility with single-region `manifest.json`) so `web/` mounts all modeled regions concurrently.
+- [ ] Run the full `sfc_epa` hazard-mode matrix (`Rain Only` [pluvial + fluvial], `Compound`, `Coast Only` × `0 / +1 / +3 / +5 ft` SLR + 4 ARs) on the selected `v0.8` configuration.
+- [ ] Export all `sfc_epa` `EPSG:3857` COGs (`depth`, `delta`, `synergy`), 3D terrain DEM COG, validation GeoJSONs (including Tier A USGS `11164500` + NOAA `9414523` pins), per-region `manifest.json`, and top-level `regions.json` via `pipeline/04_export_cog.py`.
+- [ ] Verify representative `sfc_epa` COGs across all modes and metrics with `gdalinfo` (`EPSG:3857`, `LAYOUT=COG`, internal overviews).
+
+---
+
+## Phase 5: Unified Multi-Region Web Viewer & Documentation (`web/`, `docs/`)
+- [ ] Upgrade `web/index.html` and `web/src/main.js` to a **Unified Multi-Region Map** rendering `sf_citywide` and `sfc_epa` simultaneously:
+  - Load `regions.json` (with fallback to single-region `manifest.json`) and mount each region's active scenario COG as its own MapLibre raster source/layer so changing Storm / SLR / Hazard Mode updates all modeled regions together (gracefully hiding any region lacking the active mode, e.g., future inland-only domains in `Coast Only` mode).
+  - Add a lightweight **"Jump to" camera preset** (`Bay Overview | San Francisco | San Francisquito / East Palo Alto`) and subtle modeled-domain footprint outlines at low zoom, syncing camera/preset and `#mode=...` state cleanly.
+  - Route **Click-to-Query (`locationValues`)** by `[lng, lat]` bounding box to the containing region's COG(s) (and its rain/coast siblings in Compound mode), showing the region label in the popup.
+  - Mount each region's available validation overlays on the unified map (e.g., SFPUC Tier B & DataSF in SF; USGS `11164500` stream-gauge pin alongside NOAA tide gauges in Tier A) and display viewport-aware (or combined) summary stats.
+- [ ] Add JS unit tests (`web/src/*.test.js`) covering multi-region `regions.json` loading, concurrent layer resolution, `[lng, lat]` bbox click-to-query routing, and inland-region mode filtering; verify with `cd web && node --test src/*.test.js && npm run lint && npm run build`.
+- [ ] Update [`docs/METHODS.md`](../METHODS.md), [`docs/DECISIONS.md`](../DECISIONS.md), [`docs/DATA_SOURCES.md`](../DATA_SOURCES.md), `web/about.html`, and the **unified Bay Area `web/methodology.html`** (broadening scope to the SF Bay Area, adding fluvial/pump formulation, preserving frozen SF `v0.7.1` tables and automated checks, and appending a dedicated San Francisquito / East Palo Alto `v0.8` pilot validation section).
+
+---
+
+## Phase 6: Cloudflare R2 (`v0.8.0/`), Pages Publish & Zenodo DOI Release
+- [ ] Upload `sfc_epa` COGs, GeoJSONs, per-region `manifest.json`, and top-level `regions.json` to Cloudflare R2 under `v0.8.0/` (`deploy/upload_r2.sh`) and update `latest.json` (keeping `sf_citywide` `v0.7.0/` assets intact/linked).
+- [ ] Deploy `web/` to Cloudflare Pages and verify live HTTP `Range` / CORS streaming with both San Francisco and San Francisquito / East Palo Alto visible simultaneously across all three hazard modes (plus "Jump to" presets and click-to-query in both regions).
+- [ ] Update `CITATION.cff` (`version: "0.8.0"`, updated release date & abstract) and publish new **Zenodo Dataset** version (`v0.8.0` under Concept DOI [`10.5281/zenodo.25041526`](https://doi.org/10.5281/zenodo.25041526)) + frozen `benchmark/sfc_epa_v1` archive (`CC BY 4.0`, no raw SFEI/OSM vectors).
+- [ ] Maintainer cuts `v0.8.0` (`--prerelease`) GitHub Release on `main` linking `docs/plan/PLAN_V08.md` and `docs/reports/sfc_epa_v08_pilot_report.md` (minting the `v0.8.0` Zenodo Code DOI under Concept DOI [`10.5281/zenodo.25042164`](https://doi.org/10.5281/zenodo.25042164)) and updates `README.md` (`v0.8.0` header, `sfc_epa` scenarios & validation summary, unified multi-region map, and DOI badges) and `web/methodology.html`.
+
+---
+
+## Exit Criteria
+- `pipeline/00_fetch_data.py`, `01_prep_terrain.py`, and `02_build_sfincs.py` run cleanly for `configs/sfc_epa.yml` with upstream creek discharge (`sfincs.dis`/`sfincs.src`) and `pump` structures, covered by passing offline `pytest` unit tests.
+- Zero-shot spatial transfer baseline and separate-MS4 ablations are scored against frozen `benchmark/sfc_epa_v1` (including live Tier A USGS `11164500` validation and bare-earth null baseline) and published in `docs/reports/sfc_epa_v08_pilot_report.md`.
+- All `sfc_epa` COGs pass `gdalinfo` checks (`EPSG:3857`, `LAYOUT=COG`) and `web/` passes `node --test`, `npm run lint`, and `npm run build` with both San Francisco and San Francisquito / East Palo Alto verified live on the unified multi-region map.
