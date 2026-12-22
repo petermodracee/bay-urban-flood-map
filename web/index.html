@@ -6,7 +6,7 @@
     <title>SF Bay Urban Flood Map &mdash; Stormwater &amp; Sea Level Rise</title>
     <meta
       name="description"
-      content="Interactive open-source urban stormwater and compound sea level rise flood map for San Francisco, modeling heavy rain, Bay tides, and +1 to +5 ft SLR."
+      content="Interactive open-source urban stormwater, fluvial creek, and compound sea level rise flood map for the San Francisco Bay Area (San Francisco & San Francisquito Creek / East Palo Alto)."
     />
     <meta name="theme-color" content="#0f172a" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
@@ -45,12 +45,12 @@
         "operatingSystem": "Web",
         "isAccessibleForFree": true,
         "license": "https://www.apache.org/licenses/LICENSE-2.0",
-        "softwareVersion": "0.7.0",
+        "softwareVersion": "0.8.0",
         "codeRepository": "https://github.com/petermodracee/bay-urban-flood-map",
         "inLanguage": "en",
         "spatialCoverage": {
           "@type": "Place",
-          "name": "San Francisco, California"
+          "name": "San Francisco Bay Area, California"
         }
       }
     </script>
@@ -92,6 +92,11 @@
         <button id="search-btn" type="submit">Go</button>
       </form>
       <ul id="search-results" class="search-results" hidden></ul>
+
+      <div class="control-group" id="region-jump-group" hidden>
+        <span class="control-label">Jump to Region</span>
+        <div id="region-jump-chips" class="hotspot-chips"></div>
+      </div>
 
       <div class="control-group">
         <span class="control-label">Quick-Jump Hotspots</span>
