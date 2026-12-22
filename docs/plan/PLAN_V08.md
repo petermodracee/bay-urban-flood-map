@@ -17,15 +17,16 @@
 
 ---
 
-## Phase 0: Multi-County Data Generalization, Config & Benchmark Freeze (`configs/`, `pipeline/`)
+## Phase 0: CI, Multi-County Data Generalization, Config & Benchmark Freeze (`.github/`, `configs/`, `pipeline/`)
+- [ ] Add a lightweight **GitHub Actions CI workflow** (`.github/workflows/ci.yml`) running `pytest`, `ruff check && ruff format --check`, `cd web && node --test src/*.test.js && npm run lint && npm run build` on pull requests to catch regressions while generalizing `pipeline/` and `web/`.
 - [ ] Generalize `pipeline/00_fetch_data.py` beyond San Francisco so any Bay Area region config can fetch:
   - Multi-county USGS 3DEP LiDAR / topobathy DEM (`2 m`), NLCD 2021 landcover + imperviousness, USDA SSURGO HSG soils, OSM roads/rail/buildings/waterways, and SFEI Bay Shore Inventory levees clipped to `domain.bbox_epsg26910`.
   - **USGS NWIS 15-min streamflow (`00060`) & gage height (`00065`)** for configured stream gauges (starting with `11164500` — San Francisquito Creek at Stanford University), with NAVD88 datum conversion documented in [`docs/DATA_SOURCES.md`](../DATA_SOURCES.md).
   - NOAA CO-OPS tides anchored at Redwood City (`9414523`) + regional Bay gauges, 1 km NOAA MRMS QPE for the 4 ARs, and OpenFEMA `v3/NfipClaims` filtered to San Mateo + Santa Clara counties.
   - Open Tier B / Tier D reference layers where available (FEMA NFHL floodways/SFHA, SFCJPA inundation boundaries if public, Groundsource events, and any open municipal flood reports).
 - [ ] Create `configs/sfc_epa.yml` defining `sfc_epa` domain bounds, NOAA Atlas 14 Vol. 6 IDF depths for East Palo Alto/Palo Alto (`10yr`, `100yr`), 4 AR event specs, NOAA `9414523` tidal BCs (`constant_msl`, `winter_tide`, `surge_100yr`, observed AR tides), USGS `11164500` upstream inflow point, and documented pumped-polder boundaries / pump stations (e.g., East Palo Alto O'Connor Pump Station).
-- [ ] Run `pipeline/01_prep_terrain.py` for `sfc_epa` with reproducible hydro-enforcement QA: carve creek bridge/culvert deck obstructions along lower San Francisquito Creek (US-101, Newell Rd, Middlefield Rd, Pope/Chaucer, Hwy 109) while preserving SFEI Bayfront and lower-creek levees upward-only (`max(dem, Z_Mean)`).
-- [ ] Freeze `benchmark/sfc_epa_v1` (model-neutral valid-land mask, right-of-way controls, forcing metadata, Tier A USGS `11164500` + NOAA `9414523` observations, Tier B/D/E references, and `SHA256SUMS`) via `pipeline/05_freeze_benchmark.py`.
+- [ ] Run `pipeline/01_prep_terrain.py` for `sfc_epa` with reproducible hydro-enforcement QA: carve creek bridge/culvert deck obstructions along lower San Francisquito Creek (US-101, Newell Rd, Middlefield Rd, Pope/Chaucer, Hwy 109), preserve SFEI Bayfront and lower-creek levees upward-only (`max(dem, Z_Mean)`), and add a lightweight **pre-run DEM breach / bridge-carving audit** (first half of [#91](https://github.com/petermodracee/bay-urban-flood-map/issues/91); full Bay-wide post-run FP cluster classifier deferred to `v1.0`).
+- [ ] Freeze `benchmark/sfc_epa_v1` (model-neutral valid-land mask incorporating the OSM water/wetland + MHHW exclusion from day 1 per [#90](https://github.com/petermodracee/bay-urban-flood-map/issues/90) so Palo Alto Baylands / EPA tidal marshes are cleanly masked while keeping `sf_v1` frozen, plus right-of-way controls, forcing metadata, Tier A USGS `11164500` + NOAA `9414523` observations, Tier B/D/E references, and `SHA256SUMS`) via `pipeline/05_freeze_benchmark.py`.
 
 ---
 
@@ -41,7 +42,7 @@
   - Historical AR runs: inject observed 15-min USGS `11164500` discharge hydrographs (`m³/s`) at the upstream creek entry point.
   - Design storm runs (`10yr`, `100yr`): inject synthetic peak discharge hydrographs scaled to published USGS StreamStats / FEMA FIS return-period peaks for San Francisquito Creek, synchronized with the design hyetograph/tide.
   - Ensure **Coast-Only (`rain: null`)** runs omit fluvial storm hydrographs (or hold baseflow only) so Rain/Fluvial, Coast-Only, and Compound decompose cleanly.
-- [ ] Extend `pipeline/02_build_sfincs.py` to support **pumped-polder drainage**:
+- [ ] Extend `pipeline/02_build_sfincs.py` to support **pumped-polder drainage** (reusable SFINCS type-1 `pump` infrastructure per [#92](https://github.com/petermodracee/bay-urban-flood-map/issues/92), keeping `sf_citywide` `v0.7.0` frozen):
   - Add SFINCS `pump` structures (`sfincs.src` / pump discharge configuration per HydroMT-SFINCS) at documented East Palo Alto / Baylands pump stations (location, rated capacity `m³/s`, trigger depth/water level).
   - Enforce `polder_mask_source` exclusions so Tier 1b `(DEM - tide)` gravity tide-locking is never applied inside mechanically pumped polders.
 - [ ] Add fast offline `pytest` unit tests covering `sfincs.src`/`sfincs.dis` generation, `pump` structure configuration, Coast-Only fluvial exclusion, and `polder_mask_source` masking in Tier 1b.
@@ -83,7 +84,7 @@
 - [ ] Upload `sfc_epa` COGs, GeoJSONs, per-region `manifest.json`, and top-level `regions.json` to Cloudflare R2 under `v0.8.0/` (`deploy/upload_r2.sh`) and update `latest.json` (keeping `sf_citywide` `v0.7.0/` assets intact/linked).
 - [ ] Deploy `web/` to Cloudflare Pages and verify live HTTP `Range` / CORS streaming with both San Francisco and San Francisquito / East Palo Alto visible simultaneously across all three hazard modes (plus "Jump to" presets and click-to-query in both regions).
 - [ ] Update `CITATION.cff` (`version: "0.8.0"`, updated release date & abstract) and publish new **Zenodo Dataset** version (`v0.8.0` under Concept DOI [`10.5281/zenodo.25041526`](https://doi.org/10.5281/zenodo.25041526)) + frozen `benchmark/sfc_epa_v1` archive (`CC BY 4.0`, no raw SFEI/OSM vectors).
-- [ ] Maintainer cuts `v0.8.0` (`--prerelease`) GitHub Release on `main` linking `docs/plan/PLAN_V08.md` and `docs/reports/sfc_epa_v08_pilot_report.md` (minting the `v0.8.0` Zenodo Code DOI under Concept DOI [`10.5281/zenodo.25042164`](https://doi.org/10.5281/zenodo.25042164)) and updates DOI badges/references in `README.md` and `web/methodology.html`.
+- [ ] Maintainer cuts `v0.8.0` (`--prerelease`) GitHub Release on `main` linking `docs/plan/PLAN_V08.md` and `docs/reports/sfc_epa_v08_pilot_report.md` (minting the `v0.8.0` Zenodo Code DOI under Concept DOI [`10.5281/zenodo.25042164`](https://doi.org/10.5281/zenodo.25042164)) and updates `README.md` (`v0.8.0` header, `sfc_epa` scenarios & validation summary, unified multi-region map, and DOI badges) and `web/methodology.html`.
 
 ---
 
