@@ -79,10 +79,11 @@
 
 ---
 
-## Phase 6: Cloudflare R2 (`v0.8.0/`) + Pages Publish
+## Phase 6: Cloudflare R2 (`v0.8.0/`), Pages Publish & Zenodo DOI Release
 - [ ] Upload `sfc_epa` COGs, GeoJSONs, per-region `manifest.json`, and top-level `regions.json` to Cloudflare R2 under `v0.8.0/` (`deploy/upload_r2.sh`) and update `latest.json` (keeping `sf_citywide` `v0.7.0/` assets intact/linked).
 - [ ] Deploy `web/` to Cloudflare Pages and verify live HTTP `Range` / CORS streaming with both San Francisco and San Francisquito / East Palo Alto visible simultaneously across all three hazard modes (plus "Jump to" presets and click-to-query in both regions).
-- [ ] Maintainer cuts `v0.8.0` (`--prerelease`) GitHub Release on `main` linking `docs/plan/PLAN_V08.md` and `docs/reports/sfc_epa_v08_pilot_report.md` (and updates `CITATION.cff` if minting a new Zenodo version).
+- [ ] Update `CITATION.cff` (`version: "0.8.0"`, updated release date & abstract) and publish new **Zenodo Dataset** version (`v0.8.0` under Concept DOI [`10.5281/zenodo.25041526`](https://doi.org/10.5281/zenodo.25041526)) + frozen `benchmark/sfc_epa_v1` archive (`CC BY 4.0`, no raw SFEI/OSM vectors).
+- [ ] Maintainer cuts `v0.8.0` (`--prerelease`) GitHub Release on `main` linking `docs/plan/PLAN_V08.md` and `docs/reports/sfc_epa_v08_pilot_report.md` (minting the `v0.8.0` Zenodo Code DOI under Concept DOI [`10.5281/zenodo.25042164`](https://doi.org/10.5281/zenodo.25042164)) and updates DOI badges/references in `README.md` and `web/methodology.html`.
 
 ---
 
