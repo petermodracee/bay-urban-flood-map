@@ -1,0 +1,444 @@
+"""Validate SFINCS outputs for San Francisquito Creek / East Palo Alto (sfc_epa) against benchmark/sfc_epa_v1."""
+
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import json
+import math
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import rasterio  # must precede geopandas/pyogrio
+
+# isort: split
+import geopandas as gpd
+import numpy as np
+import pandas as pd
+import xarray as xr
+import yaml
+from rasterio.transform import Affine, from_origin
+from scipy import stats
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_CONFIG = REPO_ROOT / "configs" / "sfc_epa.yml"
+DEFAULT_BENCHMARK = REPO_ROOT / "benchmark" / "sfc_epa_v1"
+HALF_BLOCK_AREA_M2 = 5574.0
+
+
+def _load_val_sf() -> Any:
+    script_path = Path(__file__).resolve().parent / "03_validate_sf.py"
+    spec = importlib.util.spec_from_file_location("validate_sf_shared", script_path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["validate_sf_shared"] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _sample_sfincs_wse_series(
+    sfincs_map_nc: Path,
+    x_utm: float,
+    y_utm: float,
+    search_radius_m: float = 80.0,
+) -> tuple[np.ndarray, np.ndarray] | None:
+    """Extract (time_min, wse_navd88_m) from SFINCS sfincs_map.nc near (x_utm, y_utm)."""
+    if not sfincs_map_nc.exists():
+        return None
+    with xr.open_dataset(sfincs_map_nc) as ds:
+        if "zs" not in ds or "time" not in ds:
+            return None
+        zs = ds["zs"]
+        # Coordinates can be 1D (x, y) or 2D (xc, yc)
+        if "xc" in ds and "yc" in ds:
+            xc = np.asarray(ds["xc"].values, dtype=np.float64)
+            yc = np.asarray(ds["yc"].values, dtype=np.float64)
+            dist = np.hypot(xc - x_utm, yc - y_utm)
+        elif "x" in ds and "y" in ds:
+            xs = np.asarray(ds["x"].values, dtype=np.float64)
+            ys = np.asarray(ds["y"].values, dtype=np.float64)
+            if xs.ndim == 2 and ys.ndim == 2:
+                dist = np.hypot(xs - x_utm, ys - y_utm)
+            else:
+                xx, yy = np.meshgrid(xs, ys)
+                dist = np.hypot(xx - x_utm, yy - y_utm)
+        else:
+            return None
+
+        times_raw = pd.to_datetime(ds["time"].values)
+        t0 = times_raw[0]
+        time_min = np.asarray(
+            [(t - t0).total_seconds() / 60.0 for t in times_raw], dtype=np.float64
+        )
+        vals = np.asarray(zs.values, dtype=np.float64)  # (t, m, n)
+        if vals.ndim != 3:
+            return None
+
+        # Pick nearest cell within search_radius_m that has finite WSE values
+        cand_mask = dist <= search_radius_m
+        if not np.any(cand_mask):
+            flat_idx = int(np.argmin(dist))
+            r, c = np.unravel_index(flat_idx, dist.shape)
+            series = vals[:, r, c]
+        else:
+            rs, cs = np.where(cand_mask)
+            order = np.argsort(dist[rs, cs])
+            series = None
+            for idx in order:
+                s = vals[:, rs[idx], cs[idx]]
+                if np.any(np.isfinite(s)):
+                    series = s
+                    break
+            if series is None:
+                return None
+
+        return time_min, series
+
+
+def compute_stream_gauge_metrics(
+    obs_csv: Path,
+    mod_time_min: np.ndarray,
+    mod_wse_m: np.ndarray,
+) -> dict[str, Any]:
+    """Compare modeled WSE time series against observed USGS stream-gauge NAVD88 WSE."""
+    obs_df = pd.read_csv(obs_csv)
+    valid_obs = obs_df.dropna(subset=["time_min", "wse_navd88_m"])
+    if valid_obs.empty:
+        return {"status": "no_valid_obs"}
+
+    obs_t = valid_obs["time_min"].to_numpy(dtype=np.float64)
+    obs_wse = valid_obs["wse_navd88_m"].to_numpy(dtype=np.float64)
+    obs_peak_idx = int(np.argmax(obs_wse))
+    obs_peak_m = float(obs_wse[obs_peak_idx])
+    obs_peak_t = float(obs_t[obs_peak_idx])
+
+    finite_mod = np.isfinite(mod_wse_m)
+    if not np.any(finite_mod):
+        return {
+            "status": "dry_at_gauge",
+            "obs_peak_navd88_m": round(obs_peak_m, 4),
+            "obs_peak_time_min": round(obs_peak_t, 1),
+            "mod_peak_navd88_m": None,
+            "peak_error_m": None,
+            "peak_timing_error_min": None,
+        }
+
+    mt = mod_time_min[finite_mod]
+    mw = mod_wse_m[finite_mod]
+    mod_peak_idx = int(np.argmax(mw))
+    mod_peak_m = float(mw[mod_peak_idx])
+    mod_peak_t = float(mt[mod_peak_idx])
+
+    # Interpolate obs onto modeled timestamps within overlapping window
+    lo = max(float(obs_t.min()), float(mt.min()))
+    hi = min(float(obs_t.max()), float(mt.max()))
+    overlap = (mt >= lo) & (mt <= hi)
+    if np.count_nonzero(overlap) >= 2:
+        obs_interp = np.interp(mt[overlap], obs_t, obs_wse)
+        diff = mw[overlap] - obs_interp
+        rmse = float(np.sqrt(np.mean(diff**2)))
+        mae = float(np.mean(np.abs(diff)))
+        bias = float(np.mean(diff))
+    else:
+        rmse = mae = bias = float("nan")
+
+    return {
+        "status": "evaluated",
+        "obs_peak_navd88_m": round(obs_peak_m, 4),
+        "obs_peak_time_min": round(obs_peak_t, 1),
+        "mod_peak_navd88_m": round(mod_peak_m, 4),
+        "mod_peak_time_min": round(mod_peak_t, 1),
+        "peak_error_m": round(mod_peak_m - obs_peak_m, 4),
+        "peak_timing_error_min": round(mod_peak_t - obs_peak_t, 1),
+        "rmse_m": round(rmse, 4) if math.isfinite(rmse) else None,
+        "mae_m": round(mae, 4) if math.isfinite(mae) else None,
+        "bias_m": round(bias, 4) if math.isfinite(bias) else None,
+    }
+
+
+def _downscale_and_save(
+    val_sf: Any,
+    sfincs_map_nc: Path,
+    hydro_dem_m: np.ndarray,
+    dst_transform: Affine,
+    src_transform: Affine,
+    project_crs: str,
+    nodata_value: float,
+    out_tif: Path | None = None,
+) -> np.ndarray:
+    """Downscale SFINCS zsmax onto the 2 m hydro-enforced DEM."""
+    with xr.open_dataset(sfincs_map_nc) as ds:
+        zsmax_da = ds["zsmax"]
+        if "timemax" in zsmax_da.dims:
+            zsmax_da = zsmax_da.max(dim="timemax", skipna=True)
+        zsmax_south_up = zsmax_da.values.astype(np.float32)
+
+    depth_m = val_sf.downscale_zsmax_to_depth_m(
+        zsmax_south_up=zsmax_south_up,
+        src_transform=src_transform,
+        src_crs=project_crs,
+        dem_m=hydro_dem_m,
+        dst_transform=dst_transform,
+        dst_crs=project_crs,
+        dem_nodata=nodata_value,
+    )
+    if out_tif is not None:
+        out_tif.parent.mkdir(parents=True, exist_ok=True)
+        with rasterio.open(
+            out_tif,
+            "w",
+            driver="GTiff",
+            height=depth_m.shape[0],
+            width=depth_m.shape[1],
+            count=1,
+            dtype="float32",
+            crs=project_crs,
+            transform=dst_transform,
+            nodata=nodata_value,
+            compress="DEFLATE",
+        ) as dst:
+            dst.write(depth_m.astype(np.float32), 1)
+    return depth_m
+
+
+def _compute_nfip_extended(tract_df: pd.DataFrame, val_sf: Any) -> dict[str, Any]:
+    """Compute Spearman rho, Kendall tau_b, and binary presence AUC for Tier E NFIP."""
+    base = val_sf.compute_nfip_spearman_correlation(tract_df)
+    area = tract_df["flooded_land_area_m2"].to_numpy(dtype=np.float64)
+    claims = tract_df["claim_count"].to_numpy(dtype=np.float64)
+    tau_b, tau_p = (
+        stats.kendalltau(area, claims, variant="b")
+        if len(area) >= 3 and np.std(area) > 0 and np.std(claims) > 0
+        else (float("nan"), float("nan"))
+    )
+    pos = area[claims >= 1]
+    neg = area[claims == 0]
+    if len(pos) > 0 and len(neg) > 0:
+        u_stat, _ = stats.mannwhitneyu(pos, neg, alternative="two-sided")
+        auc = float(u_stat / (len(pos) * len(neg)))
+    else:
+        auc = float("nan")
+    base["kendall_tau_b"] = round(float(tau_b), 4) if math.isfinite(tau_b) else None
+    base["kendall_p_value"] = round(float(tau_p), 6) if math.isfinite(tau_p) else None
+    base["binary_presence_auc"] = round(auc, 4) if math.isfinite(auc) else None
+    return base
+
+
+def validate_sfc_epa(
+    config_path: Path = DEFAULT_CONFIG,
+    benchmark_dir: Path = DEFAULT_BENCHMARK,
+    runs_dir: Path | None = None,
+    output_json: Path | None = None,
+    label: str = "v0.8.0",
+    write_downscaled: bool = True,
+) -> dict[str, Any]:
+    """Score sfc_epa SFINCS runs against frozen benchmark/sfc_epa_v1."""
+    val_sf = _load_val_sf()
+    cfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    project_crs = str(cfg["project"]["crs"])
+    nodata_value = float(cfg["terrain_prep"]["nodata_value"])
+    processed_dir = REPO_ROOT / cfg["paths"]["processed_dir"]
+    actual_runs_dir = (
+        runs_dir if runs_dir is not None else REPO_ROOT / cfg["paths"]["runs_dir"]
+    )
+
+    dem_path = REPO_ROOT / cfg["terrain_prep"]["hydro_dem_file"]
+    with rasterio.open(dem_path) as src:
+        val_sf.assert_crs_equals(src.crs, project_crs, str(dem_path))
+        hydro_dem_m = src.read(1).astype(np.float32)
+        dst_transform = src.transform
+        dem_shape = hydro_dem_m.shape
+    cell_area_m2 = abs(float(dst_transform.a) * float(dst_transform.e))
+
+    bbox_utm = cfg["domain"]["bbox_epsg26910"]
+    grid_res_m = float(cfg["domain"]["grid_resolution_m"])
+    src_transform = from_origin(
+        float(bbox_utm[0]), float(bbox_utm[3]), grid_res_m, grid_res_m
+    )
+
+    valid_land_mask = val_sf.load_benchmark_valid_land_mask(
+        benchmark_dir, project_crs, dem_shape
+    )
+
+    # --- Tier B: FEMA NFHL 100-yr SFHA ---
+    fema_path = benchmark_dir / "tier_b_fema" / "fema_nfhl_sfha.gpkg"
+    fema_gdf = gpd.read_file(fema_path).to_crs(project_crs)
+    fema_mask = val_sf.rasterize_benchmark_polygons(fema_gdf, dem_shape, dst_transform)
+
+    tier_b_results: dict[str, Any] = {}
+    depth_by_scen: dict[str, np.ndarray] = {}
+    for scen_id in ("sfc_epa_100yr_slr0ft", "sfc_epa_100yr_rain"):
+        nc_path = actual_runs_dir / scen_id / "sfincs_map.nc"
+        if not nc_path.exists():
+            continue
+        out_tif = (
+            processed_dir / f"{scen_id}_depth_2m.tif" if write_downscaled else None
+        )
+        depth_m = _downscale_and_save(
+            val_sf,
+            nc_path,
+            hydro_dem_m,
+            dst_transform,
+            src_transform,
+            project_crs,
+            nodata_value,
+            out_tif,
+        )
+        depth_by_scen[scen_id] = depth_m
+        raw_6in = val_sf.compute_flood_metrics(
+            depth_m, fema_mask, valid_land_mask, 0.1524
+        )
+        raw_2in = val_sf.compute_flood_metrics(
+            depth_m, fema_mask, valid_land_mask, 0.05
+        )
+        filt_mask = val_sf.filter_deep_and_contiguous_mask(
+            depth_m, valid_land_mask, cell_area_m2, 0.1524, HALF_BLOCK_AREA_M2
+        )
+        filt_6in = val_sf.compute_flood_metrics_from_mask(
+            filt_mask, fema_mask, valid_land_mask
+        )
+        wet_6in_km2 = float(
+            np.count_nonzero(valid_land_mask & (depth_m >= 0.1524)) * cell_area_m2 / 1e6
+        )
+        wet_2in_km2 = float(
+            np.count_nonzero(valid_land_mask & (depth_m >= 0.05)) * cell_area_m2 / 1e6
+        )
+        tier_b_results[scen_id] = {
+            "wet_area_0p05m_km2": round(wet_2in_km2, 4),
+            "wet_area_0p1524m_km2": round(wet_6in_km2, 4),
+            "raw_0p1524m": raw_6in,
+            "raw_0p05m": raw_2in,
+            "deep_and_contiguous_5574m2": filt_6in,
+        }
+
+    # --- Tier E: OpenFEMA NFIP Claims (46 tracts across 06081 + 06085) ---
+    nfip_path = benchmark_dir / "tier_e_nfip" / "nfip_claims_tracts.gpkg"
+    tracts_utm = gpd.read_file(nfip_path).to_crs(project_crs)
+    bldgs_raw = cfg["domain"].get("buildings_source")
+    bldgs_utm = (
+        gpd.read_file(REPO_ROOT / str(bldgs_raw)).to_crs(project_crs)
+        if bldgs_raw and (REPO_ROOT / str(bldgs_raw)).exists()
+        else None
+    )
+    tier_e_results: dict[str, Any] = {}
+    for scen_id, depth_m in depth_by_scen.items():
+        tract_df = val_sf.compute_tract_building_exposure(
+            tracts_gdf_utm=tracts_utm,
+            buildings_gdf_utm=bldgs_utm,
+            modeled_depth_m=depth_m,
+            valid_land_mask=valid_land_mask,
+            transform=dst_transform,
+            depth_threshold_m=0.05,
+            nodata_value=nodata_value,
+        )
+        tier_e_results[scen_id] = _compute_nfip_extended(tract_df, val_sf)
+
+    # --- 4-AR Hindcast Ensemble + Tier A Stream Gauge (USGS 11164500) ---
+    stream_gauges = cfg["project"].get("stream_gauges") or []
+    primary_sg = stream_gauges[0] if stream_gauges else None
+    ar_events: list[dict[str, Any]] = []
+    for ev in cfg["validation"]["hindcast_ensemble"]:
+        ev_id = str(ev["id"])
+        scen_id = str(ev["scenario"])
+        nc_path = actual_runs_dir / scen_id / "sfincs_map.nc"
+        if not nc_path.exists():
+            continue
+        out_tif = (
+            processed_dir / f"{scen_id}_depth_2m.tif" if write_downscaled else None
+        )
+        depth_m = _downscale_and_save(
+            val_sf,
+            nc_path,
+            hydro_dem_m,
+            dst_transform,
+            src_transform,
+            project_crs,
+            nodata_value,
+            out_tif,
+        )
+        valid_depths = depth_m[
+            valid_land_mask & (depth_m != nodata_value) & np.isfinite(depth_m)
+        ]
+        wet_2in_km2 = float(np.count_nonzero(valid_depths >= 0.05) * cell_area_m2 / 1e6)
+        wet_6in_km2 = float(
+            np.count_nonzero(valid_depths >= 0.1524) * cell_area_m2 / 1e6
+        )
+        max_d = float(np.max(valid_depths)) if valid_depths.size > 0 else 0.0
+
+        # Tier B overlap for Dec 31, 2022 / ARs (how much of FEMA floodplain activates)
+        ar_fema_6in = val_sf.compute_flood_metrics(
+            depth_m, fema_mask, valid_land_mask, 0.1524
+        )
+
+        # Tier A USGS 11164500 stream gauge validation
+        stream_val: dict[str, Any] | None = None
+        obs_stream_csv = benchmark_dir / "tier_a_gauges" / f"stream_obs_{ev_id}.csv"
+        if primary_sg and obs_stream_csv.exists():
+            sampled = _sample_sfincs_wse_series(
+                nc_path,
+                float(primary_sg["x_epsg26910"]),
+                float(primary_sg["y_epsg26910"]),
+            )
+            if sampled is not None:
+                stream_val = compute_stream_gauge_metrics(
+                    obs_stream_csv, sampled[0], sampled[1]
+                )
+            else:
+                stream_val = {"status": "sampling_failed"}
+
+        ar_events.append(
+            {
+                "id": ev_id,
+                "label": str(ev["label"]),
+                "scenario": scen_id,
+                "wet_area_0p05m_km2": round(wet_2in_km2, 4),
+                "wet_area_0p1524m_km2": round(wet_6in_km2, 4),
+                "max_depth_m": round(max_d, 4),
+                "fema_sfha_0p1524m": ar_fema_6in,
+                "tier_a_usgs_11164500": stream_val,
+            }
+        )
+
+    payload: dict[str, Any] = {
+        "benchmark_version": benchmark_dir.name,
+        "region_id": str(cfg["project"].get("region_id", "sfc_epa")),
+        "model_label": label,
+        "runs_dir": str(actual_runs_dir),
+        "generated_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "tier_b_fema_nfhl": tier_b_results,
+        "tier_e_nfip": tier_e_results,
+        "ar_events": ar_events,
+    }
+
+    if output_json is not None:
+        output_json.parent.mkdir(parents=True, exist_ok=True)
+        output_json.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+        print(f"[03_validate_sfc_epa] Wrote validation metrics -> {output_json}")
+    return payload
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Validate sfc_epa SFINCS runs against benchmark/sfc_epa_v1."
+    )
+    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    parser.add_argument("--benchmark", type=Path, default=DEFAULT_BENCHMARK)
+    parser.add_argument("--runs-dir", type=Path, default=None)
+    parser.add_argument("--output-json", type=Path, default=None)
+    parser.add_argument("--label", type=str, default="v0.8.0")
+    parser.add_argument("--no-write-downscaled", action="store_true")
+    args = parser.parse_args()
+    validate_sfc_epa(
+        config_path=args.config,
+        benchmark_dir=args.benchmark,
+        runs_dir=args.runs_dir,
+        output_json=args.output_json,
+        label=args.label,
+        write_downscaled=not args.no_write_downscaled,
+    )
+
+
+if __name__ == "__main__":
+    main()

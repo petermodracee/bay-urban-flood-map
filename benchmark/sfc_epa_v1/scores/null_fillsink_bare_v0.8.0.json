@@ -1,0 +1,158 @@
+{
+  "benchmark_version": "sfc_epa_v1",
+  "model_version": "null_fillsink_bare_v0.7.0",
+  "variant": "bare_earth",
+  "generated_utc": "2026-12-22T07:23:06Z",
+  "null_baseline_spec": {
+    "variant": "bare_earth",
+    "method": "pyflwdir.dem.fill_depressions (Wang & Liu 2006, 8-connectivity, outlets='edge')",
+    "dem_source": "Reconstructed 2 m hydro-enforced DEM WITHOUT +3.0 m building raise (same SFEI shoreline crests and OSM/manual underpass carving as 01_prep_terrain.py); depression depth zeroed inside building footprints",
+    "buildings_zeroed": true,
+    "output_raster": "data/processed/sfc_epa/null_fillsink_bare_depth_2m.tif",
+    "crs": "EPSG:26910",
+    "resolution_m": 2.0,
+    "valid_land_mask": "benchmark/sfc_epa_v1/controls/valid_land_mask.tif",
+    "hand_variant": "skipped (streamless piped urban peninsula lacks non-arbitrary stream initiation threshold)"
+  },
+  "rescore_metrics": {
+    "tier_b_sfpuc": {
+      "comparison_note": "Depression depth is topographic storage capacity, not simulated flood depth; area_matched_100yr_rain is the fair primary comparison against SFINCS 100yr_rain (>= 0.1524 m).",
+      "native_0p1524m": {
+        "depth_threshold_m": 0.1524,
+        "raw": {
+          "tp": 579352,
+          "fp": 274273,
+          "fn": 2652825,
+          "hit_rate": 0.179245,
+          "false_alarm_ratio": 0.321304,
+          "csi": 0.165225
+        },
+        "deep_and_contiguous_5574m2": {
+          "tp": 455786,
+          "fp": 110186,
+          "fn": 2776391,
+          "hit_rate": 0.141015,
+          "false_alarm_ratio": 0.194685,
+          "csi": 0.136366
+        },
+        "depth_diagnostics": {
+          "inside_benchmark": {
+            "n_cells": 3232177,
+            "mean_m": 0.1166,
+            "median_m": 0.0,
+            "p75_m": 0.0306,
+            "p90_m": 0.405,
+            "frac_ge_05m": 0.2342,
+            "frac_ge_1524m": 0.1792
+          },
+          "outside_benchmark": {
+            "n_cells": 9402760,
+            "mean_m": 0.0324,
+            "median_m": 0.0,
+            "p75_m": 0.0,
+            "p90_m": 0.0091,
+            "frac_ge_05m": 0.0576,
+            "frac_ge_1524m": 0.0292
+          }
+        }
+      },
+      "area_matched_100yr_rain": {
+        "matched_threshold_m": 0.677474,
+        "ref_threshold_m": 0.1524,
+        "target_cells": 251923,
+        "achieved_cells": 251923,
+        "target_area_km2": 1.007692,
+        "achieved_area_km2": 1.007692,
+        "raw": {
+          "tp": 161873,
+          "fp": 90050,
+          "fn": 3070304,
+          "hit_rate": 0.050082,
+          "false_alarm_ratio": 0.35745,
+          "csi": 0.048724
+        },
+        "deep_and_contiguous_5574m2": {
+          "tp": 115713,
+          "fp": 52024,
+          "fn": 3116464,
+          "hit_rate": 0.0358,
+          "false_alarm_ratio": 0.310152,
+          "csi": 0.035233
+        }
+      }
+    },
+    "tier_d_311": {
+      "n_events": 0
+    },
+    "tier_c_dispatches": {
+      "n_events": 0
+    },
+    "tier_e_nfip": {
+      "n_tracts": 46,
+      "n_tracts_with_claims": 31,
+      "n_zero_claim_tracts": 15,
+      "zero_claim_tract_fraction": 0.3261,
+      "total_claims": 654,
+      "total_paid_usd": 14789811.24,
+      "primary_claim_metric": "claim_count",
+      "primary_exposure_metric": "exposed_buildings",
+      "spearman_rho": 0.225893,
+      "p_value": 0.13117,
+      "kendall_tau_b": 0.192215,
+      "kendall_p_value": 0.134665,
+      "binary_presence_mwu": {
+        "auc": 0.622581,
+        "p_value": 0.092696,
+        "median_flooded_m2_with_claims": 67536.0,
+        "median_flooded_m2_zero_claims": 28348.0
+      },
+      "additional_correlations": {
+        "total_paid_usd_vs_exposed_buildings": {
+          "spearman_rho": 0.130864,
+          "p_value": 0.386013,
+          "kendall_tau_b": 0.113645,
+          "kendall_p_value": 0.373647
+        },
+        "claim_count_vs_exposed_building_area_m2": {
+          "spearman_rho": 0.229601,
+          "p_value": 0.124794,
+          "kendall_tau_b": 0.194387,
+          "kendall_p_value": 0.128943
+        },
+        "claim_count_vs_exposed_building_fraction": {
+          "spearman_rho": 0.222109,
+          "p_value": 0.137926,
+          "kendall_tau_b": 0.188584,
+          "kendall_p_value": 0.140762
+        },
+        "claim_count_vs_flooded_land_area_m2": {
+          "spearman_rho": 0.14951,
+          "p_value": 0.32134,
+          "kendall_tau_b": 0.100796,
+          "kendall_p_value": 0.348175
+        },
+        "total_paid_usd_vs_flooded_land_area_m2": {
+          "spearman_rho": 0.096981,
+          "p_value": 0.521411,
+          "kendall_tau_b": 0.0707,
+          "kendall_p_value": 0.508106
+        }
+      },
+      "normalized_and_partial": {
+        "n_tracts_valid_land_gt_0": 42,
+        "n_tracts_zero_valid_land_excluded": 4,
+        "claims_per_km2_vs_flooded_fraction": {
+          "spearman_rho": 0.054439,
+          "p_value": 0.732041,
+          "kendall_tau_b": 0.054391,
+          "kendall_p_value": 0.621384
+        },
+        "partial_spearman_claims_vs_flooded_area_given_valid_land_area": {
+          "spearman_rho": 0.126464,
+          "p_value": 0.430758,
+          "n_tracts": 42
+        }
+      }
+    }
+  }
+}

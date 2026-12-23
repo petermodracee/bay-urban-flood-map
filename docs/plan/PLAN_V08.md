@@ -31,9 +31,9 @@
 ---
 
 ## Phase 1: Zero-Shot Spatial Transfer Baseline (`pipeline/02_build_sfincs.py`, `03_validate_sfc_epa.py`, `07_null_baseline.py`)
-- [ ] Run frozen `v0.7` physics **unmodified** on `sfc_epa` (`Tier 0` `5.0 mm/hr`, no creek discharge, no pumps) across the 4 ARs + `100yr` Rain-Only and Compound scenarios.
-- [ ] Build `pipeline/03_validate_sfc_epa.py` (sharing core scoring/control helpers with `03_validate_sf.py`) and run `pipeline/07_null_baseline.py` (`bare_earth` depression-filling null) on `sfc_epa`.
-- [ ] Record zero-shot baseline scores against `benchmark/sfc_epa_v1` (Tier A/B/D/E + bare-earth null) to anchor all subsequent ablations.
+- [x] Run frozen `v0.7` physics **unmodified** on `sfc_epa` (`Tier 0` `5.0 mm/hr`, no creek discharge, no pumps) across the 4 ARs + `100yr` Rain-Only and Compound scenarios.
+- [x] Build `pipeline/03_validate_sfc_epa.py` (sharing core scoring/control helpers with `03_validate_sf.py`) and run `pipeline/07_null_baseline.py` (`bare_earth` depression-filling null) on `sfc_epa`.
+- [x] Record zero-shot baseline scores against `benchmark/sfc_epa_v1` (Tier A/B/D/E + bare-earth null) to anchor all subsequent ablations.
 
 ---
 
