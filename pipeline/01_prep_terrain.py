@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import math
 from collections.abc import Sequence
 from pathlib import Path
@@ -439,6 +440,157 @@ def identify_crossing_corridors(
             corridors.append((seg, start_pt, end_pt, "bridge_underpass"))
 
     return corridors
+
+
+def identify_waterway_bridge_corridors(
+    waterways_gdf_utm: gpd.GeoDataFrame,
+    roads_gdf_utm: gpd.GeoDataFrame,
+    bridge_buffer_m: float = 15.0,
+    approach_sample_m: float = 15.0,
+) -> list[tuple[LineString, Point, Point, str]]:
+    """Identify creek/waterway segments crossing under road or rail bridges."""
+    if waterways_gdf_utm.empty or roads_gdf_utm.empty:
+        return []
+    assert_crs_equals(waterways_gdf_utm.crs, "EPSG:26910", "waterways_gdf_utm")
+    assert_crs_equals(roads_gdf_utm.crs, "EPSG:26910", "roads_gdf_utm")
+
+    layer_str = roads_gdf_utm["layer"].fillna("").astype(str).str.strip()
+    is_bridge = roads_gdf_utm["bridge"].notna() | layer_str.isin(ELEVATED_LAYERS)
+    crossing_roads = roads_gdf_utm[
+        is_bridge
+        | roads_gdf_utm["highway"].isin(FREEWAY_HIGHWAYS | SURFACE_HIGHWAYS)
+        | roads_gdf_utm["railway"].isin(BRIDGE_RAILWAYS)
+    ]
+    if crossing_roads.empty:
+        return []
+
+    road_union = crossing_roads.geometry.union_all().buffer(bridge_buffer_m)
+    raw_water_lines: list[LineString] = []
+    for geom in waterways_gdf_utm.geometry:
+        raw_water_lines.extend(_extract_linestrings(geom))
+    if not raw_water_lines:
+        return []
+
+    merged = linemerge(raw_water_lines)
+    corridors: list[tuple[LineString, Point, Point, str]] = []
+    for parent_line in _extract_linestrings(merged):
+        if not parent_line.intersects(road_union):
+            continue
+        inter = parent_line.intersection(road_union)
+        for seg in _extract_linestrings(inter):
+            if seg.length < 1.0:
+                continue
+            d0 = parent_line.project(Point(seg.coords[0]))
+            d1 = parent_line.project(Point(seg.coords[-1]))
+            lo, hi = (d0, d1) if d0 <= d1 else (d1, d0)
+            if lo <= 0.5 and hi >= parent_line.length - 0.5:
+                continue
+            if d0 > d1:
+                seg = LineString(list(seg.coords)[::-1])
+            start_pt = parent_line.interpolate(max(0.0, lo - approach_sample_m))
+            end_pt = parent_line.interpolate(
+                min(parent_line.length, hi + approach_sample_m)
+            )
+            corridors.append((seg, start_pt, end_pt, "creek_bridge"))
+    return corridors
+
+
+def audit_hydro_dem(
+    raw_dem_m: np.ndarray,
+    hydro_dem_m: np.ndarray,
+    transform: Affine,
+    nodata_value: float,
+    burn_stats: dict[str, float | int],
+    shoreline_stats: dict[str, int | float] | None = None,
+    shoreline_gdf_utm: gpd.GeoDataFrame | None = None,
+    waterway_corridors: Sequence[tuple[LineString, Point, Point, str]] = (),
+    spike_threshold_m: float = 1.5,
+    shoreline_half_width_m: float = 2.0,
+) -> dict[str, Any]:
+    """Pre-run hydro-DEM breach & bridge-carving QA audit (issue #91)."""
+    valid = (
+        (raw_dem_m != nodata_value)
+        & (hydro_dem_m != nodata_value)
+        & np.isfinite(raw_dem_m)
+        & np.isfinite(hydro_dem_m)
+    )
+    diff = np.where(valid, hydro_dem_m - raw_dem_m, 0.0)
+    carved_mask = valid & (diff < -1e-3)
+    raised_mask = valid & (diff > 1e-3)
+
+    levee_breach_pixels = 0
+    levee_max_drop_m = 0.0
+    if shoreline_gdf_utm is not None and not shoreline_gdf_utm.empty:
+        if "Class" in shoreline_gdf_utm.columns:
+            defenses = shoreline_gdf_utm[
+                shoreline_gdf_utm["Class"].isin(SHORELINE_DEFENSE_CLASSES)
+            ]
+        else:
+            defenses = shoreline_gdf_utm
+        shapes = [
+            (geom.buffer(shoreline_half_width_m), 1)
+            for geom in defenses.geometry
+            if geom is not None and not geom.is_empty
+        ]
+        if shapes:
+            levee_mask = (
+                rasterize(
+                    shapes,
+                    out_shape=raw_dem_m.shape,
+                    transform=transform,
+                    all_touched=True,
+                    fill=0,
+                    dtype=np.uint8,
+                )
+                == 1
+            )
+            breach = levee_mask & valid & (diff < -0.05)
+            levee_breach_pixels = int(np.count_nonzero(breach))
+            if levee_breach_pixels > 0:
+                levee_max_drop_m = round(float(np.max(-diff[breach])), 4)
+
+    remaining_bridge_spikes: list[dict[str, float | str]] = []
+    for idx, (line, start_pt, end_pt, label) in enumerate(waterway_corridors):
+        z_start = _sample_local_median(hydro_dem_m, transform, nodata_value, start_pt)
+        z_end = _sample_local_median(hydro_dem_m, transform, nodata_value, end_pt)
+        if z_start is None or z_end is None:
+            continue
+        bump = _max_bump_above_grade(
+            hydro_dem_m, transform, nodata_value, line, z_start, z_end
+        )
+        if bump is not None and bump > spike_threshold_m:
+            mid = line.interpolate(0.5, normalized=True)
+            remaining_bridge_spikes.append(
+                {
+                    "index": idx,
+                    "label": label,
+                    "x_epsg26910": round(float(mid.x), 1),
+                    "y_epsg26910": round(float(mid.y), 1),
+                    "residual_bump_m": round(float(bump), 3),
+                }
+            )
+
+    status = (
+        "PASS"
+        if levee_breach_pixels == 0 and len(remaining_bridge_spikes) == 0
+        else "WARN"
+    )
+    return {
+        "status": status,
+        "valid_pixels": int(np.count_nonzero(valid)),
+        "pixels_carved": int(np.count_nonzero(carved_mask)),
+        "pixels_raised": int(np.count_nonzero(raised_mask)),
+        "max_carve_depth_m": round(
+            float(np.max(-diff[carved_mask])) if np.any(carved_mask) else 0.0, 4
+        ),
+        "levee_breach_pixels": levee_breach_pixels,
+        "levee_max_drop_m": levee_max_drop_m,
+        "waterway_corridors_checked": len(waterway_corridors),
+        "remaining_bridge_spikes_count": len(remaining_bridge_spikes),
+        "remaining_bridge_spikes": remaining_bridge_spikes[:25],
+        "burn_stats": burn_stats,
+        "shoreline_stats": shoreline_stats or {},
+    }
 
 
 def build_manual_underpass_corridors(
@@ -1086,6 +1238,8 @@ def prep_terrain(config_path: Path, force: bool = False) -> None:
     )
 
     shoreline_src = domain.get("shoreline_structures_source")
+    shore_utm: gpd.GeoDataFrame | None = None
+    shore_stats: dict[str, int | float] | None = None
     if shoreline_src:
         shore_gdf = gpd.read_file(Path(shoreline_src))
         if shore_gdf.crs is None:
@@ -1129,6 +1283,83 @@ def prep_terrain(config_path: Path, force: bool = False) -> None:
         min_bump_m=float(tprep.get("min_bump_m", 0.15)),
         max_bump_m=max_bump_m,
     )
+
+    waterway_corridors: list[tuple[LineString, Point, Point, str]] = []
+    waterways_src = domain.get("osm_waterways_source")
+    if waterways_src and Path(str(waterways_src)).exists():
+        ww_gdf = gpd.read_file(Path(str(waterways_src)))
+        if ww_gdf.crs is None:
+            raise ValueError("osm_waterways_source is missing CRS")
+        ww_utm = ww_gdf.to_crs(project_crs)
+        ww_utm = ww_utm[ww_utm.intersects(roads_clip_poly)].copy()
+        waterway_corridors = identify_waterway_bridge_corridors(
+            waterways_gdf_utm=ww_utm,
+            roads_gdf_utm=roads_utm,
+            bridge_buffer_m=float(tprep.get("creek_bridge_buffer_m", 15.0)),
+            approach_sample_m=float(tprep.get("creek_approach_sample_m", 15.0)),
+        )
+        if waterway_corridors:
+            creek_max_bump_raw = tprep.get("creek_max_bump_m", 12.0)
+            creek_max_bump = (
+                float(creek_max_bump_raw) if creek_max_bump_raw is not None else None
+            )
+            hydro_dem_m, creek_burn_stats = burn_underpasses_into_dem(
+                dem_m=hydro_dem_m,
+                transform=dst_transform,
+                nodata_value=nodata_value,
+                corridors=waterway_corridors,
+                carve_half_width_m=float(tprep.get("creek_carve_half_width_m", 8.0)),
+                min_bump_m=float(tprep.get("min_bump_m", 0.15)),
+                max_bump_m=creek_max_bump,
+                approach_min_search_m=0.0,
+            )
+            burn_stats["creek_corridors_evaluated"] = creek_burn_stats[
+                "corridors_evaluated"
+            ]
+            burn_stats["creek_corridors_burned"] = creek_burn_stats["corridors_burned"]
+            burn_stats["creek_pixels_modified"] = creek_burn_stats["pixels_modified"]
+            print(
+                "[01_prep_terrain] Creek bridge carving: "
+                f"evaluated={creek_burn_stats['corridors_evaluated']}, "
+                f"burned={creek_burn_stats['corridors_burned']}, "
+                f"pixels={creek_burn_stats['pixels_modified']}, "
+                f"max_carve_m={creek_burn_stats['max_carve_depth_m']}"
+            )
+
+    # Re-enforce shoreline crests upward-only after carving so bridge cuts never breach levees.
+    if shore_utm is not None and not shore_utm.empty:
+        hydro_dem_m, _ = enforce_shoreline_crests(
+            dem_m=hydro_dem_m,
+            transform=dst_transform,
+            nodata_value=nodata_value,
+            structures_gdf_utm=shore_utm,
+            elevation_col=str(tprep.get("shoreline_elevation_col", "Z_Mean")),
+            half_width_m=float(tprep.get("shoreline_crest_half_width_m", 2.0)),
+        )
+
+    audit_report = audit_hydro_dem(
+        raw_dem_m=dem_m,
+        hydro_dem_m=hydro_dem_m,
+        transform=dst_transform,
+        nodata_value=nodata_value,
+        burn_stats=burn_stats,
+        shoreline_stats=shore_stats,
+        shoreline_gdf_utm=shore_utm,
+        waterway_corridors=waterway_corridors,
+        shoreline_half_width_m=float(tprep.get("shoreline_crest_half_width_m", 2.0)),
+    )
+    print(
+        f"[01_prep_terrain] Pre-run DEM audit: status={audit_report['status']}, "
+        f"levee_breach_pixels={audit_report['levee_breach_pixels']}, "
+        f"remaining_bridge_spikes={audit_report['remaining_bridge_spikes_count']}"
+    )
+    audit_path_raw = tprep.get("audit_report_file")
+    if audit_path_raw:
+        audit_path = Path(str(audit_path_raw))
+        audit_path.parent.mkdir(parents=True, exist_ok=True)
+        audit_path.write_text(
+            json.dumps(audit_report, indent=2) + "\n", encoding="utf-8"
+        )
 
     print(
         "[01_prep_terrain] Underpass burning stats: "

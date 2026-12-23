@@ -1,0 +1,729 @@
+# San Francisquito Creek / East Palo Alto Separate-MS4 & Fluvial Pilot Configuration (v0.8)
+# Evaluates Lower San Francisquito Creek, East Palo Alto, eastern Menlo Park, and Palo Alto
+# Baylands (~65.4 km^2 bbox, ~38-42 km^2 valid land) at 20m computational grid / 2m subgrid
+# to match sf_citywide 1:1 for zero-shot spatial transfer and separate-MS4 ablations.
+
+project:
+  name: sfc_epa
+  region_id: "sfc_epa"
+  label: "San Francisquito Creek / East Palo Alto"
+  baseline_scenario: "sfc_epa_100yr_slr0ft"
+  crs: "EPSG:26910"  # NAD83 / UTM Zone 10N (meters)
+  output_crs: "EPSG:3857"  # Web Mercator for Cloud Optimized GeoTIFFs
+  vertical_datum: "NAVD88"
+  tide_gauge: "9414523"  # NOAA Redwood City, CA (primary South Bay control gauge)
+  tide_gauges:
+    - id: "9414523"
+      name: "Redwood City"
+      x_epsg26910: 569653.7
+      y_epsg26910: 4151388.8
+      mhhw_m: 2.140
+      msl_m: 0.982
+      surge_100yr_m: 0.91
+      tidal_amp_m: 1.158
+      phase_lag_min: 60.0
+    - id: "9414750"
+      name: "Alameda"
+      x_epsg26910: 561625.5
+      y_epsg26910: 4180743.7
+      mhhw_m: 1.941
+      msl_m: 0.981
+      surge_100yr_m: 0.84
+      tidal_amp_m: 0.960
+      phase_lag_min: 18.0
+    - id: "9414290"
+      name: "San Francisco (Presidio)"
+      x_epsg26910: 547016.8
+      y_epsg26910: 4184458.7
+      mhhw_m: 1.798
+      msl_m: 0.969
+      surge_100yr_m: 0.79
+      tidal_amp_m: 0.829
+      phase_lag_min: 0.0
+  stream_gauges:
+    - id: "11164500"
+      name: "San Francisquito Creek at Stanford University"
+      x_epsg26910: 571722.2
+      y_epsg26910: 4142137.3
+      gage_datum_navd88_ft: 112.69  # Official USGS NWIS NAVD88 datum (34.3479 m NAVD88)
+      drainage_area_sqmi: 37.4
+
+domain:
+  # Lower San Francisquito Creek / East Palo Alto / Palo Alto Baylands [xmin, ymin, xmax, ymax] in EPSG:26910 (8.6 km x 7.6 km)
+  bbox_epsg26910: [571400.0, 4141600.0, 580000.0, 4149200.0]
+  fetch_buffer_m: 500.0
+  grid_resolution_m: 20.0
+  subgrid_resolution_m: 2.0
+  dem_tnm_projects:
+    - "CA_SantaClaraCounty_2020_A20"
+    - "CA_AlamedaCounty_2021_B21"
+    - "CA_CaliforniaGaps_B23"
+  dem_required_tokens:
+    - "x57y415"
+    - "x58y415"
+  dem_source: "data/raw/sfc_epa/sfc_epa_topobathy_dem_2m.tif"
+  nlcd_landcover_source: "data/raw/sfc_epa/sfc_epa_nlcd_2021_landcover.tif"
+  nlcd_impervious_source: "data/raw/sfc_epa/sfc_epa_nlcd_2021_impervious.tif"
+  hsg_soils_source: "data/raw/sfc_epa/sfc_epa_usda_hsg.gpkg"
+  roads_rail_source: "data/raw/sfc_epa/sfc_epa_osm_roads_rail.gpkg"
+  buildings_source: "data/raw/sfc_epa/sfc_epa_buildings.gpkg"
+  osm_waterways_source: "data/raw/sfc_epa/sfc_epa_osm_waterways.gpkg"
+  osm_water_wetlands_source: "data/raw/sfc_epa/sfc_epa_osm_water_wetlands.gpkg"
+  shoreline_structures_source: "data/raw/sfc_epa/sfc_epa_sfei_shoreline_structures.gpkg"
+  storm_drain_source: null
+  polder_mask_source: null
+  sfei_raw_gdb_path: "data/raw/sf_citywide/SFBayShoreInventory_SFEI_2016_0/ESRI ArcGIS/SFBayShoreInventory__SFEI_2016.gdb"
+  sfei_raw_layer: "San_Francisco_Bay_Shore_Inventory__100ft_segments_with_elevation"
+  validation_reference_provider: "fema_nfhl"
+  validation_reference: "data/raw/sfc_epa/sfc_epa_fema_nfhl_sfha.gpkg"
+
+# NOAA Atlas 14 Vol. 6 v2 PDS depths (mm) for Palo Alto / East Palo Alto (37.456, -122.140)
+# 10-yr 24-hr = 83.8 mm (3.30 in), 100-yr 24-hr = 124.5 mm (4.90 in), with CA Region 8 duration ratios.
+rain_events:
+  rain_10yr:
+    label: "10-Year Design Storm"
+    return_period_yr: 10
+    duration_hr: 24
+    total_depth_mm: 83.8
+    hyetograph_method: "alternating_block"
+    timestep_min: 15
+    idf_depths_mm:
+      5: 5.8
+      10: 8.4
+      15: 10.2
+      30: 13.9
+      60: 19.7
+      120: 27.3
+      180: 33.9
+      360: 46.6
+      720: 62.9
+      1440: 83.8
+    hyetograph_file: "data/raw/sfc_epa/sfc_epa_hyetograph_10yr_24hr.csv"
+  rain_100yr:
+    label: "100-Year Design Storm"
+    return_period_yr: 100
+    duration_hr: 24
+    total_depth_mm: 124.5
+    hyetograph_method: "alternating_block"
+    timestep_min: 15
+    idf_depths_mm:
+      5: 8.3
+      10: 11.9
+      15: 14.4
+      30: 19.8
+      60: 27.9
+      120: 38.5
+      180: 47.6
+      360: 65.9
+      720: 91.6
+      1440: 124.5
+    hyetograph_file: "data/raw/sfc_epa/sfc_epa_hyetograph_100yr_24hr.csv"
+  rain_ar_20211024:
+    label: "Oct 24, 2021 Atmospheric River"
+    return_period_yr: null
+    duration_hr: 48
+    source: "open_meteo_archive"
+    lat: 37.456
+    lon: -122.140
+    start_date: "2021-10-24"
+    end_date: "2021-10-25"
+    timestep_min: 60
+    hyetograph_file: "data/raw/sfc_epa/sfc_epa_hyetograph_ar_20211024_48hr.csv"
+    mrms_product: "MultiSensor_QPE_01H_Pass2"
+    mrms_qpe_file: "data/raw/sfc_epa/sfc_epa_mrms_qpe_20211024_48hr.nc"
+  rain_ar_20221231:
+    label: "Dec 31, 2022 Atmospheric River"
+    return_period_yr: null
+    duration_hr: 48
+    source: "open_meteo_archive"
+    lat: 37.456
+    lon: -122.140
+    start_date: "2022-12-31"
+    end_date: "2023-01-01"
+    timestep_min: 60
+    hyetograph_file: "data/raw/sfc_epa/sfc_epa_hyetograph_ar_20221231_48hr.csv"
+    mrms_product: "MultiSensor_QPE_01H_Pass2"
+    mrms_qpe_file: "data/raw/sfc_epa/sfc_epa_mrms_qpe_20221231_48hr.nc"
+  rain_ar_20230109:
+    label: "Jan 9, 2023 Atmospheric River"
+    return_period_yr: null
+    duration_hr: 48
+    source: "open_meteo_archive"
+    lat: 37.456
+    lon: -122.140
+    start_date: "2023-01-09"
+    end_date: "2023-01-10"
+    timestep_min: 60
+    hyetograph_file: "data/raw/sfc_epa/sfc_epa_hyetograph_ar_20230109_48hr.csv"
+    mrms_product: "MultiSensor_QPE_01H_Pass2"
+    mrms_qpe_file: "data/raw/sfc_epa/sfc_epa_mrms_qpe_20230109_48hr.nc"
+  rain_ar_20241122:
+    label: "Nov 22, 2024 Atmospheric River"
+    return_period_yr: null
+    duration_hr: 48
+    source: "open_meteo_archive"
+    lat: 37.456
+    lon: -122.140
+    start_date: "2024-11-22"
+    end_date: "2024-11-23"
+    timestep_min: 60
+    hyetograph_file: "data/raw/sfc_epa/sfc_epa_hyetograph_ar_20241122_48hr.csv"
+    mrms_product: "MultiSensor_QPE_01H_Pass2"
+    mrms_qpe_file: "data/raw/sfc_epa/sfc_epa_mrms_qpe_20241122_48hr.nc"
+
+# Upstream San Francisquito Creek fluvial inflow hydrographs at USGS 11164500
+fluvial_events:
+  fluvial_10yr:
+    method: "synthetic_design"
+    site_id: "11164500"
+    duration_hr: 24
+    timestep_min: 15
+    peak_discharge_m3_s: 133.1  # ~4,700 cfs (FEMA FIS 10-yr peak near Stanford gage)
+    baseflow_m3_s: 1.0
+    peak_time_hr: 13.0
+    rise_hr: 4.0
+    recession_hr: 8.0
+    hydrograph_file: "data/raw/sfc_epa/sfc_epa_fluvial_10yr_24hr.csv"
+  fluvial_100yr:
+    method: "synthetic_design"
+    site_id: "11164500"
+    duration_hr: 24
+    timestep_min: 15
+    peak_discharge_m3_s: 254.9  # ~9,000 cfs (FEMA FIS 100-yr peak near Stanford gage)
+    baseflow_m3_s: 1.0
+    peak_time_hr: 13.0
+    rise_hr: 4.0
+    recession_hr: 8.0
+    hydrograph_file: "data/raw/sfc_epa/sfc_epa_fluvial_100yr_24hr.csv"
+  fluvial_ar_20211024:
+    method: "usgs_nwis_iv"
+    site_id: "11164500"
+    start_utc: "2021-10-24T00:00:00Z"
+    end_utc: "2021-10-26T00:00:00Z"
+    reference_time_utc: "2021-10-24T00:00:00"
+    hydrograph_file: "data/raw/sfc_epa/sfc_epa_usgs_11164500_20211024.csv"
+  fluvial_ar_20221231:
+    method: "usgs_nwis_iv"
+    site_id: "11164500"
+    start_utc: "2022-12-31T00:00:00Z"
+    end_utc: "2023-01-02T00:00:00Z"
+    reference_time_utc: "2022-12-31T00:00:00"
+    hydrograph_file: "data/raw/sfc_epa/sfc_epa_usgs_11164500_20221231.csv"
+  fluvial_ar_20230109:
+    method: "usgs_nwis_iv"
+    site_id: "11164500"
+    start_utc: "2023-01-09T00:00:00Z"
+    end_utc: "2023-01-11T00:00:00Z"
+    reference_time_utc: "2023-01-09T00:00:00"
+    hydrograph_file: "data/raw/sfc_epa/sfc_epa_usgs_11164500_20230109.csv"
+  fluvial_ar_20241122:
+    method: "usgs_nwis_iv"
+    site_id: "11164500"
+    start_utc: "2024-11-22T00:00:00Z"
+    end_utc: "2024-11-24T00:00:00Z"
+    reference_time_utc: "2024-11-22T00:00:00"
+    hydrograph_file: "data/raw/sfc_epa/sfc_epa_usgs_11164500_20241122.csv"
+
+slr_increments:
+  slr_0ft:
+    slr_ft: 0.0
+    slr_m: 0.0
+    coastal_tier: "winter_tide"
+    opc_2024_pathway: "Baseline (Present Day)"
+    opc_2024_horizon: "2020"
+    tide_method: "synthetic_semidiurnal"
+    mhhw_m: 2.140
+    surge_m: 0.35
+    tidal_amp_m: 1.158
+    peak_time_hr: 12.0
+    timestep_min: 10
+    duration_hr: 24
+    tidal_hydrograph_file: "data/raw/sfc_epa/sfc_epa_tide_design_slr0ft.csv"
+  slr_1ft:
+    slr_ft: 1.0
+    slr_m: 0.3048
+    coastal_tier: "winter_tide"
+    opc_2024_pathway: "2024 CA OPC Intermediate (~2050) / Intermediate-High (~2040)"
+    opc_2024_horizon: "2040-2050"
+    tide_method: "synthetic_semidiurnal"
+    mhhw_m: 2.140
+    surge_m: 0.35
+    tidal_amp_m: 1.158
+    peak_time_hr: 12.0
+    timestep_min: 10
+    duration_hr: 24
+    tidal_hydrograph_file: "data/raw/sfc_epa/sfc_epa_tide_design_slr1ft.csv"
+  slr_3ft:
+    slr_ft: 3.0
+    slr_m: 0.9144
+    coastal_tier: "winter_tide"
+    opc_2024_pathway: "2024 CA OPC Intermediate (~2100) / Intermediate-High (~2080)"
+    opc_2024_horizon: "2080-2100"
+    tide_method: "synthetic_semidiurnal"
+    mhhw_m: 2.140
+    surge_m: 0.35
+    tidal_amp_m: 1.158
+    peak_time_hr: 12.0
+    timestep_min: 10
+    duration_hr: 24
+    tidal_hydrograph_file: "data/raw/sfc_epa/sfc_epa_tide_design_slr3ft.csv"
+  slr_5ft:
+    slr_ft: 5.0
+    slr_m: 1.5240
+    coastal_tier: "winter_tide"
+    opc_2024_pathway: "2024 CA OPC Intermediate-High (~2100)"
+    opc_2024_horizon: "2100"
+    tide_method: "synthetic_semidiurnal"
+    mhhw_m: 2.140
+    surge_m: 0.35
+    tidal_amp_m: 1.158
+    peak_time_hr: 12.0
+    timestep_min: 10
+    duration_hr: 24
+    tidal_hydrograph_file: "data/raw/sfc_epa/sfc_epa_tide_design_slr5ft.csv"
+  tide_ar_20211024:
+    slr_ft: 0.0
+    slr_m: 0.0
+    coastal_tier: "observed"
+    opc_2024_pathway: "Observed Hindcast (NOAA Multi-Gauge)"
+    opc_2024_horizon: "2021-10-24"
+    tide_method: "noaa_coops"
+    begin_date: "20211024"
+    end_date: "20211025"
+    duration_hr: 48
+    reference_time_utc: "2021-10-24T00:00:00"
+    tidal_hydrograph_file: "data/raw/sfc_epa/sfc_epa_tide_obs_20211024.csv"
+  tide_ar_20221231:
+    slr_ft: 0.0
+    slr_m: 0.0
+    coastal_tier: "observed"
+    opc_2024_pathway: "Observed Hindcast (NOAA Multi-Gauge)"
+    opc_2024_horizon: "2022-12-31"
+    tide_method: "noaa_coops"
+    begin_date: "20221231"
+    end_date: "20230101"
+    duration_hr: 48
+    reference_time_utc: "2022-12-31T00:00:00"
+    tidal_hydrograph_file: "data/raw/sfc_epa/sfc_epa_tide_obs_20221231.csv"
+  tide_ar_20230109:
+    slr_ft: 0.0
+    slr_m: 0.0
+    coastal_tier: "observed"
+    opc_2024_pathway: "Observed Hindcast (NOAA Multi-Gauge)"
+    opc_2024_horizon: "2023-01-09"
+    tide_method: "noaa_coops"
+    begin_date: "20230109"
+    end_date: "20230110"
+    duration_hr: 48
+    reference_time_utc: "2023-01-09T00:00:00"
+    tidal_hydrograph_file: "data/raw/sfc_epa/sfc_epa_tide_obs_20230109.csv"
+  tide_ar_20241122:
+    slr_ft: 0.0
+    slr_m: 0.0
+    coastal_tier: "observed"
+    opc_2024_pathway: "Observed Hindcast (NOAA Multi-Gauge)"
+    opc_2024_horizon: "2024-11-22"
+    tide_method: "noaa_coops"
+    begin_date: "20241122"
+    end_date: "20241123"
+    duration_hr: 48
+    reference_time_utc: "2024-11-22T00:00:00"
+    tidal_hydrograph_file: "data/raw/sfc_epa/sfc_epa_tide_obs_20241122.csv"
+  constant_msl:
+    slr_ft: 0.0
+    slr_m: 0.0
+    opc_2024_pathway: "Constant MSL (Rain-Only Coastal Boundary)"
+    opc_2024_horizon: "Baseline"
+    tide_method: "constant_msl"
+    msl_m: 0.982
+    timestep_min: 60
+    duration_hr: 48
+    tidal_hydrograph_file: "data/raw/sfc_epa/sfc_epa_tide_constant_msl.csv"
+  surge_100yr_slr0ft:
+    slr_ft: 0.0
+    slr_m: 0.0
+    coastal_tier: "surge_100yr"
+    opc_2024_pathway: "Baseline (Present Day)"
+    opc_2024_horizon: "2020"
+    tide_method: "surge_100yr"
+    mhhw_m: 2.140
+    surge_m: 0.91
+    tidal_amp_m: 1.158
+    peak_time_hr: 12.0
+    timestep_min: 10
+    duration_hr: 24
+    tidal_hydrograph_file: "data/raw/sfc_epa/sfc_epa_tide_surge_100yr_slr0ft.csv"
+  surge_100yr_slr1ft:
+    slr_ft: 1.0
+    slr_m: 0.3048
+    coastal_tier: "surge_100yr"
+    opc_2024_pathway: "2024 CA OPC Intermediate (~2050) / Intermediate-High (~2040)"
+    opc_2024_horizon: "2040-2050"
+    tide_method: "surge_100yr"
+    mhhw_m: 2.140
+    surge_m: 0.91
+    tidal_amp_m: 1.158
+    peak_time_hr: 12.0
+    timestep_min: 10
+    duration_hr: 24
+    tidal_hydrograph_file: "data/raw/sfc_epa/sfc_epa_tide_surge_100yr_slr1ft.csv"
+  surge_100yr_slr3ft:
+    slr_ft: 3.0
+    slr_m: 0.9144
+    coastal_tier: "surge_100yr"
+    opc_2024_pathway: "2024 CA OPC Intermediate (~2100) / Intermediate-High (~2080)"
+    opc_2024_horizon: "2080-2100"
+    tide_method: "surge_100yr"
+    mhhw_m: 2.140
+    surge_m: 0.91
+    tidal_amp_m: 1.158
+    peak_time_hr: 12.0
+    timestep_min: 10
+    duration_hr: 24
+    tidal_hydrograph_file: "data/raw/sfc_epa/sfc_epa_tide_surge_100yr_slr3ft.csv"
+  surge_100yr_slr5ft:
+    slr_ft: 5.0
+    slr_m: 1.5240
+    coastal_tier: "surge_100yr"
+    opc_2024_pathway: "2024 CA OPC Intermediate-High (~2100)"
+    opc_2024_horizon: "2100"
+    tide_method: "surge_100yr"
+    mhhw_m: 2.140
+    surge_m: 0.91
+    tidal_amp_m: 1.158
+    peak_time_hr: 12.0
+    timestep_min: 10
+    duration_hr: 24
+    tidal_hydrograph_file: "data/raw/sfc_epa/sfc_epa_tide_surge_100yr_slr5ft.csv"
+
+scenarios:
+  # Compound (Rain + Fluvial + Dynamic Tide)
+  - id: sfc_epa_100yr_slr0ft
+    mode: compound
+    coastal_tier: winter_tide
+    rain: rain_100yr
+    fluvial: fluvial_100yr
+    slr: slr_0ft
+  - id: sfc_epa_100yr_slr1ft
+    mode: compound
+    coastal_tier: winter_tide
+    rain: rain_100yr
+    fluvial: fluvial_100yr
+    slr: slr_1ft
+  - id: sfc_epa_100yr_slr3ft
+    mode: compound
+    coastal_tier: winter_tide
+    rain: rain_100yr
+    fluvial: fluvial_100yr
+    slr: slr_3ft
+  - id: sfc_epa_100yr_slr5ft
+    mode: compound
+    coastal_tier: winter_tide
+    rain: rain_100yr
+    fluvial: fluvial_100yr
+    slr: slr_5ft
+  - id: sfc_epa_10yr_slr0ft
+    mode: compound
+    coastal_tier: winter_tide
+    rain: rain_10yr
+    fluvial: fluvial_10yr
+    slr: slr_0ft
+  - id: sfc_epa_10yr_slr1ft
+    mode: compound
+    coastal_tier: winter_tide
+    rain: rain_10yr
+    fluvial: fluvial_10yr
+    slr: slr_1ft
+  - id: sfc_epa_10yr_slr3ft
+    mode: compound
+    coastal_tier: winter_tide
+    rain: rain_10yr
+    fluvial: fluvial_10yr
+    slr: slr_3ft
+  - id: sfc_epa_10yr_slr5ft
+    mode: compound
+    coastal_tier: winter_tide
+    rain: rain_10yr
+    fluvial: fluvial_10yr
+    slr: slr_5ft
+  - id: sfc_epa_ar_20211024
+    mode: compound
+    coastal_tier: observed
+    rain: rain_ar_20211024
+    fluvial: fluvial_ar_20211024
+    slr: tide_ar_20211024
+  - id: sfc_epa_ar_20221231
+    mode: compound
+    coastal_tier: observed
+    rain: rain_ar_20221231
+    fluvial: fluvial_ar_20221231
+    slr: tide_ar_20221231
+  - id: sfc_epa_ar_20230109
+    mode: compound
+    coastal_tier: observed
+    rain: rain_ar_20230109
+    fluvial: fluvial_ar_20230109
+    slr: tide_ar_20230109
+  - id: sfc_epa_ar_20241122
+    mode: compound
+    coastal_tier: observed
+    rain: rain_ar_20241122
+    fluvial: fluvial_ar_20241122
+    slr: tide_ar_20241122
+  # Rain Only (Pluvial + Fluvial with Constant MSL coastal boundary)
+  - id: sfc_epa_10yr_rain
+    mode: rain
+    rain: rain_10yr
+    fluvial: fluvial_10yr
+    slr: constant_msl
+  - id: sfc_epa_100yr_rain
+    mode: rain
+    rain: rain_100yr
+    fluvial: fluvial_100yr
+    slr: constant_msl
+  - id: sfc_epa_ar_20211024_rain
+    mode: rain
+    rain: rain_ar_20211024
+    fluvial: fluvial_ar_20211024
+    slr: constant_msl
+  - id: sfc_epa_ar_20221231_rain
+    mode: rain
+    rain: rain_ar_20221231
+    fluvial: fluvial_ar_20221231
+    slr: constant_msl
+  - id: sfc_epa_ar_20230109_rain
+    mode: rain
+    rain: rain_ar_20230109
+    fluvial: fluvial_ar_20230109
+    slr: constant_msl
+  - id: sfc_epa_ar_20241122_rain
+    mode: rain
+    rain: rain_ar_20241122
+    fluvial: fluvial_ar_20241122
+    slr: constant_msl
+  # Coast Only (Zero rainfall, no fluvial storm hydrograph)
+  - id: sfc_epa_coast_winter_tide_slr0ft
+    mode: coast
+    coastal_tier: winter_tide
+    rain: null
+    fluvial: null
+    slr: slr_0ft
+  - id: sfc_epa_coast_winter_tide_slr1ft
+    mode: coast
+    coastal_tier: winter_tide
+    rain: null
+    fluvial: null
+    slr: slr_1ft
+  - id: sfc_epa_coast_winter_tide_slr3ft
+    mode: coast
+    coastal_tier: winter_tide
+    rain: null
+    fluvial: null
+    slr: slr_3ft
+  - id: sfc_epa_coast_winter_tide_slr5ft
+    mode: coast
+    coastal_tier: winter_tide
+    rain: null
+    fluvial: null
+    slr: slr_5ft
+  - id: sfc_epa_coast_surge_100yr_slr0ft
+    mode: coast
+    coastal_tier: surge_100yr
+    rain: null
+    fluvial: null
+    slr: surge_100yr_slr0ft
+  - id: sfc_epa_coast_surge_100yr_slr1ft
+    mode: coast
+    coastal_tier: surge_100yr
+    rain: null
+    fluvial: null
+    slr: surge_100yr_slr1ft
+  - id: sfc_epa_coast_surge_100yr_slr3ft
+    mode: coast
+    coastal_tier: surge_100yr
+    rain: null
+    fluvial: null
+    slr: surge_100yr_slr3ft
+  - id: sfc_epa_coast_surge_100yr_slr5ft
+    mode: coast
+    coastal_tier: surge_100yr
+    rain: null
+    fluvial: null
+    slr: surge_100yr_slr5ft
+  - id: sfc_epa_ar_20211024_coast
+    mode: coast
+    coastal_tier: observed
+    rain: null
+    fluvial: null
+    slr: tide_ar_20211024
+  - id: sfc_epa_ar_20221231_coast
+    mode: coast
+    coastal_tier: observed
+    rain: null
+    fluvial: null
+    slr: tide_ar_20221231
+  - id: sfc_epa_ar_20230109_coast
+    mode: coast
+    coastal_tier: observed
+    rain: null
+    fluvial: null
+    slr: tide_ar_20230109
+  - id: sfc_epa_ar_20241122_coast
+    mode: coast
+    coastal_tier: observed
+    rain: null
+    fluvial: null
+    slr: tide_ar_20241122
+
+paths:
+  raw_dir: "data/raw/sfc_epa"
+  processed_dir: "data/processed/sfc_epa"
+  runs_dir: "data/runs"
+  web_output_dir: "data/web_outputs/sfc_epa"
+
+terrain_prep:
+  hydro_dem_file: "data/processed/sfc_epa/sfc_epa_hydro_dem_2m.tif"
+  manning_n_file: "data/processed/sfc_epa/sfc_epa_manning_n_2m.tif"
+  curve_number_file: "data/processed/sfc_epa/sfc_epa_curve_number_2m.tif"
+  audit_report_file: "data/processed/sfc_epa/sfc_epa_terrain_audit.json"
+  bridge_buffer_m: 12.0
+  approach_sample_m: 10.0
+  carve_half_width_m: 5.0
+  creek_bridge_buffer_m: 15.0
+  creek_approach_sample_m: 15.0
+  creek_carve_half_width_m: 8.0
+  creek_max_bump_m: 12.0
+  min_bump_m: 0.15
+  max_bump_m: 6.0
+  building_handling: "elevation_bump"
+  building_elevation_bump_m: 3.0
+  building_manning_n: 0.30
+  manning_n_paved: 0.030
+  manning_n_water: 0.020
+  manning_n_open_space: 0.035
+  manning_n_vegetation: 0.060
+  default_urban_hsg: "D"
+  nodata_value: -9999.0
+  shoreline_crest_half_width_m: 2.0
+  shoreline_elevation_col: "Z_Mean"
+  carve_exclude_osm_ids: []
+  manual_underpass_cuts: []
+
+sfincs_model:
+  docker_image: "deltares/sfincs-cpu:latest"
+  reference_time_utc: "2020-01-01T00:00:00"
+  rain_source: "mrms"
+  antecedent_5day_file: "data/raw/sfc_epa/sfc_epa_mrms_antecedent_5day.json"
+  antecedent_amc3_threshold_mm: 28.0
+  drainage_tier: "tier0"
+  drainage_rate_mm_hr: 5.0
+  drainage_grid_res_m: 40.0
+  tier1a_base_mm_hr: 2.0
+  tier1a_max_mm_hr: 10.0
+  tier1b_head_full_m: 1.5
+  dtout_s: 3600.0
+  dtmaxout_s: 86400.0
+  alpha: 0.75
+  huthresh_m: 0.01
+  advection: 1
+  subgrid_nbins: 10
+  subgrid_max_gradient: 5.0
+  cn_reproj_method: "med"
+  outflow_perimeter_bounds: true
+  coastal_bound_zmax_m: 0.5
+  fluvial_inflows:
+    enabled: false  # Enabled in Phase 2+ after Phase 1 zero-shot baseline
+    points:
+      - name: "sfc_usgs_11164500"
+        site_id: "11164500"
+        x_epsg26910: 571722.2
+        y_epsg26910: 4142137.3
+  pumps:
+    enabled: false  # Enabled in Phase 2+ after Phase 1 zero-shot baseline
+    stations:
+      - name: "epa_oconnor_pump"
+        # East Palo Alto O'Connor Pump Station (~200 cfs = 5.66 m^3/s into San Francisquito Creek)
+        capacity_m3_s: 5.66
+        intake_epsg26910: [576960.0, 4146425.0]
+        outfall_epsg26910: [576995.0, 4146375.0]
+    polder_boxes_epsg26910:
+      # East Palo Alto low-lying "The Gardens" / Bay-margin pumped polder (excluded from Tier 1b tide-locking)
+      - [576500.0, 4146350.0, 578200.0, 4148200.0]
+  culverts:
+    enabled: true
+    mu: 0.6
+    road_default_lanes: 2
+    road_lane_width_m: 3.7
+    road_clearance_m: 4.5
+    pedestrian_width_m: 4.0
+    pedestrian_height_m: 3.0
+    pedestrian_arch_factor: 0.7853981634
+    capacity_scale: 1.0
+    manual_culverts: []
+  quadtree:
+    enabled: false
+    base_resolution_m: 40.0
+    refinement_levels: 2
+    refine_zmax_m: 15.0
+    min_polygon_area_m2: 10000.0
+
+validation:
+  depth_threshold_m: 0.1524
+  min_land_elevation_m: 0.5
+  benchmark_exclude_mhhw_and_wetlands: true
+  benchmark_mhhw_m: 2.140
+  downscaled_depth_file: "data/processed/sfc_epa/sfc_epa_100yr_slr0ft_depth_2m.tif"
+  summary_file: "data/processed/sfc_epa/validation_summary.json"
+  hindcast_scenario: "sfc_epa_ar_20221231"
+  hindcast_depth_file: "data/processed/sfc_epa/sfc_epa_ar_20221231_depth_2m.tif"
+  ensemble_metrics_file: "data/processed/sfc_epa/validation_ensemble_metrics.json"
+  hindcast_ensemble:
+    - id: "ar_20211024"
+      label: "Oct 24, 2021 Atmospheric River"
+      scenario: "sfc_epa_ar_20211024"
+      depth_file: "data/processed/sfc_epa/sfc_epa_ar_20211024_depth_2m.tif"
+      gauges_file: "data/raw/sfc_epa/sfc_epa_tide_obs_20211024.csv"
+      fluvial_event: "fluvial_ar_20211024"
+    - id: "ar_20221231"
+      label: "Dec 31, 2022 Atmospheric River"
+      scenario: "sfc_epa_ar_20221231"
+      depth_file: "data/processed/sfc_epa/sfc_epa_ar_20221231_depth_2m.tif"
+      gauges_file: "data/raw/sfc_epa/sfc_epa_tide_obs_20221231.csv"
+      fluvial_event: "fluvial_ar_20221231"
+    - id: "ar_20230109"
+      label: "Jan 9, 2023 Atmospheric River"
+      scenario: "sfc_epa_ar_20230109"
+      depth_file: "data/processed/sfc_epa/sfc_epa_ar_20230109_depth_2m.tif"
+      gauges_file: "data/raw/sfc_epa/sfc_epa_tide_obs_20230109.csv"
+      fluvial_event: "fluvial_ar_20230109"
+    - id: "ar_20241122"
+      label: "Nov 22, 2024 Atmospheric River"
+      scenario: "sfc_epa_ar_20241122"
+      depth_file: "data/processed/sfc_epa/sfc_epa_ar_20241122_depth_2m.tif"
+      gauges_file: "data/raw/sfc_epa/sfc_epa_tide_obs_20241122.csv"
+      fluvial_event: "fluvial_ar_20241122"
+  sources:
+    groundsource_file: "data/raw/sfc_epa/sfc_epa_groundsource_floods.parquet"
+    groundsource_url: "https://zenodo.org/records/18647054/files/groundsource_2026.parquet?download=1"
+    nfip_claims_file: "data/raw/sfc_epa/sfc_epa_nfip_claims_tracts.gpkg"
+    nfip_county_fips: ["06081", "06085"]
+
+export:
+  min_depth_m: 0.05
+  nodata_value: -9999.0
+  mask_open_water: true
+  display_water_mask_file: "data/processed/sfc_epa/sfc_epa_display_water_mask_2m.tif"
+  wse_extend_cells: 2
+  cog_blocksize: 256
+  benchmark_geojson_file: "data/web_outputs/sfc_epa/sfc_epa_fema_nfhl_benchmark.geojson"
+  benchmark_simplify_tolerance_m: 1.0
+  tier_a_gauges_geojson_file: "data/web_outputs/sfc_epa/sfc_epa_tier_a_gauges.geojson"
+  tier_e_nfip_geojson_file: "data/web_outputs/sfc_epa/sfc_epa_tier_e_nfip_tracts.geojson"
+  topo_contours_geojson_file: "data/web_outputs/sfc_epa/sfc_epa_topo_contours.geojson"
+  dem_cog_file: "data/web_outputs/sfc_epa/sfc_epa_hydro_dem_3857.tif"
+  holdout_storms: []
+  manifest_file: "data/web_outputs/sfc_epa/manifest.json"
+  manifest_version: "v0.8.0"
+  license: "CC-BY-4.0"
+  attribution: "SF Bay Urban Flood Map (Peter Modracee). Includes data © OpenStreetMap contributors (ODbL); see ATTRIBUTION.md."
+  web_data_url_prefix: "/data"

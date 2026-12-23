@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main, "feat/**"]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python (ruff + pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up micromamba environment
+        uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-file: environment.yml
+          environment-name: bay-urban-flood-map
+          cache-environment: true
+
+      - name: Ruff lint
+        run: ruff check pipeline/ tests/
+
+      - name: Ruff format check
+        run: ruff format --check pipeline/ tests/
+
+      - name: Run offline pytest suite
+        run: pytest -q
+
+  web:
+    name: Web (test + lint + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run JS unit tests
+        run: node --test src/*.test.js
+
+      - name: Biome lint & format check
+        run: npx biome check .
+
+      - name: Vite production build
+        run: npm run build
