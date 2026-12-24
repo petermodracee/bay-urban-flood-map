@@ -323,7 +323,7 @@ export function buildGeocoderUrl(query) {
 	const q = String(query ?? "").trim();
 	const params = new URLSearchParams({
 		q,
-		bbox: "-122.53,37.70,-122.35,37.83",
+		bbox: "-123.02,37.12,-121.55,38.45",
 		limit: "5",
 	});
 	return `https://photon.komoot.io/api/?${params.toString()}`;

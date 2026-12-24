@@ -1679,7 +1679,7 @@ function initSearch() {
 			searchResultsEl.hidden = true;
 			return;
 		}
-		setStatus("Searching SF addresses…");
+		setStatus("Searching addresses…");
 		try {
 			const resp = await fetch(buildGeocoderUrl(q));
 			if (!resp.ok) {
@@ -1690,7 +1690,7 @@ function initSearch() {
 			searchResultsEl.replaceChildren();
 			if (features.length === 0) {
 				searchResultsEl.hidden = true;
-				setStatus("No matching San Francisco address found.", true);
+				setStatus("No matching Bay Area address found.", true);
 				return;
 			}
 			for (const feat of features) {

@@ -329,7 +329,7 @@ test("groupAvailableStorms, formatManifestSubtitle, URL hash, and geocoder helpe
 
 	const url = buildGeocoderUrl("Alemany Blvd");
 	assert.ok(url.startsWith("https://photon.komoot.io/api/?"));
-	assert.ok(url.includes("bbox=-122.53%2C37.70%2C-122.35%2C37.83"));
+	assert.ok(url.includes("bbox=-123.02%2C37.12%2C-121.55%2C38.45"));
 });
 
 test("v0.7 3-way hazard modes, event grouping, and scenario resolution", () => {
