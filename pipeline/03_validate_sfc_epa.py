@@ -45,7 +45,29 @@ def _sample_sfincs_wse_series(
     y_utm: float,
     search_radius_m: float = 80.0,
 ) -> tuple[np.ndarray, np.ndarray] | None:
-    """Extract (time_min, wse_navd88_m) from SFINCS sfincs_map.nc near (x_utm, y_utm)."""
+    """Extract (time_min, wse_navd88_m) from sfincs_his.nc (5-min) or sfincs_map.nc."""
+    his_nc = sfincs_map_nc.parent / "sfincs_his.nc"
+    if his_nc.exists():
+        with xr.open_dataset(his_nc) as hds:
+            if "point_zs" in hds and "time" in hds and hds["point_zs"].size > 0:
+                px = np.asarray(hds["station_x"].values, dtype=np.float64)
+                py = np.asarray(hds["station_y"].values, dtype=np.float64)
+                if px.size > 0:
+                    dist = np.hypot(px - x_utm, py - y_utm)
+                    best = int(np.argmin(dist))
+                    if float(dist[best]) <= search_radius_m:
+                        times_raw = pd.to_datetime(hds["time"].values)
+                        t0 = times_raw[0]
+                        time_min = np.asarray(
+                            [(t - t0).total_seconds() / 60.0 for t in times_raw],
+                            dtype=np.float64,
+                        )
+                        series = np.asarray(
+                            hds["point_zs"].values[:, best], dtype=np.float64
+                        )
+                        if np.any(np.isfinite(series)):
+                            return time_min, series
+
     if not sfincs_map_nc.exists():
         return None
     with xr.open_dataset(sfincs_map_nc) as ds:

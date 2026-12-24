@@ -623,9 +623,13 @@ sfincs_model:
   tier1b_head_full_m: 1.5
   dtout_s: 3600.0
   dtmaxout_s: 86400.0
-  alpha: 0.75
+  dthisout_s: 300.0
+  # Steep incised creek channel requires local-inertial mode (advection=0, viscosity=0, alpha=0.50)
+  # to prevent first-order upwind choking instability (v0.8 Phase 5d M1a).
+  alpha: 0.50
   huthresh_m: 0.01
-  advection: 1
+  advection: 0
+  viscosity: 0
   subgrid_nbins: 10
   subgrid_max_gradient: 5.0
   cn_reproj_method: "med"

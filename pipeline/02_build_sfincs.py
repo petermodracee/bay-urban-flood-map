@@ -1635,7 +1635,12 @@ def _build_and_run_single_scenario(
         "alpha": float(sfincs_cfg.get("alpha", 0.5)),
         "huthresh": float(sfincs_cfg.get("huthresh_m", 0.01)),
         "advection": int(sfincs_cfg.get("advection", 1)),
+        "viscosity": int(sfincs_cfg.get("viscosity", 1)),
     }
+    stream_gauges = list(cfg.get("project", {}).get("stream_gauges") or [])
+    if stream_gauges:
+        config_kwargs["dthisout"] = float(sfincs_cfg.get("dthisout_s", 300.0))
+        config_kwargs["obsfile"] = "sfincs.obs"
     if quadtree_enabled:
         config_kwargs["qtrfile"] = "sfincs.nc"
         config_kwargs["sbgfile"] = "sfincs.sbg"
@@ -1867,6 +1872,16 @@ def _build_and_run_single_scenario(
             )
 
     sf.write()
+
+    if stream_gauges:
+        obs_lines = [
+            f"{float(sg['x_epsg26910']):.3f}  {float(sg['y_epsg26910']):.3f}  "
+            f"{sg.get('site_id', sg.get('name', f'sg_{idx}'))!s}"
+            for idx, sg in enumerate(stream_gauges)
+        ]
+        (run_dir / "sfincs.obs").write_text(
+            "\n".join(obs_lines) + "\n", encoding="utf-8"
+        )
 
     # Upstream fluvial inflow (sfincs.src + sfincs.dis): omitted on Coast-Only (rain is None)
     fluvial_cfg_block = sfincs_cfg.get("fluvial_inflows") or {}
