@@ -68,10 +68,10 @@
           <pre class="code-block"><code>git clone https://github.com/petermodracee/bay-urban-flood-map.git
 cd bay-urban-flood-map
 
-# Create the pinned conda-forge environment
+# Create the conda-forge environment (or use environment-lock.yml for exact package versions)
 mamba env create -f environment.yml
-# Pull the Deltares SFINCS CPU solver
-docker pull deltares/sfincs-cpu</code></pre>
+# Pull the pinned Deltares SFINCS CPU solver digest
+docker pull deltares/sfincs-cpu@sha256:bc36a254a66174bd77a85d8a86e45a5b9289b5ceee6f288fc994c4bcd9c93734</code></pre>
         </section>
 
         <section id="sec-manual" class="content-section">
@@ -88,7 +88,7 @@ docker pull deltares/sfincs-cpu</code></pre>
         <section id="sec-pipeline" class="content-section">
           <h2>3. Five-Step Modeling Pipeline</h2>
           <p>
-            Substitute <code>configs/sfc_epa.yml</code> (San Francisquito Creek / East Palo Alto) or <code>configs/sf_citywide.yml</code> (San Francisco) into each step:
+            Substitute <code>configs/sfc_epa.yml</code> (San Francisquito Creek / East Palo Alto) or <code>configs/sf_citywide.yml</code> (San Francisco) into Steps 0, 1, 2, and 4. Step 3 uses the region-specific validation script:
           </p>
           <pre class="code-block"><code># Step 0: Fetch DEM, NLCD, soils, OSM, tides, MRMS QPE, and USGS streamflows
 conda run -n bay-urban-flood-map python pipeline/00_fetch_data.py \
@@ -98,21 +98,31 @@ conda run -n bay-urban-flood-map python pipeline/00_fetch_data.py \
 conda run -n bay-urban-flood-map python pipeline/01_prep_terrain.py \
   --config configs/sfc_epa.yml
 
-# Step 2: Build and run SFINCS scenarios (Rain Only, Compound, Coast Only)
+# Step 2: Build and run all SFINCS scenarios (Rain Only, Compound, Coast Only)
 conda run -n bay-urban-flood-map python pipeline/02_build_sfincs.py \
-  --config configs/sfc_epa.yml --run
+  --config configs/sfc_epa.yml --all-scenarios
 
-# Step 3: Validate against frozen benchmark (Tiers A, B, D, E)
-conda run -n bay-urban-flood-map python pipeline/03_validate_sfc_epa.py \
+# Step 3a: Freeze or download benchmark data (gitignored outside scores/)
+# - San Francisco: download benchmark/sf_v1 from Zenodo DOI 10.5281/zenodo.25045446
+# - San Francisquito Creek: freeze locally via pipeline/05_freeze_benchmark.py
+conda run -n bay-urban-flood-map python pipeline/05_freeze_benchmark.py \
   --config configs/sfc_epa.yml
 
-# Step 4: Export EPSG:3857 COGs, GeoJSON overlays, manifest.json, and regions.json
+# Step 3b: Validate against frozen benchmark and write score JSON
+# (Use pipeline/03_validate_sf.py --config configs/sf_citywide.yml for San Francisco)
+conda run -n bay-urban-flood-map python pipeline/03_validate_sfc_epa.py \
+  --config configs/sfc_epa.yml \
+  --output-json benchmark/sfc_epa_v1/scores/local_run.json
+
+# Step 4: Export all EPSG:3857 COGs, GeoJSON overlays, manifest.json, and regions.json
 conda run -n bay-urban-flood-map python pipeline/04_export_cog.py \
-  --config configs/sfc_epa.yml --write-regions-index</code></pre>
+  --config configs/sfc_epa.yml --all-scenarios --write-regions-index</code></pre>
           <p>
-            Run the fast offline unit test suite at any time (uses tiny synthetic fixtures; never triggers Docker or live downloads):
+            For a quick 2&ndash;3 minute smoke test before running the full matrix, run a single scenario (<code>--scenario ar_20211024</code>) and check that <code>sfincs_map.nc</code> completes with exit status 0:
           </p>
-          <pre class="code-block"><code>conda run -n bay-urban-flood-map pytest -q</code></pre>
+          <pre class="code-block"><code>conda run -n bay-urban-flood-map python pipeline/02_build_sfincs.py \
+  --config configs/sfc_epa.yml --scenario ar_20211024
+conda run -n bay-urban-flood-map pytest -q</code></pre>
 
           <h3>Where Files Are Written</h3>
           <div class="table-wrap">
@@ -133,17 +143,17 @@ conda run -n bay-urban-flood-map python pipeline/04_export_cog.py \
                 <tr>
                   <td>Step 1 (Terrain)</td>
                   <td><code>data/processed/&lt;region&gt;/</code></td>
-                  <td>2 m hydro-enforced DEM (<code>dem_2m_hydro.tif</code>), Manning's <var>n</var>, SCS Curve Number, culvert/bridge QA logs</td>
+                  <td>2 m hydro-enforced DEM (<code>&lt;region&gt;_hydro_dem_2m.tif</code>), Manning's <var>n</var>, SCS Curve Number, culvert/bridge QA logs</td>
                 </tr>
                 <tr>
                   <td>Step 2 (SFINCS)</td>
-                  <td><code>data/models/&lt;region&gt;/&lt;scenario&gt;/</code></td>
-                  <td>SFINCS inputs (<code>sfincs.inp</code>, <code>sfincs.sbg</code>, <code>sfincs.dis</code>, <code>sfincs.drn</code>) and solver output (<code>sfincs_map.nc</code>)</td>
+                  <td><code>data/runs/&lt;region&gt;_&lt;scenario&gt;/</code></td>
+                  <td>SFINCS inputs (<code>sfincs.inp</code>, <code>sfincs_subgrid.nc</code>, <code>sfincs.dis</code>, <code>sfincs.drn</code>) and solver output (<code>sfincs_map.nc</code>)</td>
                 </tr>
                 <tr>
                   <td>Step 3 (Validate)</td>
                   <td><code>benchmark/&lt;region&gt;_v1/scores/</code></td>
-                  <td>Tier A&ndash;E score JSONs, spatial block bootstrap CIs, and ablation summaries</td>
+                  <td>Tier A&ndash;E score JSONs (when <code>--output-json</code> is passed); bootstrap CIs and terrain-only null baselines run via separate scripts (<code>pipeline/06_bootstrap_ci.py</code>, <code>pipeline/07_null_baseline.py</code>)</td>
                 </tr>
                 <tr>
                   <td>Step 4 (Export)</td>
@@ -168,23 +178,23 @@ conda run -n bay-urban-flood-map python pipeline/04_export_cog.py \
                   <th>Grid / Subgrid</th>
                   <th>Active Cells</th>
                   <th>Single 24-hr Design Run</th>
-                  <th>Full 30-Scenario Matrix</th>
+                  <th>Full Scenario Matrix</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
                   <td><code>sf_citywide</code></td>
                   <td>20 m / 2 m</td>
-                  <td>~329,000</td>
+                  <td>329,070</td>
                   <td>~5&ndash;8 min (CPU Docker)</td>
-                  <td>~2.5&ndash;3.5 hr</td>
+                  <td>31 scenarios (~2.5&ndash;3.5 hr)</td>
                 </tr>
                 <tr>
                   <td><code>sfc_epa</code></td>
                   <td>20 m / 2 m</td>
-                  <td>~163,400</td>
+                  <td>163,400 (all 430&times;380 active)</td>
                   <td>~1.5&ndash;3 min (CPU Docker)</td>
-                  <td>~45&ndash;75 min</td>
+                  <td>30 scenarios (~45&ndash;75 min)</td>
                 </tr>
               </tbody>
             </table>

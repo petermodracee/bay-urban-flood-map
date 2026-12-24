@@ -246,7 +246,11 @@ def score_civic_311_reports(
             grid = clean_depth
         else:
             rad_px = max(1, round(float(rad_m) / max(pixel_m, 1e-6)))
-            grid = maximum_filter(clean_depth, size=2 * rad_px + 1)
+            yy, xx = np.ogrid[-rad_px : rad_px + 1, -rad_px : rad_px + 1]
+            circle_fp = (yy * yy + xx * xx) <= (rad_px * rad_px)
+            grid = maximum_filter(
+                clean_depth, footprint=circle_fp, mode="constant", cval=0.0
+            )
         pos = grid[pt_r, pt_c]
         neg = grid[ctrl_r, ctrl_c]
         cap = float(np.mean(pos >= depth_threshold_m))
