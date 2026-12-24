@@ -754,6 +754,8 @@ td.num {
 	color: #e2e8f0;
 	padding: 14px 16px;
 	border-radius: 8px;
+	max-width: 100%;
+	box-sizing: border-box;
 	overflow-x: auto;
 	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 	font-size: 12.5px;

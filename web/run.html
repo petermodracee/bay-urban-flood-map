@@ -45,15 +45,15 @@
         </nav>
       </aside>
 
-      <article class="doc-article">
+      <article class="doc-panel">
         <section class="doc-hero">
           <h1>Run Locally and Reproduce</h1>
-          <p class="hero-subtitle">
-            All scenarios run on a standard CPU workstation using Python, <code>HydroMT-SFINCS</code>, and the <code>deltares/sfincs-cpu</code> Docker image.
-          </p>
-          <p class="hero-meta">
+          <p class="paper-meta">
             Repository: <a href="https://github.com/petermodracee/bay-urban-flood-map" target="_blank" rel="noopener noreferrer">github.com/petermodracee/bay-urban-flood-map</a> &middot;
             Code DOI: <a href="https://doi.org/10.5281/zenodo.25042164" target="_blank" rel="noopener noreferrer">10.5281/zenodo.25042164</a>
+          </p>
+          <p class="hero-subtitle">
+            All scenarios run on a standard CPU workstation using Python, <code>HydroMT-SFINCS</code>, and the <code>deltares/sfincs-cpu</code> Docker image.
           </p>
         </section>
 
@@ -76,11 +76,11 @@ docker pull deltares/sfincs-cpu</code></pre>
         <section id="sec-manual" class="content-section">
           <h2>2. Manual Inputs (Non-Redistributed Upstream Data)</h2>
           <p>
-            Almost all inputs (USGS 3DEP 1 m LiDAR, NLCD 2021, USDA SSURGO, OSM roads/buildings/waterways, NOAA CO-OPS tides, NOAA MRMS 1 km QPE, USGS NWIS streamflows, OpenFEMA NFIP, FEMA NFHL, DataSF 311, Menlo Park SeeClickFix) are fetched automatically by <code>pipeline/00_fetch_data.py</code>. One upstream file requires a manual download due to its GPL/manual-portal distribution:
+            Public inputs (USGS 3DEP 1 m LiDAR, NLCD, USDA SSURGO, OpenStreetMap, NOAA CO-OPS tides, NOAA MRMS 1 km QPE, USGS NWIS streamflows, OpenFEMA NFIP, FEMA NFHL, DataSF 311, and Menlo Park SeeClickFix) are downloaded automatically by <code>pipeline/00_fetch_data.py</code>. One upstream dataset requires a manual download due to its portal terms:
           </p>
           <ul>
-            <li><strong>SFEI San Francisco Bay Shore Inventory (2016):</strong> Download the File Geodatabase from SFEI and place it at <code>data/raw/sf_citywide/SFBayShoreInventory_SFEI_2016_0/</code> (shared across both <code>sf_citywide</code> and <code>sfc_epa</code>).</li>
-            <li><strong>Optional <code>.env</code> keys:</strong> Copy <code>.env.example</code> to <code>.env</code> only if you want to enable authenticated municipal 311 fetchers (all core public fetchers run without keys).</li>
+            <li>Download the SFEI San Francisco Bay Shore Inventory (2016) File Geodatabase from SFEI and place it at <code>data/raw/sf_citywide/SFBayShoreInventory_SFEI_2016_0/</code> (shared across both regions).</li>
+            <li>Copy <code>.env.example</code> to <code>.env</code> only if you want to enable authenticated municipal 311 fetchers; all core public fetchers run without API keys.</li>
           </ul>
         </section>
 
@@ -89,20 +89,25 @@ docker pull deltares/sfincs-cpu</code></pre>
           <p>
             Substitute <code>configs/sfc_epa.yml</code> (San Francisquito Creek / East Palo Alto) or <code>configs/sf_citywide.yml</code> (San Francisco) into each step:
           </p>
-          <pre class="code-block"><code># Step 0 — Fetch raw DEM, NLCD, soils, OSM, tides, MRMS QPE &amp; USGS streamflows
-conda run -n bay-urban-flood-map python pipeline/00_fetch_data.py --config configs/sfc_epa.yml
+          <pre class="code-block"><code># Step 0: Fetch DEM, NLCD, soils, OSM, tides, MRMS QPE, and USGS streamflows
+conda run -n bay-urban-flood-map python pipeline/00_fetch_data.py \
+  --config configs/sfc_epa.yml
 
-# Step 1 — Hydro-enforce 2 m DEM (SFEI levees upward-only, road &amp; creek bridges downward-only)
-conda run -n bay-urban-flood-map python pipeline/01_prep_terrain.py --config configs/sfc_epa.yml
+# Step 1: Hydro-enforce 2 m DEM (SFEI levees upward-only, bridges downward-only)
+conda run -n bay-urban-flood-map python pipeline/01_prep_terrain.py \
+  --config configs/sfc_epa.yml
 
-# Step 2 — Build &amp; run SFINCS scenarios (Rain Only, Compound, Coast Only)
-conda run -n bay-urban-flood-map python pipeline/02_build_sfincs.py --config configs/sfc_epa.yml --run
+# Step 2: Build and run SFINCS scenarios (Rain Only, Compound, Coast Only)
+conda run -n bay-urban-flood-map python pipeline/02_build_sfincs.py \
+  --config configs/sfc_epa.yml --run
 
-# Step 3 — Validate against frozen benchmark (Tier A/B/D/E)
-conda run -n bay-urban-flood-map python pipeline/03_validate_sfc_epa.py --config configs/sfc_epa.yml
+# Step 3: Validate against frozen benchmark (Tiers A, B, D, E)
+conda run -n bay-urban-flood-map python pipeline/03_validate_sfc_epa.py \
+  --config configs/sfc_epa.yml
 
-# Step 4 — Export EPSG:3857 COGs, GeoJSON overlays, manifest.json &amp; regions.json
-conda run -n bay-urban-flood-map python pipeline/04_export_cog.py --config configs/sfc_epa.yml --write-regions-index</code></pre>
+# Step 4: Export EPSG:3857 COGs, GeoJSON overlays, manifest.json, and regions.json
+conda run -n bay-urban-flood-map python pipeline/04_export_cog.py \
+  --config configs/sfc_epa.yml --write-regions-index</code></pre>
           <p>
             Run the fast offline unit test suite at any time (uses tiny synthetic fixtures; never triggers Docker or live downloads):
           </p>
