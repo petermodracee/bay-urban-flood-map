@@ -199,6 +199,45 @@ The web frontend reads this file to populate dropdowns and resolve COG URLs with
       }
     ]
     ```
+- **v0.8+ Multi-Region Index (`data/web_outputs/regions.json`):**
+  - To render multiple modeled watersheds simultaneously on a unified Bay Area map without hardcoding region paths in `web/`, `04_export_cog.py` writes a top-level `regions.json` index (with full backwards compatibility: if `regions.json` returns `404`, `web/` falls back to single-region `latest.json` / `manifest.json`):
+    ```json
+    {
+      "version": "v0.8.0",
+      "default_camera": {
+        "center": [-122.28, 37.62],
+        "zoom": 9.8
+      },
+      "regions": [
+        {
+          "id": "sf_citywide",
+          "label": "San Francisco",
+          "bounds": [-122.517, 37.703, -122.369, 37.815],
+          "center": [-122.443, 37.759],
+          "zoom": 12.2,
+          "modes": ["rain", "compound", "coast"],
+          "manifest_url": "/data/v0.7.0/manifest.json"
+        },
+        {
+          "id": "sfc_epa",
+          "label": "San Francisquito Creek / East Palo Alto",
+          "bounds": [-122.193, 37.418, -122.095, 37.487],
+          "center": [-122.144, 37.452],
+          "zoom": 12.8,
+          "modes": ["rain", "compound", "coast"],
+          "manifest_url": "/data/v0.8.0/sfc_epa/manifest.json"
+        }
+      ]
+    }
+    ```
+  - Each region entry specifies:
+    - `"id"`: unique region identifier (`"sf_citywide"`, `"sfc_epa"`, …)
+    - `"label"`: human-readable region name for UI camera presets, popups, and legend badges
+    - `"bounds"`: `[west, south, east, north]` in `EPSG:4326` (used for domain outlines at low zoom and `[lng, lat]` click-to-query routing)
+    - `"center"` & `"zoom"`: camera preset target for the "Jump to" bar
+    - `"modes"`: supported hazard modes (`["rain", "compound", "coast"]`, or `["rain"]` for future inland-only domains)
+    - `"manifest_url"`: URL to that region's standard `manifest.json` (which follows the `v0.7+` schema above).
+  - Unversioned `latest.json` may also include an optional `"regions"` field (e.g., `"regions": "v0.8.0/regions.json"`) alongside `"manifest"` so `web/src/dataUrls.js` discovers multi-region releases cleanly while older single-region clients still work.
 
 ## 6. Multi-Tier Ensemble Validation Contract (`validation_ensemble_metrics.json`)
 
