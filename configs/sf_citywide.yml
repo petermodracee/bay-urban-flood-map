@@ -65,7 +65,7 @@ domain:
   shoreline_structures_source: "data/raw/sf_citywide/sf_sfei_shoreline_structures.gpkg"
   storm_drain_source: null
   polder_mask_source: null
-  sfei_raw_gdb_path: "data/raw/sf_citywide/SFBayShoreInventory_SFEI_2016_0/ESRI ArcGIS/SFBayShoreInventory__SFEI_2016.gdb"
+  sfei_raw_gdb_path: "data/raw/SFBayShoreInventory_SFEI_2016_0/ESRI ArcGIS/SFBayShoreInventory__SFEI_2016.gdb"
   sfei_raw_layer: "San_Francisco_Bay_Shore_Inventory__100ft_segments_with_elevation"
   validation_reference: "data/raw/sfpuc_100yr_flood_risk.gpkg"
   validation_311_reference: "data/raw/sf_citywide/sf_311_20221231_floods.gpkg"

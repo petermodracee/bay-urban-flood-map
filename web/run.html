@@ -79,7 +79,7 @@ docker pull deltares/sfincs-cpu</code></pre>
             Public inputs (USGS 3DEP 1 m LiDAR, NLCD, USDA SSURGO, OpenStreetMap, NOAA CO-OPS tides, NOAA MRMS 1 km QPE, USGS NWIS streamflows, OpenFEMA NFIP, FEMA NFHL, DataSF 311, and Menlo Park SeeClickFix) are downloaded automatically by <code>pipeline/00_fetch_data.py</code>. One upstream dataset requires a manual download due to its portal terms:
           </p>
           <ul>
-            <li>Download the SFEI San Francisco Bay Shore Inventory (2016) File Geodatabase from SFEI and place it at <code>data/raw/sf_citywide/SFBayShoreInventory_SFEI_2016_0/</code> (shared across both regions).</li>
+            <li>Download the SFEI San Francisco Bay Shore Inventory (2016) File Geodatabase from SFEI and place it at <code>data/raw/SFBayShoreInventory_SFEI_2016_0/</code> (shared across all regions).</li>
             <li>Copy <code>.env.example</code> to <code>.env</code> only if you want to enable authenticated municipal 311 fetchers; all core public fetchers run without API keys.</li>
           </ul>
         </section>
