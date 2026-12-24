@@ -106,22 +106,22 @@
 ---
 
 ## Phase 5d: Pre-Release Referee Revision — Creek Over-Spilling Fix (`M1a`), AECOM (2016) Coastal Levels (`M9`) & Methodology Audit (`M1–M11`, `N1–N15`)
-- [ ] **Diagnose & fix San Francisquito Creek channel over-spilling (`M1a`, release blocker):**
-  - Pinpoint the exact reach, cell, and discharge threshold where `ar_20230109` (`3,690 cfs`) spills `2.61 km²` and `ar_20221231` (`5,880 cfs`) floods `4–6×` Valley Water's mapped extent.
-  - Implement and freeze the channel-conveyance fix (e.g., `10 m` creek quadtree / channel hydro-enforcement / `sfincs.src` placement) so `ar_20230109` stays essentially in-bank and `ar_20221231` overtops near documented locations.
-  - Run pump-off isolation (`Fluvial + D0`, O'Connor Pump disabled) (`M3`) and write `sfincs_his.nc` at 5–15 min intervals (`M1`).
-  - Once frozen (and after Valley Water datum confirmation), score Valley Water's 39 Dec 2022 HWMs and observed flood extent in `benchmark/sfc_epa_v2` and report candidly.
+- [x] **Diagnose & fix San Francisquito Creek channel over-spilling (`M1a`, release blocker):**
+  - Diagnosed root cause: `advection = 1, viscosity = 1, alpha = 0.75` triggered a local-inertial choking instability in the steep incised San Francisquito Creek channel (`+1.56` to `+1.95 m` gauge bias, `3.35 km²` spill on `ar_20230109`).
+  - Switched `configs/sfc_epa.yml` to local-inertial mode (`advection = 0, viscosity = 0, alpha = 0.50`) + 5-min `sfincs.obs` (`sfincs_his.nc`, `dthisout_s = 300`): `ar_20230109` (`3,690 cfs`) stays 100% in-bank (`0.000 km²` overbank Stanford–Pope-Chaucer; `USGS 11164500` error `-0.018 m`), and all 4 ARs have `0.25–0.32 m` stage RMSE (`0–15 min` timing error).
+  - Completed pump-off isolation (`benchmark/sfc_epa_v1/scores/model_v0.8.0_fluvial_pumpoff_tier1b.json`, `M3`): O'Connor Pump (`5.66 m³/s`) changes domain-wide `100yr_slr0ft` wet area by `0.0001 km²` (`ΔCSI < 0.0001`).
+  - *(Held pending Valley Water CPRA datum confirmation)*: Score Valley Water's 39 Dec 2022 HWMs in `benchmark/sfc_epa_v2` once `NAVD88` vs. `NGVD29` is confirmed.
 - [ ] **Adopt AECOM (2016) 100-year coastal stillwater levels (`M9`) & pin solver/environment (`M11g–h`):**
-  - Update `surge_100yr_m` across all 4 gauges to AECOM (2016) (`1.070 / 1.052 / 1.059 / 1.115 m` above model MHHW → `2.868 / 2.993 / 2.905 / 3.255 m NAVD88`), widen the `1.1 m` test bound in `tests/test_v07_phase1_hazard_modes.py`, and rerun the 4 Coast-Only 100-yr surge scenarios in both `sf_citywide` and `sfc_epa`.
-  - Pin `deltares/sfincs-cpu` to its exact image digest (`sha256:bc36a254...`) and commit a conda environment lockfile.
-- [ ] **Rescore existing outputs (`M2, M3, M4, M8`, Minor #7):**
-  - Unify 25 m circular buffer in `pipeline/03_validate_sfc_epa.py` (replacing square `maximum_filter`).
-  - Recompute creek area-matched `bare_earth` null against selected rain + compound runs with paired CIs and ETS; move FEMA NFHL SFHA to supplementary regulatory comparison.
-  - Rescore Menlo Park SeeClickFix with storm-window date filtering, right-of-way controls, flooding vs. drain-maintenance split, `bare_earth` null, and block-bootstrap CIs.
-  - Fix SF pooled bootstrap to share resampled 500 m blocks across storms, commit the `sfc_epa` bootstrap script, and normalize creek NFIP by tract area + 95% CI.
-- [ ] **Apply all text, numerical, literature & reproducibility fixes (`N1–N15`, `M1–M11`, `§5`, Minor #1–#11):**
-  - Fix `N1–N15` and extend `pipeline/check_methodology_numbers.py` to cover `methodology.html` Table 2, `validation/index.html`, and walkthrough paragraphs.
-  - Rewrite abstract, add implementation-paper purpose statement, expand Table 1 with departures column, move SF-specific discussion into `validation/sf.html`, rename drainage tiers `D0/D1a/D1b/D2` and creek `"Rain + Fluvial"`, fix `web/run.html` CLI commands/paths/counts + smoke test, reconcile ODbL/SFEI/HydroMT-SFINCS licenses, and add missing literature (`§5.1–5.2`).
+  - [x] Updated `surge_100yr_m` across all 4 gauges to AECOM (2016) (`1.070 / 1.052 / 1.059 / 1.115 m` above model MHHW → `2.868 / 2.993 / 2.905 / 3.255 m NAVD88`), widened test bound in `tests/test_v07_phase1_hazard_modes.py`, pinned `deltares/sfincs-cpu@sha256:bc36a254...`, and committed `environment-lock.yml`.
+  - [ ] Regenerate `surge_100yr` tidal CSVs via `00_fetch_data.py`, re-run the 8 Coast-Only 100-yr surge scenarios (`sf_citywide` + `sfc_epa`), and re-export updated `sfc_epa` + `sf_citywide` COGs (`04_export_cog.py`).
+- [x] **Rescore existing outputs (`M2, M3, M4, M8`, Minor #7):**
+  - Replaced square `maximum_filter` with exact circular disk sampling in `pipeline/03_validate_sfc_epa.py` and `pipeline/10_bootstrap_sfc_epa.py`.
+  - Recomputed `sfc_epa` area-matched `bare_earth` null against adopted rain + compound runs with 500 m spatial block bootstrap 95% CIs and chance-corrected ETS; moved FEMA NFHL SFHA to supplementary regulatory comparison.
+  - Audited and rescored Menlo Park SeeClickFix (`66` explicit `Flooding`, `3` `Sewer and Stormwater`, `66` unrelated civic) with storm-window filtering, Right-of-Way controls, `bare_earth` null, and paired 500 m block-bootstrap 95% CIs.
+  - Updated `pipeline/08_bootstrap_ci.py` to share resampled 500 m blocks across all events in pooled multi-storm bootstraps, committed reproducible `pipeline/10_bootstrap_sfc_epa.py`, and normalized creek NFIP by tract valid-land area (`n = 42` tracts) + 95% CIs.
+- [x] **Apply all text, numerical, literature & reproducibility fixes (`N1–N15`, `M1–M11`, `§5`, Minor #1–#11):**
+  - Fixed `N1–N15` (including renumbering `sf.html` tables 1–12) and extended `pipeline/check_methodology_numbers.py` (**674/674** verified across `sf.html`, `sfc-epa.html`, `validation/index.html`, and `methodology.html`).
+  - Rewrote abstract & title, added implementation-paper purpose statement, expanded Table 1 with departures column, moved SF-specific discussion into `validation/sf.html`, renamed drainage tiers `D0/D1a/D1b/D2` and creek `"Rain + Fluvial"`, fixed `web/run.html` CLI commands/paths/counts + smoke test, reconciled ODbL/SFEI/HydroMT-SFINCS licenses in `methodology.html` and `docs/DATA_SOURCES.md`, and added all 14 missing references (`§5.1–5.2`).
 
 ---
 
