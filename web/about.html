@@ -113,6 +113,11 @@
           <p class="hero-lead">
             An open-source flood map showing where heavy rain, overflowing creeks, and high Bay tides push water onto Bay Area streets. Explore San Francisco and the San Francisquito Creek watershed (East Palo Alto, Palo Alto, and Menlo Park) under past storms and future sea level rise.
           </p>
+          <div class="callout-warning">
+            <p>
+              <strong>Disclaimer:</strong> This is an experimental map for general information only. It is <strong>not</strong> an official FEMA flood map and does <strong>not</strong> model underground storm pipes. <strong>Never use it for flood insurance, permits, building design, or emergency decisions.</strong>
+            </p>
+          </div>
         </section>
 
         <section id="coverage" class="content-section">
@@ -271,18 +276,12 @@
           <p>
             This map models heavy rain, creek flows, pump stations, and high Bay tides both separately and together. That way you can see where water pools today and how sea level rise changes it.
           </p>
-
-          <div class="callout-warning">
-            <p>
-              <strong>Disclaimer:</strong> This is an experimental map for general information only. It is <strong>not</strong> an official FEMA flood map and does <strong>not</strong> model underground storm pipes. <strong>Never use it for flood insurance, permits, building design, or emergency decisions.</strong>
-            </p>
-          </div>
         </section>
 
         <section id="method" class="content-section">
           <h2>How It Is Made</h2>
           <p>
-            Every map layer uses public data and methods from <a href="./methodology.html#sec-references">published flood research</a>. It runs in <a href="https://sfincs.readthedocs.io/" target="_blank" rel="noopener noreferrer">SFINCS</a>, a free flood model that tracks water moving over streets and along the shore.
+            The map layers use public data and methods from <a href="./methodology.html#sec-references">published flood research</a>. They run in <a href="https://sfincs.readthedocs.io/" target="_blank" rel="noopener noreferrer">SFINCS</a>, a free flood model that tracks water moving over streets and along the shore.
           </p>
 
           <figure class="diagram-figure">
@@ -414,13 +413,13 @@
 
           <h3 id="rain-drains">Rain, Creeks, Drains, and Rising Tides</h3>
           <p>
-            Past storms use hourly <a href="https://www.nssl.noaa.gov/projects/mrms/" target="_blank" rel="noopener noreferrer">NOAA weather radar (MRMS)</a>. Future layers are "what-if" tests that pair a heavy 10-year or 100-year rainstorm from <a href="https://hdsc.nws.noaa.gov/pfds/" target="_blank" rel="noopener noreferrer">NOAA Atlas 14</a> with a high Bay tide at the same time. Where major creeks enter a flat urban valley (like San Francisquito Creek below Stanford), the model also adds upstream creek flows from USGS stream gauges and models major stormwater pump stations (like East Palo Alto's O'Connor Pump Station). Peak rain, peak creek flow, and peak tides do not always hit together, so design layers show a worst-case overlap, not an official "100-year flood" forecast. Parks and yards soak up part of the rain based on <a href="https://www.nrcs.usda.gov/resources/data-and-reports/soil-survey-geographic-database-ssurgo" target="_blank" rel="noopener noreferrer">USDA soil maps</a>.
+            Past storms use hourly <a href="https://www.nssl.noaa.gov/projects/mrms/" target="_blank" rel="noopener noreferrer">NOAA weather radar (MRMS)</a>. Future layers are "what-if" tests that pair a heavy 10-year or 100-year rainstorm from <a href="https://hdsc.nws.noaa.gov/pfds/" target="_blank" rel="noopener noreferrer">NOAA Atlas 14</a> with a high Bay tide at the same time. Where major creeks enter a flat urban valley (like San Francisquito Creek below Stanford), the model also adds upstream creek flows from USGS stream gauges and models major stormwater pump stations (like East Palo Alto's O'Connor Pump Station). Because peak rain, peak creek flow, and peak tides rarely line up at the exact same hour, design layers represent a worst-case overlap rather than an official flood forecast. Parks and yards soak up part of the rain based on <a href="https://www.nrcs.usda.gov/resources/data-and-reports/soil-survey-geographic-database-ssurgo" target="_blank" rel="noopener noreferrer">USDA soil maps</a>.
           </p>
           <p>
-            No single public map covers every underground storm pipe across the Bay Area. To work around this, the project supports four ways to estimate storm drains:
+            Public agencies do not publish one unified map of underground storm pipes across the Bay Area. To work around this, the project supports four ways to estimate storm drains:
           </p>
           <ul>
-            <li>A steady drain rate that takes away 0.2 inches (5 mm) of rain per hour across land. This is a simple stand-in, not a map of real pipe sizes.</li>
+            <li>A steady drain rate that takes away 0.2 inches (5 mm) of rain per hour across land as a simple stand-in for local storm drains.</li>
             <li>A paved-area drain option using <a href="https://www.mrlc.gov/" target="_blank" rel="noopener noreferrer">USGS land-cover maps</a> to drain more water on paved streets and less in parks.</li>
             <li>A tide-locked drain option that slows down shoreline drainage when high Bay tides push back on pipes.</li>
             <li>Local city drain and pump maps for Bay Area towns that share open pipe data.</li>
@@ -441,7 +440,7 @@
         <section id="output" class="content-section">
           <h2>Reading the Results</h2>
           <p>
-            Every colored spot shows the deepest water reached at any point during the storm, not how long the street stayed flooded. Puddles shallower than 2 inches are hidden so normal wet pavement does not clutter the map.
+            Shaded areas show peak water depth reached during the storm. They do not show how long water stays on the street. Puddles shallower than 2 inches are hidden so normal wet pavement does not clutter the map.
           </p>
           <p>
             Use the <strong>Hazard Mode</strong> switch at the top of the sidebar to pick <strong>Rain Only</strong> (heavy rain with a calm, average Bay), <strong>Compound</strong> (rain and Bay tides together, the default), or <strong>Coast Only</strong> (high winter storm tides or a 100-year coastal surge with no rain).
@@ -465,7 +464,7 @@
           <h3 id="limits">What This Map Cannot Do</h3>
           <ul>
             <li>It does not map underground pipes or temporary debris jams at creek bridges, so it cannot predict a clogged street drain, a backed-up sewer line under one building, or logs wedged under a bridge during an extreme storm.</li>
-            <li>It models still-water Bay tides and storm surge, not open-coast Pacific wave setup and runup (Ocean Beach, Fort Funston, Baker Beach), so coastal flooding there is likely underestimated (see <a href="https://www.usgs.gov/centers/pcmsc/science/coastal-storm-modeling-system-cosmos" target="_blank" rel="noopener noreferrer">USGS CoSMoS</a> / <a href="https://ourcoastourfuture.org/" target="_blank" rel="noopener noreferrer">Our Coast, Our Future</a>).</li>
+            <li>It models still-water Bay tides and storm surge and omits open-coast Pacific wave setup and runup (Ocean Beach, Fort Funston, Baker Beach), so coastal flooding there is likely underestimated (see <a href="https://www.usgs.gov/centers/pcmsc/science/coastal-storm-modeling-system-cosmos" target="_blank" rel="noopener noreferrer">USGS CoSMoS</a> / <a href="https://ourcoastourfuture.org/" target="_blank" rel="noopener noreferrer">Our Coast, Our Future</a>).</li>
             <li>Future rain maps depend heavily on how fast the rain falls. Spreading the same 100-year rainfall out more evenly instead of packing it into a short downpour cuts the flooded area almost in half.</li>
             <li>It is an experimental map only. <strong>Never</strong> use it for official flood insurance, permits, building design, or emergency decisions.</li>
           </ul>
