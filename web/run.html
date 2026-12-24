@@ -112,6 +112,46 @@ conda run -n bay-urban-flood-map python pipeline/04_export_cog.py \
             Run the fast offline unit test suite at any time (uses tiny synthetic fixtures; never triggers Docker or live downloads):
           </p>
           <pre class="code-block"><code>conda run -n bay-urban-flood-map pytest -q</code></pre>
+
+          <h3>Where Files Are Written</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Step</th>
+                  <th>Output Directory</th>
+                  <th>Key Files Produced</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Step 0 (Fetch)</td>
+                  <td><code>data/raw/&lt;region&gt;/</code></td>
+                  <td>USGS 1 m DEM tiles, NLCD, SSURGO, OSM extracts, NOAA tides, MRMS QPE, USGS streamflows, Tier B&ndash;E validation data</td>
+                </tr>
+                <tr>
+                  <td>Step 1 (Terrain)</td>
+                  <td><code>data/processed/&lt;region&gt;/</code></td>
+                  <td>2 m hydro-enforced DEM (<code>dem_2m_hydro.tif</code>), Manning's <var>n</var>, SCS Curve Number, culvert/bridge QA logs</td>
+                </tr>
+                <tr>
+                  <td>Step 2 (SFINCS)</td>
+                  <td><code>data/models/&lt;region&gt;/&lt;scenario&gt;/</code></td>
+                  <td>SFINCS inputs (<code>sfincs.inp</code>, <code>sfincs.sbg</code>, <code>sfincs.dis</code>, <code>sfincs.drn</code>) and solver output (<code>sfincs_map.nc</code>)</td>
+                </tr>
+                <tr>
+                  <td>Step 3 (Validate)</td>
+                  <td><code>benchmark/&lt;region&gt;_v1/scores/</code></td>
+                  <td>Tier A&ndash;E score JSONs, spatial block bootstrap CIs, and ablation summaries</td>
+                </tr>
+                <tr>
+                  <td>Step 4 (Export)</td>
+                  <td><code>data/web_outputs/&lt;version&gt;/&lt;region&gt;/</code></td>
+                  <td><code>EPSG:3857</code> depth/delta/synergy COGs (<code>*.tif</code>), GeoJSON overlays, <code>manifest.json</code>, and top-level <code>regions.json</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <section id="sec-runtime" class="content-section">
