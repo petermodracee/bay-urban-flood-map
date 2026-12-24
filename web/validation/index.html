@@ -6,7 +6,7 @@
     <title>Regional Validation &mdash; SF Bay Urban Flood Map</title>
     <meta
       name="description"
-      content="Regional validation hub comparing San Francisco (combined sewer) and San Francisquito Creek / East Palo Alto (separate MS4 & fluvial) flood model benchmarks."
+      content="Regional validation benchmarks comparing San Francisco and San Francisquito Creek / East Palo Alto flood models."
     />
     <meta name="theme-color" content="#0f172a" />
     <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
@@ -16,7 +16,7 @@
     <meta property="og:title" content="Regional Validation — SF Bay Urban Flood Map" />
     <meta
       property="og:description"
-      content="Multi-tier validation case studies for San Francisco and San Francisquito Creek / East Palo Alto (v0.8.0)."
+      content="Multi-tier validation case studies for San Francisco and San Francisquito Creek / East Palo Alto."
     />
     <meta property="og:url" content="https://bayareafloodmap.org/validation/" />
     <meta property="og:image" content="https://bayareafloodmap.org/og-preview.jpg" />
@@ -34,42 +34,41 @@
 
     <main class="page-layout">
       <aside class="section-sidebar" aria-label="Validation navigation">
-        <div class="sidebar-label">Regional Benchmarks</div>
+        <div class="sidebar-label">Regional Validation</div>
         <nav class="section-nav">
           <a href="#sec-overview">Overview</a>
           <a href="#sec-regions">Modeled Regions</a>
-          <a href="#sec-scorecard">Cross-Region Scorecard</a>
-          <a href="./sf.html">San Francisco Case Study &rarr;</a>
-          <a href="./sfc-epa.html">San Francisquito / EPA Case Study &rarr;</a>
+          <a href="#sec-scorecard">Summary Table</a>
+          <a href="./sf.html">San Francisco &rarr;</a>
+          <a href="./sfc-epa.html">San Francisquito / EPA &rarr;</a>
         </nav>
       </aside>
 
-      <article class="doc-article">
+      <article class="doc-panel">
         <section id="sec-overview" class="doc-hero">
-          <p class="eyebrow">Multi-Tier Model Evaluation &middot; v0.8.0</p>
-          <h1>Regional Validation Hub</h1>
-          <p class="hero-subtitle">
-            Each modeled Bay Area watershed is evaluated against its own frozen, immutable benchmark across five open observational tiers (gauges, authoritative hydraulic maps, emergency/roadway closures, civic 311 reports, and FEMA NFIP claims).
+          <h1>Regional Validation</h1>
+          <p class="paper-meta">
+            Version 0.8.0 &middot; <a href="../methodology.html">General Methodology</a> &middot; <a href="../run.html">Run Locally</a>
           </p>
-          <p class="hero-meta">
-            General solver formulation &amp; protocol: <a href="../methodology.html">Methodology</a> &middot; Local reproduction: <a href="../run.html">Run Locally</a>
+          <p class="hero-subtitle">
+            Each modeled Bay Area watershed is evaluated against a frozen benchmark across up to five observational tiers: physical gauges, agency hydraulic maps, emergency roadway closures, civic 311 flood reports, and FEMA NFIP claims.
           </p>
         </section>
 
         <section id="sec-regions" class="content-section">
-          <h2>Modeled Regions (v0.8.0)</h2>
+          <h2>Modeled Regions</h2>
           <div class="region-card-grid">
             <div class="region-card">
-              <h3>San Francisco Citywide</h3>
+              <h3>San Francisco</h3>
               <p class="region-card-meta"><code>sf_citywide</code> &middot; <code>benchmark/sf_v1</code> &middot; 121.0 km&sup2; valid land</p>
               <ul class="region-card-stats">
-                <li><strong>Regime:</strong> Steep urban peninsula, combined sewer, coastal Bay + Pacific</li>
-                <li><strong>Tier B (SFPUC 100-Yr Pluvial):</strong> Raw CSI <code>0.1961</code> (filtered <code>0.2351</code>)</li>
-                <li><strong>Tier D (5-AR DataSF 311, n = 2,071):</strong> 25 m ROC-AUC <code>0.6001</code> (1.35&times; lift)</li>
-                <li><strong>Tier A (NOAA 9414290):</strong> 4-AR RMSE <code>0.0013&ndash;0.0019 m</code></li>
+                <li>Steep combined-sewer peninsula bounded by the Bay and Pacific</li>
+                <li>SFPUC 100-Yr pluvial raw CSI: 0.1961 (filtered 0.2351; rain-only filtered 0.2635)</li>
+                <li>DataSF 311 (5 storms, n = 2,071): 25 m ROC-AUC 0.6001 (1.35&times; lift)</li>
+                <li>NOAA Presidio 9414290: 4-storm RMSE 0.0013&ndash;0.0019 m</li>
               </ul>
               <div class="region-card-actions">
-                <a class="btn-pill btn-pill-primary" href="./sf.html">Read SF Case Study</a>
+                <a class="btn-pill btn-pill-primary" href="./sf.html">San Francisco Validation</a>
                 <a class="btn-pill" href="../#lat=37.7588&lng=-122.4425&z=12.2">Open in Map</a>
               </div>
             </div>
@@ -78,13 +77,13 @@
               <h3>San Francisquito Creek / East Palo Alto</h3>
               <p class="region-card-meta"><code>sfc_epa</code> &middot; <code>benchmark/sfc_epa_v1</code> &middot; 50.54 km&sup2; valid land</p>
               <ul class="region-card-stats">
-                <li><strong>Regime:</strong> Flat bay-margin separate MS4, creek inflows + O&rsquo;Connor Pump Station</li>
-                <li><strong>Tier B (FEMA NFHL 100-Yr SFHA):</strong> CSI <code>0.2484</code> (+0.1412 vs zero-shot; +0.0834 vs null)</li>
-                <li><strong>Tier A (USGS 11164500, Dec 31 2022):</strong> Stage RMSE <code>0.9527 m</code> (vs <code>2.2342 m</code> zero-shot)</li>
-                <li><strong>Tier D (Menlo Park SeeClickFix, n = 125):</strong> Dec 31 2022 25 m capture <code>72.00%</code> (AUC <code>0.6619</code>)</li>
+                <li>Flat bay-margin separate MS4 with upstream creek inflows and O'Connor Pump Station</li>
+                <li>FEMA NFHL 100-Yr SFHA CSI: 0.2484 (+0.1412 over zero-shot; +0.0834 over bare-earth null)</li>
+                <li>USGS 11164500 (Dec 31, 2022): stage RMSE 0.9527 m (vs. 2.2342 m zero-shot)</li>
+                <li>Menlo Park SeeClickFix (n = 125): Dec 31, 2022 25 m capture 72.00% (AUC 0.6619)</li>
               </ul>
               <div class="region-card-actions">
-                <a class="btn-pill btn-pill-primary" href="./sfc-epa.html">Read SFC / EPA Case Study</a>
+                <a class="btn-pill btn-pill-primary" href="./sfc-epa.html">SFC / EPA Validation</a>
                 <a class="btn-pill" href="../#lat=37.4524&lng=-122.1441&z=12.8">Open in Map</a>
               </div>
             </div>
@@ -92,9 +91,9 @@
         </section>
 
         <section id="sec-scorecard" class="content-section">
-          <h2>Cross-Region Validation Scorecard</h2>
+          <h2>Cross-Region Summary</h2>
           <p class="table-caption">
-            <strong>Table 1.</strong> Side-by-side summary of frozen <code>v0.8.0</code> regional validation metrics across Tiers A&ndash;E. Note that Tier B differs by physical hazard type: SFPUC maps urban pluvial street risk in San Francisco, whereas FEMA NFHL SFHA maps fluvial creek and coastal floodplains in <code>sfc_epa</code>.
+            <strong>Table 1.</strong> Summary of regional validation metrics across Tiers A&ndash;E. Tier B differs by physical hazard type: SFPUC maps urban pluvial street risk in San Francisco, whereas FEMA NFHL SFHA maps fluvial creek and coastal floodplains in <code>sfc_epa</code>.
           </p>
           <div class="table-wrap">
             <table>
@@ -102,7 +101,7 @@
                 <tr>
                   <th>Region (Benchmark)</th>
                   <th>Valid Land / Grid</th>
-                  <th>Selected Physics</th>
+                  <th>Selected Configuration</th>
                   <th>Tier A (Gauges)</th>
                   <th>Tier B (100-Yr CSI)</th>
                   <th>Tier D (Civic 311, 25 m)</th>
@@ -113,20 +112,20 @@
                 <tr>
                   <td><a href="./sf.html"><strong>San Francisco</strong></a><br /><code>benchmark/sf_v1</code></td>
                   <td>121.0 km&sup2;<br />20 m / 2 m</td>
-                  <td>Tier 0 (5 mm/hr), 4-gauge tides, MRMS</td>
-                  <td>NOAA <code>9414290</code><br />RMSE 0.0013&ndash;0.0019 m</td>
+                  <td>Tier 0 (5.0 mm/hr), 4-gauge tides, MRMS</td>
+                  <td>NOAA 9414290<br />RMSE 0.0013&ndash;0.0019 m</td>
                   <td>SFPUC Pluvial:<br /><strong>0.1961</strong> (filt. 0.2351)</td>
-                  <td>DataSF 311 (5 ARs, n=2,071):<br />AUC <strong>0.6001</strong> (1.35&times; lift)</td>
-                  <td>n=259 tracts:<br />&rho;<sub>area</sub> = 0.2289</td>
+                  <td>DataSF 311 (5 ARs, n = 2,071):<br />AUC <strong>0.6001</strong> (1.35&times; lift)</td>
+                  <td>n = 259 tracts:<br />&rho;<sub>area</sub> = 0.2289</td>
                 </tr>
                 <tr>
                   <td><a href="./sfc-epa.html"><strong>San Francisquito / EPA</strong></a><br /><code>benchmark/sfc_epa_v1</code></td>
                   <td>50.54 km&sup2;<br />20 m / 2 m</td>
-                  <td>Fluvial (<code>11164500</code>) + O&rsquo;Connor Pump + Tier 0</td>
-                  <td>USGS <code>11164500</code>:<br />Dec 2022 RMSE <strong>0.9527 m</strong></td>
+                  <td>Fluvial (USGS 11164500) + O'Connor Pump + Tier 0</td>
+                  <td>USGS 11164500:<br />Dec 2022 RMSE <strong>0.9527 m</strong></td>
                   <td>FEMA NFHL SFHA:<br /><strong>0.2484</strong> (rain 0.1773)</td>
-                  <td>Menlo Park SeeClickFix (n=125):<br />Dec 2022 AUC <strong>0.6619</strong> (1.575&times; lift)</td>
-                  <td>n=46 tracts:<br />Binary AUC <strong>0.6462</strong></td>
+                  <td>Menlo Park SeeClickFix (n = 125):<br />Dec 2022 AUC <strong>0.6619</strong> (1.575&times; lift)</td>
+                  <td>n = 46 tracts:<br />Binary AUC <strong>0.6462</strong></td>
                 </tr>
               </tbody>
             </table>

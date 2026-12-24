@@ -109,20 +109,19 @@
 
       <article class="doc-panel">
         <section class="doc-hero">
-          <p class="eyebrow">Plain-English Guide &middot; v0.8.0</p>
-          <h1>What Streets in My Neighborhood Might Flood During a Storm?</h1>
+          <h1>About the SF Bay Urban Flood Map</h1>
           <p class="hero-lead">
-            An open-source Bay Area flood screening map showing where heavy rain, overflowing creeks, and rising Bay tides push water onto city streets. Currently live for <strong>San Francisco</strong> and <strong>San Francisquito Creek / East Palo Alto / Palo Alto / Menlo Park</strong>.
+            A plain-English guide to what streets might flood during heavy rain, creek overflow, and high Bay tides in San Francisco and around San Francisquito Creek.
           </p>
         </section>
 
         <section id="about" class="content-section">
-          <h2>Why This Map Exists</h2>
+          <h2>About</h2>
           <p>
-            <a href="https://msc.fema.gov/portal/home" target="_blank" rel="noopener noreferrer">FEMA flood maps</a> focus on creeks and the shoreline. Sea level rise viewers show a higher Bay on a dry day. Across Bay Area neighborhoods, heavy rain also floods low paved streets far from the Bay because pavement cannot soak up water like soil or grass. When Bay tides are high at the same time, storm drains and creeks have a harder time emptying into the Bay.
+            <a href="https://msc.fema.gov/portal/home" target="_blank" rel="noopener noreferrer">FEMA flood maps</a> focus on creeks and the shoreline. Sea level rise viewers show a higher Bay on a dry day. In Bay Area cities, heavy rain also floods low paved streets far from the Bay because pavement cannot soak up water like soil or grass. When Bay tides are high at the same time, storm drains and creeks have a harder time emptying into the Bay.
           </p>
           <p>
-            This map models heavy rain, upstream creek inflows, mechanical pump stations, and high Bay tides both separately and together so you can see where water pools today and how +1 to +5 ft of sea level rise changes it.
+            This map models heavy rain, creek flows, pump stations, and high Bay tides both separately and together. That way you can see where water pools today and how sea level rise changes it.
           </p>
 
           <div class="callout-warning">
@@ -135,64 +134,54 @@
         <section id="quickstart" class="content-section">
           <h2>How to Use This Map</h2>
           <ol>
-            <li><strong>Jump to your area:</strong> Use the <strong>Jump to Region</strong> buttons (<em>Bay Overview</em>, <em>San Francisco</em>, or <em>East Palo Alto / Creek</em>) or type an address in the search box.</li>
-            <li><strong>Pick a Hazard Mode:</strong> Switch between <strong>Rain Only</strong> (heavy rain and creeks with a calm Bay), <strong>Compound</strong> (rain, creeks, and high Bay tides together, the default), and <strong>Coast Only</strong> (high Bay storm tides or 100-year coastal surge with no rain).</li>
-            <li><strong>Choose a Storm &amp; Sea Level Rise:</strong> Compare a 10-year or 100-year design storm (with today&rsquo;s Bay or +1, +3, +5 ft SLR) or real recent Atmospheric Rivers like <strong>Dec 31, 2022</strong> and <strong>Nov 22, 2024</strong>.</li>
-            <li><strong>Click any blue street:</strong> Clicking a flooded spot shows modeled depth in inches and feet. In Compound mode, the popup also splits how much came from rain, the Bay, and compound synergy.</li>
+            <li>Use the <strong>Jump to Region</strong> buttons (San Francisco, East Palo Alto / Creek, or Bay Overview) or search for an address.</li>
+            <li>Pick a <strong>Hazard Mode</strong>: <strong>Rain Only</strong> (rain and creeks with a calm Bay), <strong>Compound</strong> (rain, creeks, and high tides together), or <strong>Coast Only</strong> (high Bay tides or coastal surge with no rain).</li>
+            <li>Pick a storm and a sea level rise amount (+1, +3, or +5 feet), or pick a past storm like Dec 31, 2022 or Nov 22, 2024.</li>
+            <li>Click any blue area to see how deep the water gets in inches and feet. In Compound mode, the popup also shows how much came from rain, the Bay, and both acting together.</li>
           </ol>
         </section>
 
         <section id="coverage" class="content-section">
-          <h2>Bay Area Coverage Roadmap</h2>
+          <h2>Bay Area Coverage</h2>
           <p>
-            <strong>v0.8.0</strong> models two contrasting Bay Area watersheds side-by-side on one unified map: <strong>San Francisco</strong> (steep combined-sewer peninsula) and <strong>San Francisquito Creek / East Palo Alto</strong> (flat separate-MS4 bay-margin floodplain with upstream creek inflows and O&rsquo;Connor Pump Station). Remaining Urban Bay Core corridors roll out in <code>v0.10&ndash;v0.14</code> before our <code>v1.0</code> Bay-wide mosaic.
+            Right now the map covers two areas: <strong>San Francisco</strong> and <strong>San Francisquito Creek</strong> (East Palo Alto, Palo Alto, and Menlo Park). More Bay Area shoreline and creek areas are planned next.
           </p>
           <figure class="coverage-svg-wrap">
             <svg viewBox="0 0 720 340" role="img" aria-labelledby="cov-title cov-desc" xmlns="http://www.w3.org/2000/svg">
-              <title id="cov-title">SF Bay Area Modeling Coverage Roadmap</title>
-              <desc id="cov-desc">Schematic map of the San Francisco Bay showing live v0.8 regions (San Francisco and San Francisquito Creek / East Palo Alto), planned v0.10 to v0.14 Urban Bay Core corridors, and future v1.1+ North Bay and Delta basins.</desc>
+              <title id="cov-title">SF Bay Area Map Coverage</title>
+              <desc id="cov-desc">Map of the San Francisco Bay showing areas live now (San Francisco and San Francisquito Creek / East Palo Alto), areas planned next around the Bay, and future North Bay and Delta areas.</desc>
               <rect width="720" height="340" rx="8" fill="#f8fafc" />
-              <!-- Bay water schematic -->
               <path d="M 240 40 C 290 50, 340 85, 345 140 C 350 200, 395 255, 465 300 L 420 315 C 345 270, 290 215, 275 155 C 260 115, 215 95, 200 60 Z" fill="#dbeafe" stroke="#93c5fd" stroke-width="1.5" />
-              <!-- Future v1.1+ North Bay / Delta -->
               <rect x="260" y="18" width="170" height="44" rx="8" fill="#e2e8f0" stroke="#94a3b8" stroke-dasharray="4 3" />
               <text x="345" y="38" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569">North Bay &amp; Delta</text>
-              <text x="345" y="53" text-anchor="middle" font-size="10" fill="#64748b">Future (v1.1+)</text>
-              <!-- Planned v0.14 Marin -->
+              <text x="345" y="53" text-anchor="middle" font-size="10" fill="#64748b">Future</text>
               <rect x="76" y="58" width="142" height="44" rx="8" fill="#fef3c7" stroke="#f59e0b" />
               <text x="147" y="78" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">Marin Bayside</text>
-              <text x="147" y="93" text-anchor="middle" font-size="10" fill="#b45309">Planned (v0.14)</text>
-              <!-- LIVE v0.8 San Francisco -->
+              <text x="147" y="93" text-anchor="middle" font-size="10" fill="#b45309">Planned</text>
               <rect x="76" y="120" width="154" height="50" rx="8" fill="#0284c7" stroke="#0369a1" stroke-width="2" />
               <text x="153" y="142" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">San Francisco</text>
-              <text x="153" y="159" text-anchor="middle" font-size="10.5" fill="#e0f2fe">LIVE (v0.7 / v0.8)</text>
-              <!-- Planned v0.10 San Mateo Bayside -->
+              <text x="153" y="159" text-anchor="middle" font-size="10.5" fill="#e0f2fe">Live now</text>
               <rect x="92" y="184" width="158" height="44" rx="8" fill="#fef3c7" stroke="#f59e0b" />
               <text x="171" y="204" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">San Mateo Bayside</text>
-              <text x="171" y="219" text-anchor="middle" font-size="10" fill="#b45309">Planned (v0.10)</text>
-              <!-- LIVE v0.8 SFC / East Palo Alto -->
+              <text x="171" y="219" text-anchor="middle" font-size="10" fill="#b45309">Planned</text>
               <rect x="112" y="242" width="194" height="50" rx="8" fill="#0284c7" stroke="#0369a1" stroke-width="2" />
               <text x="209" y="264" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">San Francisquito / EPA</text>
-              <text x="209" y="281" text-anchor="middle" font-size="10.5" fill="#e0f2fe">LIVE (v0.8 Pilot)</text>
-              <!-- Planned v0.12 Inner East Bay -->
+              <text x="209" y="281" text-anchor="middle" font-size="10.5" fill="#e0f2fe">Live now</text>
               <rect x="372" y="102" width="166" height="46" rx="8" fill="#fef3c7" stroke="#f59e0b" />
               <text x="455" y="123" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">Inner East Bay</text>
-              <text x="455" y="138" text-anchor="middle" font-size="10" fill="#b45309">Oakland / Berkeley (v0.12)</text>
-              <!-- Planned v0.13 South Alameda / W. Contra Costa -->
+              <text x="455" y="138" text-anchor="middle" font-size="10" fill="#b45309">Oakland / Berkeley</text>
               <rect x="410" y="168" width="196" height="46" rx="8" fill="#fef3c7" stroke="#f59e0b" />
               <text x="508" y="189" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">S. Alameda &amp; W. Contra Costa</text>
-              <text x="508" y="204" text-anchor="middle" font-size="10" fill="#b45309">Fremont / Richmond (v0.13)</text>
-              <!-- Planned v0.11 Santa Clara Valley -->
+              <text x="508" y="204" text-anchor="middle" font-size="10" fill="#b45309">Fremont / Richmond</text>
               <rect x="448" y="242" width="186" height="48" rx="8" fill="#fef3c7" stroke="#f59e0b" />
               <text x="541" y="263" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">Santa Clara Valley</text>
-              <text x="541" y="279" text-anchor="middle" font-size="10" fill="#b45309">San Jose / Sunnyvale (v0.11)</text>
-              <!-- Legend -->
+              <text x="541" y="279" text-anchor="middle" font-size="10" fill="#b45309">San Jose / Sunnyvale</text>
               <rect x="24" y="308" width="14" height="14" rx="3" fill="#0284c7" />
-              <text x="44" y="319" font-size="11" fill="#334155">Live in v0.8</text>
-              <rect x="132" y="308" width="14" height="14" rx="3" fill="#fef3c7" stroke="#f59e0b" />
-              <text x="152" y="319" font-size="11" fill="#334155">Planned Urban Bay Core (v0.10&ndash;v0.14)</text>
-              <rect x="378" y="308" width="14" height="14" rx="3" fill="#e2e8f0" stroke="#94a3b8" stroke-dasharray="3 2" />
-              <text x="398" y="319" font-size="11" fill="#334155">Future Basins (v1.1+)</text>
+              <text x="44" y="319" font-size="11" fill="#334155">Live now</text>
+              <rect x="118" y="308" width="14" height="14" rx="3" fill="#fef3c7" stroke="#f59e0b" />
+              <text x="138" y="319" font-size="11" fill="#334155">Planned next</text>
+              <rect x="242" y="308" width="14" height="14" rx="3" fill="#e2e8f0" stroke="#94a3b8" stroke-dasharray="3 2" />
+              <text x="262" y="319" font-size="11" fill="#334155">Future</text>
             </svg>
           </figure>
         </section>
@@ -371,13 +360,13 @@
             Click any flooded spot to see its modeled depth in inches and feet. In Compound mode, the popup also splits that depth into rain alone, coast alone, and extra synergy. You can also turn on <strong>Validation Overlays</strong> in the sidebar to compare the map against real 311 calls, emergency road calls, NOAA tide gauges, and the San Francisco Public Utilities Commission (SFPUC) 100-year flood map.
           </p>
 
-          <h3 id="validation">How Well Does It Match Real Bay Area Storms?</h3>
+          <h3 id="validation">How Well Does It Match Real Storms?</h3>
           <p>
-            We check every watershed against real storms before publishing. Full tables are on the <a href="./validation/">Regional Validation</a> pages (<a href="./validation/sf.html">San Francisco</a> and <a href="./validation/sfc-epa.html">San Francisquito Creek / East Palo Alto</a>):
+            We check each area against real storms before publishing. Full numbers are on the <a href="./validation/">Regional Validation</a> pages (<a href="./validation/sf.html">San Francisco</a> and <a href="./validation/sfc-epa.html">San Francisquito Creek / East Palo Alto</a>):
           </p>
           <ul>
-            <li><strong>San Francisco (5 real winter storms, 2,071 SF 311 flood calls):</strong> Caught 54%&ndash;59% of 311 calls within 80 feet during the heaviest storms (57% on the untouched November 2024 holdout storm) and 70%&ndash;83% within 165 feet; splitting rain from tides shows 54%&ndash;83% of SF&rsquo;s storm flooding comes from rain pooling on streets.</li>
-            <li><strong>San Francisquito Creek / East Palo Alto (4 storms, USGS stream gauge &amp; Menlo Park SeeClickFix):</strong> Adding upstream San Francisquito Creek flows and East Palo Alto&rsquo;s O&rsquo;Connor Pump Station more than doubled agreement with FEMA&rsquo;s 100-year floodplain, cut Dec 31, 2022 USGS stream-gauge error by more than half, and captured <strong>72%</strong> of real Menlo Park SeeClickFix street-flood and clogged-drain reports within 80 feet during the Dec 31, 2022 storm.</li>
+            <li>In San Francisco (five winter storms, 2,071 311 calls), the map caught 54% to 59% of 311 calls within 80 feet during the heaviest storms, 57% on the untouched November 2024 storm, and 70% to 83% within 165 feet. Splitting rain from tides shows 54% to 83% of San Francisco's storm flooding came from rain pooling on streets.</li>
+            <li>Around San Francisquito Creek (four storms), adding creek flows from upstream and East Palo Alto's O'Connor Pump Station more than doubled agreement with FEMA's 100-year floodplain, lowered Dec 31, 2022 stream-gauge error from 2.23 m to 0.95 m, and caught 72% of Menlo Park street-flood and clogged-drain reports within 80 feet during the Dec 31, 2022 storm.</li>
           </ul>
 
           <h3 id="limits">What This Map Cannot Do</h3>

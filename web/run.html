@@ -34,23 +34,22 @@
 
     <main class="page-layout">
       <aside class="section-sidebar" aria-label="Run locally sections">
-        <div class="sidebar-label">Run Locally (v0.8.0)</div>
+        <div class="sidebar-label">Run Locally</div>
         <nav class="section-nav">
           <a href="#sec-prereqs">1. Prerequisites</a>
           <a href="#sec-manual">2. Manual Inputs</a>
-          <a href="#sec-pipeline">3. 5-Step Pipeline</a>
-          <a href="#sec-runtime">4. Workstation Runtimes</a>
+          <a href="#sec-pipeline">3. Pipeline Steps</a>
+          <a href="#sec-runtime">4. Runtimes</a>
           <a href="#sec-viewer">5. Local Web Preview</a>
-          <a href="#sec-new-region">6. Add a New Watershed</a>
+          <a href="#sec-new-region">6. Adding a Region</a>
         </nav>
       </aside>
 
       <article class="doc-article">
         <section class="doc-hero">
-          <p class="eyebrow">Reproducibility Guide &middot; v0.8.0</p>
-          <h1>Run Locally &amp; Reproduce</h1>
+          <h1>Run Locally and Reproduce</h1>
           <p class="hero-subtitle">
-            Every flood map on <strong>bayareafloodmap.org</strong> runs on a standard workstation (no cloud GPU cluster required) using open-source Python, <code>HydroMT-SFINCS</code>, and the <code>deltares/sfincs-cpu</code> Docker image.
+            All scenarios run on a standard CPU workstation using Python, <code>HydroMT-SFINCS</code>, and the <code>deltares/sfincs-cpu</code> Docker image.
           </p>
           <p class="hero-meta">
             Repository: <a href="https://github.com/petermodracee/bay-urban-flood-map" target="_blank" rel="noopener noreferrer">github.com/petermodracee/bay-urban-flood-map</a> &middot;
@@ -61,9 +60,9 @@
         <section id="sec-prereqs" class="content-section">
           <h2>1. Prerequisites</h2>
           <ul>
-            <li><strong>Conda / Mamba (<code>conda-forge</code> only):</strong> Do not mix <code>pip</code> geospatial binaries with conda packages.</li>
-            <li><strong>Docker:</strong> Used to run the CPU solver image <code>deltares/sfincs-cpu</code> locally.</li>
-            <li><strong>Node.js 22+:</strong> Required only to build or preview the Vite + MapLibre web viewer.</li>
+            <li>Conda or Mamba using <code>conda-forge</code> packages only (do not mix <code>pip</code> geospatial binaries with conda packages).</li>
+            <li>Docker for running the <code>deltares/sfincs-cpu</code> solver image.</li>
+            <li>Node.js 22+ for building or previewing the Vite and MapLibre web viewer.</li>
           </ul>
           <pre class="code-block"><code>git clone https://github.com/petermodracee/bay-urban-flood-map.git
 cd bay-urban-flood-map

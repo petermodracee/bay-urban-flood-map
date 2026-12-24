@@ -51,16 +51,15 @@
         </nav>
       </aside>
 
-      <article class="doc-article">
+      <article class="doc-panel">
         <section class="doc-hero">
-          <p class="eyebrow">Regional Validation Case Study &middot; v0.8.0 (Frozen SF Benchmark v0.7.1)</p>
-          <h1>San Francisco Citywide (<code>sf_citywide</code>)</h1>
-          <p class="hero-subtitle">
-            Complete multi-tier validation, anti-overfitting calibration ablations, hazard-mode decomposition, terrain-only null baseline comparison, and local artifact audit for San Francisco.
-          </p>
-          <p class="hero-meta">
+          <h1>San Francisco Validation Case Study</h1>
+          <p class="paper-meta">
             Config: <code>configs/sf_citywide.yml</code> &middot; Benchmark: <code>benchmark/sf_v1</code> &middot;
-            <a href="../#lat=37.7588&lng=-122.4425&z=12.2">Open Region in Map</a>
+            <a href="../#lat=37.7588&lng=-122.4425&z=12.2">Open in Map</a>
+          </p>
+          <p class="hero-subtitle">
+            Multi-tier validation, calibration ablations, hazard-mode decomposition, terrain-only null baseline comparison, and local artifact audit for San Francisco.
           </p>
           <div class="abstract-box">
             <strong>Abstract.</strong> Existing San Francisco Bay Area flood maps treat coastal inundation and riverine floodplains separately, leaving urban stormwater ponding underrepresented, while fragmented storm-drain records across 101 municipalities preclude a uniform regional 1D&ndash;2D pipe model. This paper presents the formulation, hazard mode separation, and multi-tier validation of the SF Bay Urban Flood Map, an open-source 2D rain-on-grid screening model built on HydroMT-SFINCS. A 20 m local-inertial grid is coupled with 2 m hydro-enforced USGS 3DEP LiDAR subgrid tables, four-gauge NOAA tidal boundaries, 1 km NOAA MRMS precipitation, and a uniform 5.0 mm/hr drainage abstraction alongside SCS Curve Number infiltration. Flood exposure is decomposed into Rain-Only, Coast-Only (Winter Storm Tide and NOAA 1% AEP surge across 0 to +5 ft sea level rise), and Compound runs to quantify nonlinear compound interaction synergy. Against SFPUC's December 2024 storm-only benchmark, the 100-year Rain-Only run yields a filtered CSI of 0.2635 (95% CI: 0.1913&ndash;0.3130; raw CSI 0.2148; mutually-wet depth <var>r</var> = 0.7308), and decomposition across four major atmospheric rivers (excluding the sub-threshold February 2024 storm) attributes 54%&ndash;83% of flooded valid-land area (&ge; 0.05 m) to rainfall alone. Pooled across all five storms using right-of-way controls, 25 m 311 lift is 1.509&times; (95% CI: 1.384&ndash;1.624&times;) and ROC-AUC is 0.5996 (95% CI: 0.5779&ndash;0.6185); on the two holdout storms, 25 m capture reaches 56.90% (1.517&times; lift, 95% CI: 1.315&ndash;1.736&times;; 0.6110 ROC-AUC, 95% CI: 0.5707&ndash;0.6497) on the heavy November 2024 event versus 0.71% (0.373&times; lift, 0.5056 ROC-AUC) on the moderate February 2024 event. Against a bare-earth terrain-only depression-filling null baseline, SFINCS adds skill on SFPUC Tier B 100-year extent, whereas the bare-earth null outperforms SFINCS on pooled 311 Tier D, November 2024 holdout 311, and emergency dispatch Tier C AUC, and Tier E NFIP claims do not provide evidence of model skill once tract size is controlled. Combining SFINCS and bare-earth terrain rankings did not satisfy the decision rule of not being significantly worse than both parent layers across scales, so the two products are kept separate.
@@ -72,28 +71,28 @@
           <div class="table-wrap">
             <table>
               <tbody>
-                <tr><th>Valid Land / Mesh</th><td><code>121.0 km&sup2;</code> valid land (<code>&ge; 0.5 m NAVD88</code>, <code>NLCD &ne; 11</code>); <code>20 m</code> uniform SFINCS mesh / <code>2 m</code> subgrid</td></tr>
-                <tr><th>Drainage Regime</th><td>Combined sewer peninsula; selected default: <strong>Uniform Tier 0 (<code>5.0 mm/hr</code>) + SCS Curve Number infiltration</strong>, 4-gauge NOAA Bay tides, NOAA MRMS 1 km QPE</td></tr>
-                <tr><th>LiDAR &amp; Shoreline</th><td>USGS 3DEP 1 m (2019&ndash;2020 San Francisco / Golden Gate LiDAR); SFEI Bay Shore Inventory seawalls/levees enforced upward-only; OSM highway/rail bridges carved downward-only</td></tr>
-                <tr><th>Anchor Gauge</th><td>NOAA CO-OPS <code>9414290</code> (San Francisco Presidio; MHHW <code>1.798 m NAVD88</code>; 4-AR RMSE <code>0.0013&ndash;0.0019 m</code>, <code>NSE = 1.0</code>)</td></tr>
-                <tr><th>Modeled vs. Omitted</th><td><strong>Modeled:</strong> 2D overland street pooling, 4-gauge estuarine tides, SFEI seawalls, highway underpass carving. <strong>Omitted:</strong> 1D combined-sewer pipes/box culverts, wastewater outfalls/pumps, ocean wave runup on Ocean Beach.</td></tr>
-                <tr><th>Config &amp; Benchmark</th><td><code>configs/sf_citywide.yml</code> &middot; frozen <code>benchmark/sf_v1</code></td></tr>
+                <tr><th>Valid Land and Mesh</th><td>121.0 km&sup2; valid land (&ge; 0.5 m NAVD88, NLCD &ne; 11); 20 m uniform SFINCS mesh with 2 m subgrid</td></tr>
+                <tr><th>Drainage Regime</th><td>Combined sewer peninsula. Selected configuration: uniform Tier 0 (5.0 mm/hr) and SCS Curve Number infiltration, four-gauge NOAA Bay tides, NOAA MRMS 1 km QPE</td></tr>
+                <tr><th>LiDAR and Shoreline</th><td>USGS 3DEP 1 m (2019&ndash;2020 San Francisco / Golden Gate LiDAR); SFEI Bay Shore Inventory seawalls/levees enforced upward-only; OSM highway/rail bridges carved downward-only</td></tr>
+                <tr><th>Anchor Gauge</th><td>NOAA CO-OPS 9414290 (San Francisco Presidio; MHHW 1.798 m NAVD88; 4-AR RMSE 0.0013&ndash;0.0019 m, NSE = 1.0)</td></tr>
+                <tr><th>Modeled vs. Omitted</th><td>Modeled: 2D overland street pooling, four-gauge estuarine tides, SFEI seawalls, highway underpass carving. Omitted: 1D combined-sewer pipes/box culverts, wastewater outfalls/pumps, ocean wave runup on Ocean Beach.</td></tr>
+                <tr><th>Config and Benchmark</th><td><code>configs/sf_citywide.yml</code> and frozen <code>benchmark/sf_v1</code></td></tr>
               </tbody>
             </table>
           </div>
         </section>
 
         <section id="sec-coverage" class="content-section">
-          <h2>Validation Coverage &amp; Control Parity</h2>
+          <h2>Validation Coverage and Control Parity</h2>
           <p>
-            San Francisco provides full 5-tier open observational coverage: <strong>Tier A</strong> (NOAA <code>9414290</code>), <strong>Tier B</strong> (SFPUC 100-Yr Storm Flood Risk Map for urban pluvial street and parcel flooding), <strong>Tier C</strong> (DataSF DEM Traffic Hazards and SFFD Water Rescues, <code>n = 310</code> across 5 ARs), <strong>Tier D</strong> (DataSF 311 flooded-street logs, <code>n = 2,071</code> across 5 ARs, plus Google Research Groundsource), and <strong>Tier E</strong> (OpenFEMA NFIP across <code>259</code> tracts). All point-based Tiers C and D are scored against <code>2,000</code> deterministic valid-land and road-network controls frozen inside <code>benchmark/sf_v1</code>, with a strict 3-calibration / 2-untouched-holdout AR split.
+            San Francisco provides five-tier open observational coverage: Tier A (NOAA 9414290), Tier B (SFPUC 100-Yr Storm Flood Risk Map for urban pluvial street and parcel flooding), Tier C (DataSF DEM Traffic Hazards and SFFD Water Rescues, n = 310 across 5 ARs), Tier D (DataSF 311 flooded-street logs, n = 2,071 across 5 ARs, plus Google Research Groundsource), and Tier E (OpenFEMA NFIP across 259 tracts). All point-based Tiers C and D are scored against 2,000 deterministic valid-land and road-network controls frozen inside <code>benchmark/sf_v1</code>, with a 3-calibration / 2-untouched-holdout AR split.
           </p>
         </section>
 
         <section id="sec-nye2022" class="content-section">
           <h2>Dec 31, 2022 Historical Event Walkthrough</h2>
           <p>
-            During the Dec 31, 2022 Atmospheric River (<code>ar_20221231</code>; <code>88.8 mm</code> MRMS citywide mean, <code>113.8 mm</code> max, <code>424</code> valid-land DataSF 311 flood reports, <code>66</code> Tier C emergency incidents), SFINCS reproduces concentrated street ponding in historic urban bowls (Alemany, SOMA/Mission Bay, Bayview/Islais Creek, Cayuga corridor), capturing <strong><code>58.73%</code></strong> of 311 reports within <code>25 m</code> (<code>1.790&times;</code> lift over random controls, <code>ROC-AUC = 0.6463</code>) and <strong><code>56.06%</code></strong> of Tier C emergency calls (<code>1.568&times;</code> lift, <code>AUC = 0.6362</code>), with Presidio tide RMSE of <code>0.0014 m</code>.
+            During the Dec 31, 2022 Atmospheric River (<code>ar_20221231</code>; 88.8 mm MRMS citywide mean, 113.8 mm max, 424 valid-land DataSF 311 flood reports, 66 Tier C emergency incidents), SFINCS reproduces concentrated street ponding in historic urban bowls (Alemany, SOMA/Mission Bay, Bayview/Islais Creek, Cayuga corridor), capturing 58.73% of 311 reports within 25 m (1.790&times; lift over random controls, ROC-AUC 0.6463) and 56.06% of Tier C emergency calls (1.568&times; lift, AUC 0.6362), with Presidio tide RMSE of 0.0014 m.
           </p>
         </section>
 

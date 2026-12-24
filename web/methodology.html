@@ -92,7 +92,7 @@
 
     <main class="page-layout">
             <aside class="section-sidebar" aria-label="Paper sections">
-        <div class="sidebar-label">Methodology (v0.8.0)</div>
+        <div class="sidebar-label">Methodology</div>
         <nav class="section-nav">
           <a href="#sec-abstract">Abstract</a>
           <a href="#sec-intro">1. Introduction</a>
@@ -114,10 +114,10 @@
       <article class="doc-panel">
         <section id="sec-abstract" class="doc-hero">
           <h1>
-            Subgrid 2D Compound Pluvial&ndash;Coastal Flood Modeling and Multi-Tier Validation for San Francisco
+            Subgrid 2D Compound Pluvial, Fluvial, and Coastal Flood Modeling for the San Francisco Bay Area
           </h1>
           <p class="paper-meta">
-            Version 0.7.1 &middot; 10 Dec 2026
+            Version 0.8.0 &middot; 23 Dec 2026
           </p>
 
           <div class="abstract-box">
@@ -363,9 +363,9 @@
             <span class="equation-num">(5)</span>
           </div>
 
-                    <h4 id="sec-fluvial-pumps">Fluvial Inflows &amp; Pumped-Polder Drainage (v0.8+)</h4>
+                    <h4 id="sec-fluvial-pumps">Fluvial Inflows and Pumped-Polder Drainage</h4>
           <p>
-            For creek-fed Bay-margin watersheds whose contributing headwaters lie outside the urban mesh, upstream runoff is injected as native SFINCS point discharge boundaries (<code>sfincs.src</code> / <code>sfincs.dis</code>) anchored to USGS NWIS 15-minute stream gauges for historical hindcasts and FEMA FIS peak hydrographs for design storms (omitted in <em>Coast-Only</em> runs). Mechanically drained low-lying polders behind coastal levees are represented via SFINCS type-1 pump drainage structures (<code>sfincs.drn</code>, rated capacity in m&sup3;/s), with pumped-polder polygons excluded from Tier 1b gravity tide-locking.
+            For creek-fed Bay-margin watersheds whose contributing headwaters lie outside the urban mesh, upstream runoff is injected as SFINCS point discharge boundaries (<code>sfincs.src</code> / <code>sfincs.dis</code>) anchored to USGS NWIS 15-minute stream gauges for historical hindcasts and FEMA FIS peak hydrographs for design storms (omitted in Coast-Only runs). Mechanically drained low-lying polders behind coastal levees are represented via SFINCS type-1 pump drainage structures (<code>sfincs.drn</code>, rated capacity in m&sup3;/s), with pumped-polder polygons excluded from Tier 1b gravity tide-locking.
           </p>
 
           <h3 id="sec-validation-protocol">Multi-Tier QA, Validation &amp; Holdout Protocol</h3>
@@ -407,10 +407,10 @@
         <section id="sec-scorecard" class="content-section">
           <h2>Cross-Region Validation Scorecard</h2>
           <p>
-            Full per-region ablation, calibration, holdout, sensitivity, and hazard-decomposition tables are published in the <a href="./validation/">Regional Validation</a> case studies. Table 2 summarizes headline performance across both frozen Bay Area benchmarks in <code>v0.8.0</code>.
+            Full per-region ablation, calibration, holdout, sensitivity, and hazard-decomposition tables are published in the <a href="./validation/">Regional Validation</a> case studies. Table 2 summarizes headline metrics across both frozen Bay Area benchmarks.
           </p>
           <p class="table-caption">
-            <strong>Table 2.</strong> Cross-region validation scorecard for <code>v0.8.0</code> across San Francisco (<code>benchmark/sf_v1</code>) and San Francisquito Creek / East Palo Alto (<code>benchmark/sfc_epa_v1</code>).
+            <strong>Table 2.</strong> Cross-region validation summary across San Francisco (<code>benchmark/sf_v1</code>) and San Francisquito Creek / East Palo Alto (<code>benchmark/sfc_epa_v1</code>).
           </p>
           <div class="table-wrap">
             <table>
@@ -507,7 +507,7 @@
               <strong>Open-coast Pacific wave setup and runup.</strong> Coastal scenarios are still-water (tide plus surge); open-coast Pacific wave setup and runup along Ocean Beach, Fort Funston, and Baker Beach are not modeled, so coastal flooding there is likely underestimated (see <a href="https://www.usgs.gov/centers/pcmsc/science/coastal-storm-modeling-system-cosmos" target="_blank" rel="noopener noreferrer">USGS CoSMoS</a> / <a href="https://ourcoastourfuture.org/" target="_blank" rel="noopener noreferrer">Our Coast, Our Future</a>; future coupling via SFINCS SnapWave, Leijnse et al., 2021).
             </li>
             <li>
-              <strong>Pumped basins and coastal polders.</strong> East Palo Alto&rsquo;s O&rsquo;Connor Pump Station is modeled in <code>v0.8.0</code> as a SFINCS type-1 pump (<code>5.66 m&sup3;/s</code>), with pumped-polder polygons excluded from Tier 1b gravity tide-locking. Other Bay-margin pumped polders (such as Foster City and Bay Farm Island) and depressed urban sumps will be added as those corridors roll out in <code>v0.10&ndash;v0.14</code>.
+              <strong>Pumped basins and coastal polders.</strong> East Palo Alto's O'Connor Pump Station is modeled as a SFINCS type-1 pump (5.66 m&sup3;/s), with pumped-polder polygons excluded from Tier 1b gravity tide-locking. Other Bay-margin pumped polders (such as Foster City and Bay Farm Island) and depressed urban sumps are not yet modeled and will be added as those domains are built.
             </li>
           </ul>
 
