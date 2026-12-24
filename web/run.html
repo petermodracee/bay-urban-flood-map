@@ -61,8 +61,9 @@
           <h2>1. Prerequisites</h2>
           <ul>
             <li>Conda or Mamba using <code>conda-forge</code> packages only (do not mix <code>pip</code> geospatial binaries with conda packages).</li>
-            <li>Docker for running the <code>deltares/sfincs-cpu</code> solver image.</li>
+            <li>Docker for running the <code>deltares/sfincs-cpu</code> solver image (CPU-only; no GPU required).</li>
             <li>Node.js 22+ for building or previewing the Vite and MapLibre web viewer.</li>
+            <li>At least 16 GB RAM and 15&ndash;20 GB of free disk space to reproduce both regions (about 2&ndash;3 GB for the conda environment and Docker image, plus 5&ndash;8 GB per region for raw LiDAR/MRMS inputs, 2 m processed rasters, SFINCS NetCDF outputs, and exported COGs).</li>
           </ul>
           <pre class="code-block"><code>git clone https://github.com/petermodracee/bay-urban-flood-map.git
 cd bay-urban-flood-map
@@ -156,6 +157,9 @@ conda run -n bay-urban-flood-map python pipeline/04_export_cog.py \
 
         <section id="sec-runtime" class="content-section">
           <h2>4. Workstation Runtime Expectations</h2>
+          <p>
+            Runtimes below were measured on a standard 6-core / 12-thread desktop workstation (AMD Ryzen 5 5600X, 24 GB RAM, Linux) running <code>deltares/sfincs-cpu</code> in Docker with no GPU acceleration.
+          </p>
           <div class="table-wrap">
             <table>
               <thead>
