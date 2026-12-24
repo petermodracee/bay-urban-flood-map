@@ -99,12 +99,12 @@
     <text class="label-sub" x="601.0" y="442.0">Sunnyvale, San Jose, Milpitas</text>
   </g>
   <g id="legend" transform="translate(22, 468)">
-    <rect width="318" height="50" rx="8" fill="#ffffff" fill-opacity="0.95" stroke="#cbd5e1" stroke-width="1" />
+    <rect width="290" height="50" rx="8" fill="#ffffff" fill-opacity="0.95" stroke="#cbd5e1" stroke-width="1" />
     <rect x="14" y="18" width="14" height="14" rx="3" fill="#0284c7" stroke="#0369a1" stroke-width="1.5" />
     <text class="legend-text" x="34" y="29">Live now</text>
-    <rect x="102" y="18" width="14" height="14" rx="3" fill="#fde68a" stroke="#d97706" stroke-width="1.4" />
-    <text class="legend-text" x="122" y="29">Planned next</text>
-    <rect x="216" y="18" width="14" height="14" rx="3" fill="#e2e8f0" stroke="#64748b" stroke-width="1.2" stroke-dasharray="3 2" />
-    <text class="legend-text" x="236" y="29">Future</text>
+    <rect x="106" y="18" width="14" height="14" rx="3" fill="#fde68a" stroke="#d97706" stroke-width="1.4" />
+    <text class="legend-text" x="126" y="29">Planned</text>
+    <rect x="196" y="18" width="14" height="14" rx="3" fill="#e2e8f0" stroke="#64748b" stroke-width="1.2" stroke-dasharray="3 2" />
+    <text class="legend-text" x="216" y="29">Future</text>
   </g>
 </svg>
