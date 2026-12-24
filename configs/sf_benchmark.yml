@@ -146,7 +146,7 @@ terrain_prep:
   nodata_value: -9999.0
 
 sfincs_model:
-  docker_image: "deltares/sfincs-cpu:latest"
+  docker_image: "deltares/sfincs-cpu@sha256:bc36a254a66174bd77a85d8a86e45a5b9289b5ceee6f288fc994c4bcd9c93734"
   reference_time_utc: "2020-01-01T00:00:00"
   drainage_rate_mm_hr: 5.0
   dtout_s: 3600.0

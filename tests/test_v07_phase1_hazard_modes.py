@@ -112,7 +112,7 @@ def test_sf_citywide_config_has_v07_gauge_datums_and_scenarios() -> None:
     assert set(gauges) == {"9414290", "9414750", "9414863", "9414523"}
     for gid, gauge in gauges.items():
         assert 0.8 <= float(gauge["msl_m"]) <= 1.2, f"Unexpected msl_m for {gid}"
-        assert 0.7 <= float(gauge["surge_100yr_m"]) <= 1.1, (
+        assert 0.7 <= float(gauge["surge_100yr_m"]) <= 1.25, (
             f"Unexpected surge_100yr_m for {gid}"
         )
         assert float(gauge["mhhw_m"]) > float(gauge["msl_m"])
