@@ -51,8 +51,24 @@ To test whether `bay-urban-flood-map` generalizes from San Francisco's combined-
 
 ---
 
-## 4. Pre-Run DEM QA Audit & Known Limitations
+## 4. Tier D Civic 311 Street-Level Validation (Menlo Park SeeClickFix, `n = 125`)
+
+To independently test neighborhood pluvial & street-level flooding beyond FEMA NFHL and tract-level NFIP claims, we queried the public **SeeClickFix API v2** (*ACT Menlo Park*) across `2020–2025` (including all 4 AR storm windows), filtering `2,177` raw municipal issues down to **`135` strict flooding / standing-water / clogged-storm-drain reports** (`125` on valid land inside `benchmark/sfc_epa_v1`), scored against `2,000` deterministic valid-land controls sampled within the Menlo Park reporting footprint (`>= 0.05 m` depth threshold):
+
+| Configuration | `100yr_slr0ft` (`25 m` Cap / Lift / AUC) | `100yr_rain` (`25 m` Cap / Lift / AUC) | `ar_20221231` (`25 m` Cap / Lift / AUC) | `ar_20230109` (`25 m` Cap / Lift / AUC) |
+| :--- | :---: | :---: | :---: | :---: |
+| **`bare_earth` Null Baseline** | `87.20% / 1.068x / 0.5630` | — | — | — |
+| **Zero-Shot (`v0.7` SF physics: no fluvial/pumps)** | `76.80% / 1.246x / 0.6033` | `76.80% / 1.246x / 0.6032` | `18.40% / 1.076x / 0.5752` | `0.00% / 0.000x / 0.4993` |
+| **Fluvial + Pumps + `Tier 0` (`5.0 mm/hr`)** *(Selected)* | **`88.80% / 1.236x / 0.6639`** | **`88.80% / 1.249x / 0.6682`** | **`72.00% / 1.575x / 0.6619`** | **`37.60% / 2.022x / 0.6018`** |
+| **Fluvial + Pumps + rate-matched `Tier 1a`** | `88.80% / 1.257x / 0.6586` | `88.80% / 1.282x / 0.6623` | `63.20% / 1.484x / 0.6278` | `33.60% / 1.867x / 0.5737` |
+| **Fluvial + Pumps + rate-matched `Tier 1b` (+ polder excl.)** | `88.80% / 1.254x / 0.6603` | `88.80% / 1.275x / 0.6629` | `64.00% / 1.490x / 0.6291` | `33.60% / 1.877x / 0.5702` |
+
+*Key finding:* Street-level civic reports show an **even stronger** separation in favor of **Fluvial + Pumps + `Tier 0`** than FEMA/NFIP alone: on `ar_20221231`, `25 m` capture jumps from `18.40%` (zero-shot) to **`72.00%`** (`1.575x` lift, `ROC-AUC = 0.6619`), beating rate-matched `Tier 1a` (`63.20%`, `AUC 0.6278`) and `Tier 1b` (`64.00%`, `AUC 0.6291`) by **`+8.0` to `+8.8 pp`** capture and **`+0.033` to `+0.034` AUC**. On `ar_20230109`, `Tier 0` achieves **`2.022x` lift** (`AUC 0.6018`) vs `Tier 1a/1b` (`0.5737 / 0.5702`).
+
+---
+
+## 5. Pre-Run DEM QA Audit & Known Limitations
 
 - **Hydro-Enforcement QA (`data/processed/sfc_epa/sfc_epa_terrain_audit.json`):** `1,895` SFEI shoreline defense segments enforced upward-only (`65,090` pixels raised, `max_raise = 4.64 m`); `55` creek bridge crossings carved along San Francisquito Creek and tributaries (`14,905` pixels, `max_carve = 8.17 m`), with `1` residual bridge spike near the southern domain edge (`y = 4141750`, Matadero Creek edge).
 - **Tier 2 Storm-Drain GIS:** Not included in `v0.8.0` because Palo Alto's open portal requires an API key / restricts detailed pipe inverts and East Palo Alto / Menlo Park storm-drain GIS is fragmented across jurisdictions.
-- **Tier D Street-Level 311:** Unlike San Francisco's unified DataSF 311 API, the `sfc_epa` domain spans two counties and three municipalities without a unified public historical 311 flood-complaint feed; quantitative validation therefore anchors on Tier A (USGS `11164500` + NOAA `9414523`), Tier B (FEMA NFHL SFHA), and Tier E (OpenFEMA NFIP across 46 tracts).
+- **Tier D Street-Level 311 Coverage:** Populated for Menlo Park via **SeeClickFix API v2** (`n = 125` valid-land flood/drain reports). An authenticated **PaloAlto311** fetcher (`PALOALTO_API_KEY` + `PALOALTO_311_GUID` via `.env`) is wired and unit-tested in `pipeline/00_fetch_data.py`, but Palo Alto's legacy Junar portal (`data.paloalto.gov`) is an archived `2015–2018` catalog whose `api.data.paloalto.gov` host no longer resolves in DNS; East Palo Alto has no public 311 incident API.

@@ -80,6 +80,13 @@
 
 ---
 
+## Phase 5b: Tier D Civic 311 Street-Level Validation (`SeeClickFix` + `PaloAlto311`)
+- [x] Add `.env.example` template (and `!.env.example` in `.gitignore`) plus authenticated `PaloAlto311` (`PALOALTO_API_KEY` + `PALOALTO_311_GUID`) and unauthenticated Menlo Park `SeeClickFix` API v2 flood/storm-drain fetchers to `pipeline/00_fetch_data.py` with offline unit tests (`tests/test_v08_phase5b_tierd_civic.py`).
+- [x] Add city-footprint-matched Tier D civic 311 scoring (`0 m / 25 m / 50 m` capture, lift, `ROC-AUC`) to `pipeline/03_validate_sfc_epa.py` and score `bare_earth` null, zero-shot, `Tier 0`, `Tier 1a`, and `Tier 1b` across `100yr_slr0ft`, `100yr_rain`, and all 4 ARs (`n = 125` valid-land Menlo Park SeeClickFix reports).
+- [x] Publish Tier D civic validation results (and PaloAlto311 archive status) in `docs/reports/sfc_epa_v08_pilot_report.md` and `web/methodology.html`.
+
+---
+
 ## Phase 6: Cloudflare R2 (`v0.8.0/`), Pages Publish & Zenodo DOI Release
 - [ ] Upload `sfc_epa` COGs, GeoJSONs, per-region `manifest.json`, and top-level `regions.json` to Cloudflare R2 under `v0.8.0/` (`deploy/upload_r2.sh`) and update `latest.json` (keeping `sf_citywide` `v0.7.0/` assets intact/linked).
 - [ ] Deploy `web/` to Cloudflare Pages and verify live HTTP `Range` / CORS streaming with both San Francisco and San Francisquito / East Palo Alto visible simultaneously across all three hazard modes (plus "Jump to" presets and click-to-query in both regions).

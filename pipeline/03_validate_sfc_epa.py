@@ -21,6 +21,7 @@ import xarray as xr
 import yaml
 from rasterio.transform import Affine, from_origin
 from scipy import stats
+from scipy.ndimage import maximum_filter
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CONFIG = REPO_ROOT / "configs" / "sfc_epa.yml"
@@ -156,6 +157,142 @@ def compute_stream_gauge_metrics(
         "mae_m": round(mae, 4) if math.isfinite(mae) else None,
         "bias_m": round(bias, 4) if math.isfinite(bias) else None,
     }
+
+
+def _roc_auc_mann_whitney(pos: np.ndarray, neg: np.ndarray) -> float | None:
+    """Compute ROC-AUC from positive and negative continuous scores via average ranks."""
+    n_pos = int(pos.size)
+    n_neg = int(neg.size)
+    if n_pos == 0 or n_neg == 0:
+        return None
+    combined = np.concatenate([pos, neg])
+    ranks = stats.rankdata(combined)
+    u_pos = float(np.sum(ranks[:n_pos]) - n_pos * (n_pos + 1) / 2.0)
+    return u_pos / float(n_pos * n_neg)
+
+
+def score_civic_311_reports(
+    depth_m: np.ndarray,
+    valid_land_mask: np.ndarray,
+    transform: Affine,
+    points_utm_xy: np.ndarray,
+    radii_m: tuple[int, ...] = (0, 25, 50),
+    depth_threshold_m: float = 0.05,
+    nodata_value: float = -9999.0,
+    pad_m: float = 200.0,
+    n_controls: int = 2000,
+    seed: int = 42,
+) -> dict[str, Any]:
+    """Score modeled flood depth against geocoded Tier D civic 311 flood/drain reports.
+
+    Controls are sampled deterministically from valid land inside the reporting
+    footprint bbox (+pad_m) so municipalities without public 311 feeds do not
+    bias the control baseline.
+    """
+    h, w = valid_land_mask.shape
+    pixel_m = abs(float(transform.a))
+    clean_depth = np.where(
+        np.isfinite(depth_m) & (depth_m != nodata_value) & (depth_m > 0.0),
+        depth_m,
+        0.0,
+    )
+
+    pts = np.asarray(points_utm_xy, dtype=np.float64)
+    if pts.ndim != 2 or pts.shape[0] == 0 or pts.shape[1] < 2:
+        return {"n_points": 0, "n_controls": 0, "radii": {}}
+
+    pt_r_list: list[int] = []
+    pt_c_list: list[int] = []
+    pt_x_list: list[float] = []
+    pt_y_list: list[float] = []
+    for x_val, y_val in pts[:, :2]:
+        r_i, c_i = rasterio.transform.rowcol(transform, float(x_val), float(y_val))
+        if 0 <= r_i < h and 0 <= c_i < w and valid_land_mask[r_i, c_i]:
+            pt_r_list.append(int(r_i))
+            pt_c_list.append(int(c_i))
+            pt_x_list.append(float(x_val))
+            pt_y_list.append(float(y_val))
+
+    if not pt_r_list:
+        return {"n_points": 0, "n_controls": 0, "radii": {}}
+
+    pt_r = np.asarray(pt_r_list, dtype=np.int64)
+    pt_c = np.asarray(pt_c_list, dtype=np.int64)
+    xmin = min(pt_x_list) - pad_m
+    xmax = max(pt_x_list) + pad_m
+    ymin = min(pt_y_list) - pad_m
+    ymax = max(pt_y_list) + pad_m
+
+    rows_all, cols_all = np.where(valid_land_mask)
+    cx_all, cy_all = rasterio.transform.xy(transform, rows_all, cols_all)
+    cx_arr = np.asarray(cx_all, dtype=np.float64)
+    cy_arr = np.asarray(cy_all, dtype=np.float64)
+    in_footprint = (
+        (cx_arr >= xmin) & (cx_arr <= xmax) & (cy_arr >= ymin) & (cy_arr <= ymax)
+    )
+    cand_idx = np.where(in_footprint)[0]
+    if cand_idx.size == 0:
+        return {"n_points": int(pt_r.size), "n_controls": 0, "radii": {}}
+
+    rng = np.random.default_rng(seed)
+    take = min(int(n_controls), int(cand_idx.size))
+    chosen = rng.choice(cand_idx, size=take, replace=False)
+    ctrl_r = rows_all[chosen]
+    ctrl_c = cols_all[chosen]
+
+    radii_out: dict[str, dict[str, Any]] = {}
+    for rad_m in radii_m:
+        if rad_m <= 0:
+            grid = clean_depth
+        else:
+            rad_px = max(1, round(float(rad_m) / max(pixel_m, 1e-6)))
+            grid = maximum_filter(clean_depth, size=2 * rad_px + 1)
+        pos = grid[pt_r, pt_c]
+        neg = grid[ctrl_r, ctrl_c]
+        cap = float(np.mean(pos >= depth_threshold_m))
+        base = float(np.mean(neg >= depth_threshold_m))
+        lift = cap / base if base > 0.0 else 0.0
+        auc = _roc_auc_mann_whitney(pos, neg)
+        radii_out[f"{int(rad_m)}m"] = {
+            "capture_pct": round(cap * 100.0, 2),
+            "control_base_pct": round(base * 100.0, 2),
+            "lift": round(lift, 3),
+            "roc_auc": round(auc, 4) if auc is not None else None,
+        }
+
+    return {
+        "n_points": int(pt_r.size),
+        "n_controls": int(ctrl_r.size),
+        "depth_threshold_m": float(depth_threshold_m),
+        "radii": radii_out,
+    }
+
+
+def _load_civic_311_points_utm(
+    cfg: dict[str, Any], project_crs: str
+) -> dict[str, gpd.GeoDataFrame]:
+    """Load any configured Tier D civic 311 GeoJSON files in project_crs."""
+    sources_cfg = (cfg.get("validation") or {}).get("sources") or {}
+    loaded: dict[str, gpd.GeoDataFrame] = {}
+    for key, label in [
+        ("civic_311_seeclickfix_file", "seeclickfix"),
+        ("civic_311_paloalto_file", "paloalto_311"),
+    ]:
+        raw = sources_cfg.get(key)
+        if not raw:
+            continue
+        p = Path(str(raw))
+        if not p.is_absolute():
+            p = REPO_ROOT / p
+        if not p.exists():
+            continue
+        gdf = gpd.read_file(p)
+        if gdf.empty:
+            continue
+        if gdf.crs is None:
+            gdf = gdf.set_crs("EPSG:4326")
+        loaded[label] = gdf.to_crs(project_crs)
+    return loaded
 
 
 def _downscale_and_save(
@@ -339,6 +476,7 @@ def validate_sfc_epa(
     stream_gauges = cfg["project"].get("stream_gauges") or []
     primary_sg = stream_gauges[0] if stream_gauges else None
     ar_events: list[dict[str, Any]] = []
+    ar_depth_by_scen: dict[str, np.ndarray] = {}
     for ev in cfg["validation"]["hindcast_ensemble"]:
         ev_id = str(ev["id"])
         scen_id = str(ev["scenario"])
@@ -358,6 +496,7 @@ def validate_sfc_epa(
             nodata_value,
             out_tif,
         )
+        ar_depth_by_scen[scen_id] = depth_m
         valid_depths = depth_m[
             valid_land_mask & (depth_m != nodata_value) & np.isfinite(depth_m)
         ]
@@ -401,6 +540,33 @@ def validate_sfc_epa(
             }
         )
 
+    # --- Tier D Civic 311 Street-Level Validation (SeeClickFix + PaloAlto311) ---
+    civic_gdfs = _load_civic_311_points_utm(cfg, project_crs)
+    tier_d_civic: dict[str, Any] = {}
+    if civic_gdfs:
+        all_depth_by_scen = {**depth_by_scen, **ar_depth_by_scen}
+        combined_gdf = gpd.GeoDataFrame(
+            pd.concat(list(civic_gdfs.values()), ignore_index=True),
+            crs=project_crs,
+        )
+        sources_to_score: dict[str, gpd.GeoDataFrame] = {**civic_gdfs}
+        if len(civic_gdfs) > 1:
+            sources_to_score["combined"] = combined_gdf
+        for src_name, gdf in sources_to_score.items():
+            pts_xy = np.column_stack(
+                [gdf.geometry.x.to_numpy(), gdf.geometry.y.to_numpy()]
+            )
+            tier_d_civic[src_name] = {
+                scen_id: score_civic_311_reports(
+                    depth_m=d_arr,
+                    valid_land_mask=valid_land_mask,
+                    transform=dst_transform,
+                    points_utm_xy=pts_xy,
+                    nodata_value=nodata_value,
+                )
+                for scen_id, d_arr in all_depth_by_scen.items()
+            }
+
     payload: dict[str, Any] = {
         "benchmark_version": benchmark_dir.name,
         "region_id": str(cfg["project"].get("region_id", "sfc_epa")),
@@ -408,6 +574,7 @@ def validate_sfc_epa(
         "runs_dir": str(actual_runs_dir),
         "generated_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "tier_b_fema_nfhl": tier_b_results,
+        "tier_d_civic_311": tier_d_civic,
         "tier_e_nfip": tier_e_results,
         "ar_events": ar_events,
     }
