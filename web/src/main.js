@@ -5,7 +5,8 @@ import {
 	locationValues,
 	setColorFunction,
 } from "@geomatico/maplibre-cog-protocol";
-import { resolveDataAssetUrl, resolveManifestUrl } from "./dataUrls.js";
+import maplibreglWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
+import { resolveDataAssetUrl } from "./dataUrls.js";
 import {
 	createFloodColorRamp,
 	formatDepth,
@@ -14,6 +15,13 @@ import {
 	isDryOrNoData,
 	isValidElevation,
 } from "./floodColors.js";
+import {
+	buildDomainOutlinesGeoJson,
+	computeCombinedSummaryStats,
+	findRegionAtLngLat,
+	loadRegionsCatalog,
+	resolveRegionScenario,
+} from "./multiRegion.js";
 import {
 	buildGeocoderUrl,
 	computePointAttribution,
@@ -29,7 +37,6 @@ import {
 	getRainBoundaryLabel,
 	getScenarioMode,
 	groupAvailableEventsForMode,
-	HOTSPOTS,
 	hasDeltaForSelection,
 	hasSynergyForSelection,
 	isEmptyScenario,
@@ -59,9 +66,14 @@ const BRIDGES_CASING_LAYER_ID = "basemap-bridges-casing";
 const BRIDGES_DECK_LAYER_ID = "basemap-bridges-deck";
 const FLOOD_SOURCE_ID = "flood-cog";
 const FLOOD_LAYER_ID = "flood-depth-layer";
+const DOMAIN_OUTLINES_SOURCE_ID = "region-domain-outlines";
+const DOMAIN_OUTLINES_LAYER_ID = "region-domain-outlines-line";
 const BENCHMARK_SOURCE_ID = "sfpuc-benchmark";
 const BENCHMARK_FILL_LAYER_ID = "sfpuc-benchmark-fill";
 const BENCHMARK_LINE_LAYER_ID = "sfpuc-benchmark-line";
+const FEMA_BENCHMARK_SOURCE_ID = "fema-benchmark";
+const FEMA_BENCHMARK_FILL_LAYER_ID = "fema-benchmark-fill";
+const FEMA_BENCHMARK_LINE_LAYER_ID = "fema-benchmark-line";
 const FLOODS_311_SOURCE_ID = "sf-311-floods";
 const FLOODS_311_LAYER_ID = "sf-311-floods-circle";
 const TIER_C_SOURCE_ID = "sf-tier-c-closures";
@@ -76,7 +88,8 @@ const panelSubtitleEl = document.getElementById("panel-subtitle");
 const searchForm = document.getElementById("search-form");
 const searchInput = document.getElementById("search-input");
 const searchResultsEl = document.getElementById("search-results");
-const hotspotChipsEl = document.getElementById("hotspot-chips");
+const regionJumpGroupEl = document.getElementById("region-jump-group");
+const regionJumpChipsEl = document.getElementById("region-jump-chips");
 const modeRainBtn = document.getElementById("mode-rain-btn");
 const modeCompoundBtn = document.getElementById("mode-compound-btn");
 const modeCoastBtn = document.getElementById("mode-coast-btn");
@@ -99,6 +112,8 @@ const elevatedBridgesToggle = document.getElementById(
 	"elevated-bridges-toggle",
 );
 const benchmarkToggle = document.getElementById("benchmark-toggle");
+const femaBenchmarkRow = document.getElementById("fema-benchmark-row");
+const femaBenchmarkToggle = document.getElementById("fema-benchmark-toggle");
 const floods311Toggle = document.getElementById("floods-311-toggle");
 const floods311Label = document.getElementById("floods-311-label");
 const tierCToggle = document.getElementById("tier-c-toggle");
@@ -126,11 +141,16 @@ let selectedSlrFt = initialHash.slrFt ?? 0;
 let selectedMetric = initialHash.metric ?? "depth";
 let activeScenario = null;
 let activeCogUrl = null;
+let loadedRegions = [];
+let regionsDefaultCamera = { center: [-122.28, 37.62], zoom: 9.8 };
+let mountedFloodLayerIds = [];
+let activeRegionEntries = [];
 let currentOpacity = Number(opacitySlider.value) / 100;
 let mapLoaded = false;
 let tierAGeoJsonCache = null;
 const geojsonCache = new Map();
 
+maplibregl.setWorkerUrl(maplibreglWorkerUrl);
 maplibregl.addProtocol("cog", cogProtocol);
 
 let activeDemCogUrl = null;
@@ -963,21 +983,32 @@ function applyScenario(scenario) {
 		return;
 	}
 
-	const cogUrl = resolveDataUrl(scenario.url);
-	setColorFunction(cogUrl, createFloodColorRamp(scenario.metric));
+	const selection = {
+		mode: selectedMode,
+		storm: selectedMode === "coast" ? selectedCoastalEvent : selectedStorm,
+		coastalTier: selectedMode === "coast" ? selectedCoastalEvent : undefined,
+		slrFt: selectedSlrFt,
+		metric: selectedMetric,
+	};
 
+	// Remove previous single or multi-region flood layers
+	for (const layerId of mountedFloodLayerIds) {
+		const srcId = layerId.replace("flood-depth-layer", "flood-cog");
+		if (map.getLayer(layerId)) {
+			map.removeLayer(layerId);
+		}
+		if (map.getSource(srcId)) {
+			map.removeSource(srcId);
+		}
+	}
 	if (map.getLayer(FLOOD_LAYER_ID)) {
 		map.removeLayer(FLOOD_LAYER_ID);
 	}
 	if (map.getSource(FLOOD_SOURCE_ID)) {
 		map.removeSource(FLOOD_SOURCE_ID);
 	}
-
-	map.addSource(FLOOD_SOURCE_ID, {
-		type: "raster",
-		url: `cog://${cogUrl}`,
-		tileSize: 256,
-	});
+	mountedFloodLayerIds = [];
+	activeRegionEntries = [];
 
 	const beforeId = map.getLayer(HIGHWAYS_OVERLAY_LAYER_ID)
 		? HIGHWAYS_OVERLAY_LAYER_ID
@@ -985,20 +1016,68 @@ function applyScenario(scenario) {
 			? BENCHMARK_FILL_LAYER_ID
 			: findFirstLabelLayerId(map);
 
-	map.addLayer(
-		{
-			id: FLOOD_LAYER_ID,
+	const regionsToMount =
+		loadedRegions.length > 0
+			? loadedRegions
+			: [
+					{
+						id: "default",
+						label: "San Francisco",
+						scenarios: allScenarios,
+						overlays: manifestOverlays,
+					},
+				];
+
+	for (const region of regionsToMount) {
+		const regScenario =
+			loadedRegions.length > 1
+				? resolveRegionScenario(region, selection)
+				: scenario;
+		if (!regScenario) {
+			continue;
+		}
+		const regCogUrl = resolveDataUrl(regScenario.url);
+		setColorFunction(regCogUrl, createFloodColorRamp(regScenario.metric));
+		const srcId =
+			loadedRegions.length > 1 ? `flood-cog-${region.id}` : FLOOD_SOURCE_ID;
+		const layerId =
+			loadedRegions.length > 1
+				? `flood-depth-layer-${region.id}`
+				: FLOOD_LAYER_ID;
+
+		map.addSource(srcId, {
 			type: "raster",
-			source: FLOOD_SOURCE_ID,
-			paint: {
-				"raster-opacity": currentOpacity,
+			url: `cog://${regCogUrl}`,
+			tileSize: 256,
+		});
+		map.addLayer(
+			{
+				id: layerId,
+				type: "raster",
+				source: srcId,
+				paint: {
+					"raster-opacity": currentOpacity,
+				},
 			},
-		},
-		beforeId,
-	);
+			beforeId,
+		);
+		mountedFloodLayerIds.push(layerId);
+		activeRegionEntries.push({
+			region,
+			scenario: regScenario,
+			cogUrl: regCogUrl,
+		});
+	}
 
 	activeScenario = scenario;
-	activeCogUrl = cogUrl;
+	activeCogUrl = activeRegionEntries[0]?.cogUrl ?? resolveDataUrl(scenario.url);
+	const combinedStats =
+		activeRegionEntries.length > 1
+			? computeCombinedSummaryStats(activeRegionEntries)
+			: null;
+	if (combinedStats) {
+		syncScenarioStatsUi({ ...scenario, ...combinedStats });
+	}
 	renderLegend(scenario.metric);
 	setStatus("Click any flooded cell to query depth.");
 }
@@ -1101,11 +1180,57 @@ function handleSelectionChange() {
 	syncUrlHash();
 }
 
+async function fetchMergedRegionOverlayGeoJson(
+	overlayKey,
+	fallbackUrl,
+	urlPredicate = null,
+) {
+	const urls = [];
+	for (const region of loadedRegions) {
+		const url = region?.overlays?.[overlayKey]?.url;
+		if (url && (!urlPredicate || urlPredicate(url)) && !urls.includes(url)) {
+			urls.push(url);
+		}
+	}
+	if (urls.length === 0) {
+		const singleUrl = manifestOverlays?.[overlayKey]?.url ?? fallbackUrl;
+		if (singleUrl && (!urlPredicate || urlPredicate(singleUrl))) {
+			urls.push(singleUrl);
+		}
+	}
+	if (urls.length === 0) {
+		return null;
+	}
+	const results = await Promise.all(
+		urls.map(async (u) => {
+			try {
+				return await fetchGeoJsonCached(u);
+			} catch {
+				return null;
+			}
+		}),
+	);
+	const mergedFeatures = [];
+	for (const gj of results) {
+		if (Array.isArray(gj?.features)) {
+			mergedFeatures.push(...gj.features);
+		}
+	}
+	if (mergedFeatures.length === 0) {
+		return null;
+	}
+	return { type: "FeatureCollection", features: mergedFeatures };
+}
+
 async function initTopoContoursOverlay(beforeId) {
-	const url =
-		manifestOverlays?.topo_contours?.url ?? "sf_topo_contours.geojson";
 	try {
-		const geojson = await fetchGeoJsonCached(url);
+		const geojson = await fetchMergedRegionOverlayGeoJson(
+			"topo_contours",
+			"sf_topo_contours.geojson",
+		);
+		if (!geojson) {
+			return;
+		}
 		if (!map.getSource(TOPO_CONTOURS_SOURCE_ID)) {
 			map.addSource(TOPO_CONTOURS_SOURCE_ID, {
 				type: "geojson",
@@ -1163,11 +1288,15 @@ async function initTopoContoursOverlay(beforeId) {
 }
 
 async function initBenchmarkOverlay(beforeId) {
-	const url =
-		manifestOverlays?.tier_b_benchmark?.url ??
-		"sf_sfpuc_100yr_benchmark.geojson";
 	try {
-		const geojson = await fetchGeoJsonCached(url);
+		const geojson = await fetchMergedRegionOverlayGeoJson(
+			"tier_b_benchmark",
+			"sf_sfpuc_100yr_benchmark.geojson",
+			(u) => !/fema/i.test(u),
+		);
+		if (!geojson) {
+			throw new Error("No SFPUC benchmark GeoJSON available");
+		}
 		map.addSource(BENCHMARK_SOURCE_ID, {
 			type: "geojson",
 			data: geojson,
@@ -1205,17 +1334,77 @@ async function initBenchmarkOverlay(beforeId) {
 		benchmarkToggle.disabled = true;
 		benchmarkToggle.title = "SFPUC benchmark GeoJSON not found in /data/";
 	}
+
+	// Distinct FEMA NFHL 100-Yr Floodplain (Fluvial & Coastal) overlay
+	if (femaBenchmarkToggle) {
+		try {
+			const femaGeojson = await fetchMergedRegionOverlayGeoJson(
+				"tier_b_benchmark",
+				null,
+				(u) => /fema/i.test(u),
+			);
+			if (!femaGeojson) {
+				if (femaBenchmarkRow) {
+					femaBenchmarkRow.hidden = true;
+				}
+				return;
+			}
+			map.addSource(FEMA_BENCHMARK_SOURCE_ID, {
+				type: "geojson",
+				data: femaGeojson,
+			});
+			const femaVis = femaBenchmarkToggle.checked ? "visible" : "none";
+			map.addLayer(
+				{
+					id: FEMA_BENCHMARK_FILL_LAYER_ID,
+					type: "fill",
+					source: FEMA_BENCHMARK_SOURCE_ID,
+					layout: { visibility: femaVis },
+					paint: {
+						"fill-color": "#14b8a6",
+						"fill-opacity": 0.16,
+					},
+				},
+				beforeId,
+			);
+			map.addLayer(
+				{
+					id: FEMA_BENCHMARK_LINE_LAYER_ID,
+					type: "line",
+					source: FEMA_BENCHMARK_SOURCE_ID,
+					layout: { visibility: femaVis },
+					paint: {
+						"line-color": "#14b8a6",
+						"line-width": 1.6,
+						"line-dasharray": [2, 1.5],
+					},
+				},
+				beforeId,
+			);
+			if (femaBenchmarkRow) {
+				femaBenchmarkRow.hidden = false;
+			}
+		} catch {
+			if (femaBenchmarkRow) {
+				femaBenchmarkRow.hidden = true;
+			}
+		}
+	}
 }
 
 async function initTierENfipOverlay(beforeId) {
 	if (!tierEToggle) {
 		return;
 	}
-	const entry = manifestOverlays?.tier_e_nfip;
-	const url = entry?.url ?? "sf_tier_e_nfip_tracts.geojson";
 	try {
-		const geojson = await fetchGeoJsonCached(url);
-		const count = entry?.count ?? geojson?.features?.length ?? 0;
+		const geojson = await fetchMergedRegionOverlayGeoJson(
+			"tier_e_nfip",
+			"sf_tier_e_nfip_tracts.geojson",
+		);
+		if (!geojson) {
+			throw new Error("No NFIP GeoJSON available");
+		}
+		const count = geojson?.features?.length ?? 0;
 		if (tierELabel) {
 			tierELabel.textContent = `FEMA NFIP Claims (${count} tracts)`;
 		}
@@ -1293,13 +1482,16 @@ function initPointLayer(sourceId, layerId, paint, beforeId) {
 }
 
 async function initTierAOverlay(beforeId) {
-	const tierAInfo = manifestOverlays?.tier_a_gauges;
-	if (!tierAInfo?.url) {
-		tierAToggle.disabled = true;
-		return;
-	}
 	try {
-		tierAGeoJsonCache = await fetchGeoJsonCached(tierAInfo.url);
+		const geojson = await fetchMergedRegionOverlayGeoJson(
+			"tier_a_gauges",
+			null,
+		);
+		if (!geojson) {
+			tierAToggle.disabled = true;
+			return;
+		}
+		tierAGeoJsonCache = geojson;
 		initPointLayer(
 			TIER_A_SOURCE_ID,
 			TIER_A_LAYER_ID,
@@ -1360,22 +1552,46 @@ async function queryFloodDepthAt(lngLat) {
 	}
 	const { lng, lat } = lngLat;
 	const zoom = Math.round(map.getZoom());
-	const labelHtml = `<strong>${escapeHtml(activeScenario.label)}</strong>`;
-	const mode = getScenarioMode(activeScenario);
-	const demCogUrl = manifestOverlays?.dem_cog?.url ?? null;
+
+	// Route click-to-query by [lng, lat] bounding box when multiple regions are loaded
+	const matchedRegion =
+		loadedRegions.length > 1 ? findRegionAtLngLat(loadedRegions, lngLat) : null;
+	const matchedEntry = matchedRegion
+		? activeRegionEntries.find((e) => e.region.id === matchedRegion.id)
+		: activeRegionEntries[0];
+
+	if (loadedRegions.length > 1 && !matchedEntry) {
+		return;
+	}
+
+	const targetScenario = matchedEntry?.scenario ?? activeScenario;
+	const targetCogUrl = matchedEntry?.cogUrl ?? activeCogUrl;
+	const targetScenarios = matchedEntry?.region?.scenarios ?? allScenarios;
+	const targetOverlays = matchedEntry?.region?.overlays ?? manifestOverlays;
+	const regionBadge =
+		loadedRegions.length > 1 && matchedEntry?.region?.label
+			? `<div class="popup-region-label">${escapeHtml(matchedEntry.region.label)}</div>`
+			: "";
+
+	const labelHtml = `${regionBadge}<strong>${escapeHtml(targetScenario.label)}</strong>`;
+	const mode = getScenarioMode(targetScenario);
+	const demCogUrl = targetOverlays?.dem_cog?.url ?? null;
 
 	try {
 		const [values, groundVal] = await Promise.all([
-			locationValues(activeCogUrl, { latitude: lat, longitude: lng }, zoom),
+			locationValues(targetCogUrl, { latitude: lat, longitude: lng }, zoom),
 			sampleCogDepth(demCogUrl, lat, lng, zoom),
 		]);
 		const depth = values?.[0];
 
 		if (mode === "compound") {
-			const companions = findCompanionScenarios(allScenarios, activeScenario);
+			const companions = findCompanionScenarios(
+				targetScenarios,
+				targetScenario,
+			);
 			if (companions.rain || companions.coast) {
 				const compoundDepthPromise =
-					activeScenario.metric === "depth"
+					targetScenario.metric === "depth"
 						? Promise.resolve(depth)
 						: sampleCogDepth(companions.compoundDepth?.url, lat, lng, zoom);
 				const [compVal, rainVal, coastVal] = await Promise.all([
@@ -1391,11 +1607,11 @@ async function queryFloodDepthAt(lngLat) {
 				});
 
 				let headlineHtml = "";
-				if (activeScenario.metric === "delta") {
+				if (targetScenario.metric === "delta") {
 					headlineHtml = isDryOrNoData(depth)
 						? "Added SLR depth: Dry / below 2 in (0.05 m)"
 						: `Added SLR depth: <strong>${formatDepth(depth)}</strong>`;
-				} else if (activeScenario.metric === "synergy") {
+				} else if (targetScenario.metric === "synergy") {
 					headlineHtml = isDryOrNoData(depth)
 						? "Compound synergy: None (&lt; 2 in / 0.05 m)"
 						: `Compound synergy: <strong>${formatDepth(depth)}</strong>`;
@@ -1426,16 +1642,16 @@ async function queryFloodDepthAt(lngLat) {
 		}
 
 		const prefix =
-			activeScenario.metric === "delta"
+			targetScenario.metric === "delta"
 				? "Added SLR depth:"
-				: activeScenario.metric === "synergy"
+				: targetScenario.metric === "synergy"
 					? "Compound synergy:"
 					: "Max flood depth:";
 		const dry = isDryOrNoData(depth);
 		const bodyHtml = dry
 			? "Dry / below 2 in (0.05 m)"
 			: `${prefix} <strong>${formatDepth(depth)}</strong>`;
-		const wseDepth = !dry && activeScenario.metric === "depth" ? depth : 0;
+		const wseDepth = !dry && targetScenario.metric === "depth" ? depth : 0;
 		const elevHtml = formatElevationBlock(groundVal, wseDepth);
 
 		popup
@@ -1449,27 +1665,6 @@ async function queryFloodDepthAt(lngLat) {
 				"Unable to query COG (ensure local assets exist in <code>data/web_outputs/</code>).",
 			)
 			.addTo(map);
-	}
-}
-
-function initHotspots() {
-	if (!hotspotChipsEl) {
-		return;
-	}
-	hotspotChipsEl.replaceChildren();
-	for (const spot of HOTSPOTS) {
-		const btn = document.createElement("button");
-		btn.type = "button";
-		btn.className = "hotspot-chip";
-		btn.textContent = spot.label;
-		btn.addEventListener("click", () => {
-			map.flyTo({
-				center: [spot.lng, spot.lat],
-				zoom: spot.zoom,
-				duration: 700,
-			});
-		});
-		hotspotChipsEl.append(btn);
 	}
 }
 
@@ -1530,36 +1725,105 @@ function initSearch() {
 	});
 }
 
+function initRegionJumpPresets() {
+	if (!regionJumpGroupEl || !regionJumpChipsEl || loadedRegions.length <= 1) {
+		return;
+	}
+	regionJumpChipsEl.innerHTML = "";
+	const presets = [
+		{
+			label: "Bay Overview",
+			center: regionsDefaultCamera.center,
+			zoom: regionsDefaultCamera.zoom,
+		},
+		...loadedRegions.map((r) => ({
+			label: r.id === "sfc_epa" ? "East Palo Alto / Creek" : r.label,
+			center: r.center,
+			zoom: r.zoom,
+		})),
+	];
+	for (const preset of presets) {
+		if (!preset.center) {
+			continue;
+		}
+		const btn = document.createElement("button");
+		btn.type = "button";
+		btn.className = "hotspot-chip";
+		btn.textContent = preset.label;
+		btn.addEventListener("click", () => {
+			map.flyTo({
+				center: preset.center,
+				zoom: preset.zoom,
+				duration: 900,
+			});
+		});
+		regionJumpChipsEl.append(btn);
+	}
+	regionJumpGroupEl.hidden = false;
+}
+
+function initDomainOutlinesLayer(beforeId) {
+	if (loadedRegions.length <= 1) {
+		return;
+	}
+	const geojson = buildDomainOutlinesGeoJson(loadedRegions);
+	if (!map.getSource(DOMAIN_OUTLINES_SOURCE_ID)) {
+		map.addSource(DOMAIN_OUTLINES_SOURCE_ID, {
+			type: "geojson",
+			data: geojson,
+		});
+	}
+	if (!map.getLayer(DOMAIN_OUTLINES_LAYER_ID)) {
+		map.addLayer(
+			{
+				id: DOMAIN_OUTLINES_LAYER_ID,
+				type: "line",
+				source: DOMAIN_OUTLINES_SOURCE_ID,
+				maxzoom: 12,
+				paint: {
+					"line-color": "#38bdf8",
+					"line-width": 1.5,
+					"line-dasharray": [4, 3],
+					"line-opacity": [
+						"interpolate",
+						["linear"],
+						["zoom"],
+						8,
+						0.75,
+						11.5,
+						0.15,
+					],
+				},
+			},
+			beforeId,
+		);
+	}
+}
+
 async function loadManifest() {
-	const manifestUrl = await resolveManifestUrl({
+	const catalog = await loadRegionsCatalog({
 		rawBaseUrl: DATA_BASE_URL,
 		rawDataVersion: DATA_VERSION,
 		origin: window.location.origin,
 	});
-	const response = await fetch(manifestUrl, { cache: "no-store" });
-	if (!response.ok) {
-		throw new Error(`HTTP ${response.status} loading manifest.json`);
-	}
-	const manifest = await response.json();
-	const scenarios = Array.isArray(manifest?.scenarios)
-		? manifest.scenarios
-		: [];
-	if (scenarios.length === 0) {
-		throw new Error("manifest.json contains no scenarios");
-	}
+	loadedRegions = catalog.regions;
+	regionsDefaultCamera = catalog.defaultCamera;
+	const primaryRegion = loadedRegions[0];
 
 	if (panelSubtitleEl) {
-		panelSubtitleEl.textContent = formatManifestSubtitle(manifest);
+		panelSubtitleEl.textContent = catalog.isMultiRegion
+			? `${catalog.version} · ${loadedRegions.length} Bay Area watersheds · 20 m / 2 m subgrid`
+			: formatManifestSubtitle(primaryRegion.manifest);
 	}
-	manifestOverlays = manifest?.overlays ?? {};
-	allScenarios = scenarios;
+	manifestOverlays = primaryRegion.overlays ?? {};
+	allScenarios = primaryRegion.scenarios;
 	selectedMode = resolveDefaultMode(allScenarios, initialHash.mode);
+	initRegionJumpPresets();
 
 	return syncControlsFromState();
 }
 
 renderLegend("depth");
-initHotspots();
 initSearch();
 
 const manifestPromise = loadManifest().catch((err) => {
@@ -1576,6 +1840,7 @@ map.on("load", async () => {
 
 	const initialScenario = await manifestPromise;
 	ensureContextOverlayLayers(map, beforeId);
+	initDomainOutlinesLayer(beforeId);
 	await initTopoContoursOverlay(beforeId);
 	await initTierENfipOverlay(beforeId);
 	await initBenchmarkOverlay(beforeId);
@@ -1717,8 +1982,15 @@ opacitySlider.addEventListener("input", () => {
 	const pct = Number(opacitySlider.value);
 	currentOpacity = pct / 100;
 	opacityValueEl.textContent = `${pct}%`;
-	if (mapLoaded && map.getLayer(FLOOD_LAYER_ID)) {
-		map.setPaintProperty(FLOOD_LAYER_ID, "raster-opacity", currentOpacity);
+	if (mapLoaded) {
+		for (const layerId of mountedFloodLayerIds) {
+			if (map.getLayer(layerId)) {
+				map.setPaintProperty(layerId, "raster-opacity", currentOpacity);
+			}
+		}
+		if (map.getLayer(FLOOD_LAYER_ID)) {
+			map.setPaintProperty(FLOOD_LAYER_ID, "raster-opacity", currentOpacity);
+		}
 	}
 });
 
@@ -1729,6 +2001,18 @@ elevatedBridgesToggle?.addEventListener("change", () => {
 benchmarkToggle.addEventListener("change", () => {
 	const visibility = benchmarkToggle.checked ? "visible" : "none";
 	for (const layerId of [BENCHMARK_FILL_LAYER_ID, BENCHMARK_LINE_LAYER_ID]) {
+		if (map.getLayer(layerId)) {
+			map.setLayoutProperty(layerId, "visibility", visibility);
+		}
+	}
+});
+
+femaBenchmarkToggle?.addEventListener("change", () => {
+	const visibility = femaBenchmarkToggle.checked ? "visible" : "none";
+	for (const layerId of [
+		FEMA_BENCHMARK_FILL_LAYER_ID,
+		FEMA_BENCHMARK_LINE_LAYER_ID,
+	]) {
 		if (map.getLayer(layerId)) {
 			map.setLayoutProperty(layerId, "visibility", visibility);
 		}
