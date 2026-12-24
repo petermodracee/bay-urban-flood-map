@@ -1,0 +1,90 @@
+"""Unit tests for v0.8 Phase 5d rescoring upgrades (ETS, Tier D filtering, NFIP norm, sfc_epa bootstrap)."""
+
+from __future__ import annotations
+
+import importlib.util
+import sys
+from pathlib import Path
+
+import geopandas as gpd
+import numpy as np
+import pytest
+from rasterio.transform import from_origin
+from shapely.geometry import Point
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _load(script_name: str, mod_name: str):
+    spec = importlib.util.spec_from_file_location(
+        mod_name, REPO_ROOT / "pipeline" / script_name
+    )
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[mod_name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+val_sfc = _load("03_validate_sfc_epa.py", "val_sfc_p5d_test")
+boot_sfc = _load("10_bootstrap_sfc_epa.py", "boot_sfc_p5d_test")
+
+
+def test_equitable_threat_score_bounds() -> None:
+    assert val_sfc.compute_equitable_threat_score(100, 0, 0, 900) == pytest.approx(1.0)
+    # Random forecast (10% wet, 10% obs -> 1% hits, 9% miss, 9% fa, 81% cn) -> ETS = 0.0
+    assert val_sfc.compute_equitable_threat_score(10, 90, 90, 810) == pytest.approx(0.0)
+    # All-wet trivial forecast -> ETS = 0.0
+    assert val_sfc.compute_equitable_threat_score(100, 0, 900, 0) == pytest.approx(0.0)
+
+
+def test_classify_and_filter_civic_311() -> None:
+    assert val_sfc.classify_civic_311_summary("Flooding") == "flood"
+    assert (
+        val_sfc.classify_civic_311_summary("Sewer and Stormwater Issues")
+        == "drain_stormwater"
+    )
+    assert val_sfc.classify_civic_311_summary("Street Sweeping") == "other"
+
+    gdf = gpd.GeoDataFrame(
+        {
+            "created_at": [
+                "2022-12-31T12:00:00Z",
+                "2023-01-02T18:00:00Z",  # within 48h post-buffer of 2023-01-01T00:00Z
+                "2023-06-15T00:00:00Z",  # outside
+            ],
+            "summary": ["Flooding", "Flooding", "Flooding"],
+        },
+        geometry=[Point(0, 0), Point(1, 1), Point(2, 2)],
+        crs="EPSG:26910",
+    )
+    out = val_sfc.filter_civic_311_storm_window(
+        gdf, "2022-12-31T00:00:00Z", "2023-01-01T00:00:00Z", post_buffer_hr=48.0
+    )
+    assert len(out) == 2
+
+
+def test_area_matched_threshold_and_tier_b_bootstrap() -> None:
+    rng = np.random.default_rng(7)
+    h, w = 40, 40
+    valid = np.ones((h, w), dtype=bool)
+    null_d = rng.uniform(0.0, 1.0, size=(h, w)).astype(np.float32)
+    thr = boot_sfc.find_area_matched_threshold(null_d, valid, 320)
+    matched = int(np.count_nonzero(null_d >= thr))
+    assert abs(matched - 320) <= 2
+
+    ref = np.zeros((h, w), dtype=bool)
+    ref[:20, :20] = True
+    mod = ref.copy()
+    mod[0:2, 20:25] = True  # tiny false alarm
+    nul = null_d >= thr
+    tr = from_origin(0.0, 400.0, 10.0, 10.0)
+    res1 = boot_sfc.bootstrap_tier_b_paired(
+        mod, nul, ref, valid, tr, block_size_m=100.0, n_replicates=100, seed=42
+    )
+    res2 = boot_sfc.bootstrap_tier_b_paired(
+        mod, nul, ref, valid, tr, block_size_m=100.0, n_replicates=100, seed=42
+    )
+    assert res1 == res2
+    assert res1["paired_delta"]["ets"]["point"] > 0.5
+    assert res1["paired_delta"]["ets"]["excludes_zero"] is True

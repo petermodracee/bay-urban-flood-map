@@ -181,6 +181,70 @@ def compute_stream_gauge_metrics(
     }
 
 
+def compute_equitable_threat_score(
+    hits: int,
+    misses: int,
+    false_alarms: int,
+    correct_negatives: int,
+) -> float:
+    """Compute chance-corrected Equitable Threat Score (ETS / Gilbert Skill Score)."""
+    total = hits + misses + false_alarms + correct_negatives
+    if total <= 0:
+        return 0.0
+    hits_random = float((hits + misses) * (hits + false_alarms)) / float(total)
+    denom = float(hits + misses + false_alarms) - hits_random
+    if denom <= 0.0:
+        return 0.0
+    return float((hits - hits_random) / denom)
+
+
+def _with_ets(metrics: dict[str, Any]) -> dict[str, Any]:
+    """Return a copy of a Tier B metric dict augmented with chance-corrected ETS."""
+    out = dict(metrics)
+    hits = int(out.get("hits", 0))
+    misses = int(out.get("misses", 0))
+    false_alarms = int(out.get("false_alarms", 0))
+    valid_n = int(out.get("valid_land_pixels", 0))
+    cn = max(0, valid_n - hits - misses - false_alarms)
+    out["ets"] = round(
+        compute_equitable_threat_score(hits, misses, false_alarms, cn), 4
+    )
+    return out
+
+
+def classify_civic_311_summary(summary: str | None) -> str:
+    """Classify a SeeClickFix/311 summary string into 'flood', 'drain_stormwater', or 'other'."""
+    text = str(summary or "").strip().lower()
+    if any(k in text for k in ("flood", "ponding", "standing water")):
+        return "flood"
+    if any(
+        k in text
+        for k in ("stormwater", "storm drain", "sewer", "drain", "culvert", "inlet")
+    ):
+        return "drain_stormwater"
+    return "other"
+
+
+def filter_civic_311_storm_window(
+    gdf: gpd.GeoDataFrame,
+    start_iso: str,
+    end_iso: str,
+    post_buffer_hr: float = 48.0,
+) -> gpd.GeoDataFrame:
+    """Filter civic 311 reports whose created_at falls within [start_iso, end_iso + post_buffer_hr]."""
+    if gdf.empty or "created_at" not in gdf.columns:
+        return gdf.iloc[0:0].copy()
+    ts = pd.to_datetime(gdf["created_at"], utc=True, errors="coerce")
+    t0 = pd.Timestamp(start_iso)
+    t1 = pd.Timestamp(end_iso) + pd.Timedelta(hours=post_buffer_hr)
+    if t0.tzinfo is None:
+        t0 = t0.tz_localize("UTC")
+    if t1.tzinfo is None:
+        t1 = t1.tz_localize("UTC")
+    mask = ts.notna() & (ts >= t0) & (ts <= t1)
+    return gdf.loc[mask].copy()
+
+
 def _roc_auc_mann_whitney(pos: np.ndarray, neg: np.ndarray) -> float | None:
     """Compute ROC-AUC from positive and negative continuous scores via average ranks."""
     n_pos = int(pos.size)
@@ -204,12 +268,13 @@ def score_civic_311_reports(
     pad_m: float = 200.0,
     n_controls: int = 2000,
     seed: int = 42,
+    control_mask: np.ndarray | None = None,
 ) -> dict[str, Any]:
     """Score modeled flood depth against geocoded Tier D civic 311 flood/drain reports.
 
-    Controls are sampled deterministically from valid land inside the reporting
-    footprint bbox (+pad_m) so municipalities without public 311 feeds do not
-    bias the control baseline.
+    Controls are sampled deterministically from ``control_mask`` (defaults to
+    ``valid_land_mask``) inside the reporting footprint bbox (+pad_m) so
+    municipalities without public 311 feeds do not bias the control baseline.
     """
     h, w = valid_land_mask.shape
     pixel_m = abs(float(transform.a))
@@ -245,7 +310,12 @@ def score_civic_311_reports(
     ymin = min(pt_y_list) - pad_m
     ymax = max(pt_y_list) + pad_m
 
-    rows_all, cols_all = np.where(valid_land_mask)
+    ctrl_source_mask = (
+        (valid_land_mask & control_mask)
+        if control_mask is not None
+        else valid_land_mask
+    )
+    rows_all, cols_all = np.where(ctrl_source_mask)
     cx_all, cy_all = rasterio.transform.xy(transform, rows_all, cols_all)
     cx_arr = np.asarray(cx_all, dtype=np.float64)
     cy_arr = np.asarray(cy_all, dtype=np.float64)
@@ -366,8 +436,12 @@ def _downscale_and_save(
     return depth_m
 
 
-def _compute_nfip_extended(tract_df: pd.DataFrame, val_sf: Any) -> dict[str, Any]:
-    """Compute Spearman rho, Kendall tau_b, and binary presence AUC for Tier E NFIP."""
+def _compute_nfip_extended(
+    tract_df: pd.DataFrame,
+    val_sf: Any,
+    tract_valid_land_m2: np.ndarray | None = None,
+) -> dict[str, Any]:
+    """Compute raw and tract-area-normalized Spearman rho, Kendall tau_b, and binary AUC."""
     base = val_sf.compute_nfip_spearman_correlation(tract_df)
     area = tract_df["flooded_land_area_m2"].to_numpy(dtype=np.float64)
     claims = tract_df["claim_count"].to_numpy(dtype=np.float64)
@@ -386,6 +460,48 @@ def _compute_nfip_extended(tract_df: pd.DataFrame, val_sf: Any) -> dict[str, Any
     base["kendall_tau_b"] = round(float(tau_b), 4) if math.isfinite(tau_b) else None
     base["kendall_p_value"] = round(float(tau_p), 6) if math.isfinite(tau_p) else None
     base["binary_presence_auc"] = round(auc, 4) if math.isfinite(auc) else None
+
+    if tract_valid_land_m2 is not None and len(tract_valid_land_m2) == len(area):
+        vl = np.asarray(tract_valid_land_m2, dtype=np.float64)
+        ok = vl > 0.0
+        if np.count_nonzero(ok) >= 3:
+            frac = area[ok] / vl[ok]
+            claim_dens = claims[ok] / (vl[ok] / 1e6)
+            rho_n, p_n = (
+                stats.spearmanr(frac, claim_dens)
+                if np.std(frac) > 0 and np.std(claim_dens) > 0
+                else (float("nan"), float("nan"))
+            )
+            tau_n, tp_n = (
+                stats.kendalltau(frac, claim_dens, variant="b")
+                if np.std(frac) > 0 and np.std(claim_dens) > 0
+                else (float("nan"), float("nan"))
+            )
+            pos_n = frac[claims[ok] >= 1]
+            neg_n = frac[claims[ok] == 0]
+            if len(pos_n) > 0 and len(neg_n) > 0:
+                u_n, _ = stats.mannwhitneyu(pos_n, neg_n, alternative="two-sided")
+                auc_n = float(u_n / (len(pos_n) * len(neg_n)))
+            else:
+                auc_n = float("nan")
+            base["normalized_by_valid_land_area"] = {
+                "n_tracts": int(np.count_nonzero(ok)),
+                "spearman_rho": round(float(rho_n), 4)
+                if math.isfinite(rho_n)
+                else None,
+                "spearman_p_value": round(float(p_n), 6)
+                if math.isfinite(p_n)
+                else None,
+                "kendall_tau_b": round(float(tau_n), 4)
+                if math.isfinite(tau_n)
+                else None,
+                "kendall_p_value": round(float(tp_n), 6)
+                if math.isfinite(tp_n)
+                else None,
+                "binary_presence_auc": round(auc_n, 4)
+                if math.isfinite(auc_n)
+                else None,
+            }
     return base
 
 
@@ -450,17 +566,19 @@ def validate_sfc_epa(
             out_tif,
         )
         depth_by_scen[scen_id] = depth_m
-        raw_6in = val_sf.compute_flood_metrics(
-            depth_m, fema_mask, valid_land_mask, 0.1524
+        raw_6in = _with_ets(
+            val_sf.compute_flood_metrics(depth_m, fema_mask, valid_land_mask, 0.1524)
         )
-        raw_2in = val_sf.compute_flood_metrics(
-            depth_m, fema_mask, valid_land_mask, 0.05
+        raw_2in = _with_ets(
+            val_sf.compute_flood_metrics(depth_m, fema_mask, valid_land_mask, 0.05)
         )
         filt_mask = val_sf.filter_deep_and_contiguous_mask(
             depth_m, valid_land_mask, cell_area_m2, 0.1524, HALF_BLOCK_AREA_M2
         )
-        filt_6in = val_sf.compute_flood_metrics_from_mask(
-            filt_mask, fema_mask, valid_land_mask
+        filt_6in = _with_ets(
+            val_sf.compute_flood_metrics_from_mask(
+                filt_mask, fema_mask, valid_land_mask
+            )
         )
         wet_6in_km2 = float(
             np.count_nonzero(valid_land_mask & (depth_m >= 0.1524)) * cell_area_m2 / 1e6
@@ -485,6 +603,20 @@ def validate_sfc_epa(
         if bldgs_raw and (REPO_ROOT / str(bldgs_raw)).exists()
         else None
     )
+    # Compute valid-land area (m^2) per tract for normalized Tier E NFIP metrics
+    tract_vl_m2 = np.zeros(len(tracts_utm), dtype=np.float64)
+    for t_i, geom in enumerate(tracts_utm.geometry):
+        if geom is None or geom.is_empty:
+            continue
+        t_mask = val_sf.rasterize_benchmark_polygons(
+            gpd.GeoDataFrame(geometry=[geom], crs=project_crs),
+            dem_shape,
+            dst_transform,
+        )
+        tract_vl_m2[t_i] = (
+            float(np.count_nonzero(t_mask & valid_land_mask)) * cell_area_m2
+        )
+
     tier_e_results: dict[str, Any] = {}
     for scen_id, depth_m in depth_by_scen.items():
         tract_df = val_sf.compute_tract_building_exposure(
@@ -496,7 +628,9 @@ def validate_sfc_epa(
             depth_threshold_m=0.05,
             nodata_value=nodata_value,
         )
-        tier_e_results[scen_id] = _compute_nfip_extended(tract_df, val_sf)
+        tier_e_results[scen_id] = _compute_nfip_extended(
+            tract_df, val_sf, tract_valid_land_m2=tract_vl_m2
+        )
 
     # --- 4-AR Hindcast Ensemble + Tier A Stream Gauge (USGS 11164500) ---
     stream_gauges = cfg["project"].get("stream_gauges") or []
@@ -568,9 +702,32 @@ def validate_sfc_epa(
 
     # --- Tier D Civic 311 Street-Level Validation (SeeClickFix + PaloAlto311) ---
     civic_gdfs = _load_civic_311_points_utm(cfg, project_crs)
+    # Build Right-of-Way (RoW) 15 m road-buffer control mask if roads_rail_source exists
+    row_control_mask: np.ndarray | None = None
+    roads_src = cfg["domain"].get("roads_rail_source")
+    if roads_src and (REPO_ROOT / str(roads_src)).exists():
+        roads_gdf = gpd.read_file(REPO_ROOT / str(roads_src)).to_crs(project_crs)
+        if not roads_gdf.empty:
+            row_buf = gpd.GeoDataFrame(
+                geometry=roads_gdf.geometry.buffer(15.0), crs=project_crs
+            )
+            row_control_mask = val_sf.rasterize_benchmark_polygons(
+                row_buf, dem_shape, dst_transform
+            )
+
+    # Load bare-earth null raster if present for direct Tier D comparison
+    bare_null_path = processed_dir / "null_fillsink_bare_depth_2m.tif"
+    bare_null_depth: np.ndarray | None = None
+    if bare_null_path.exists():
+        with rasterio.open(bare_null_path) as nsrc:
+            bare_null_depth = nsrc.read(1).astype(np.float32)
+
     tier_d_civic: dict[str, Any] = {}
     if civic_gdfs:
         all_depth_by_scen = {**depth_by_scen, **ar_depth_by_scen}
+        if bare_null_depth is not None:
+            all_depth_by_scen["null_fillsink_bare"] = bare_null_depth
+
         combined_gdf = gpd.GeoDataFrame(
             pd.concat(list(civic_gdfs.values()), ignore_index=True),
             crs=project_crs,
@@ -578,20 +735,89 @@ def validate_sfc_epa(
         sources_to_score: dict[str, gpd.GeoDataFrame] = {**civic_gdfs}
         if len(civic_gdfs) > 1:
             sources_to_score["combined"] = combined_gdf
-        for src_name, gdf in sources_to_score.items():
-            pts_xy = np.column_stack(
-                [gdf.geometry.x.to_numpy(), gdf.geometry.y.to_numpy()]
+
+        ar_window_map = {
+            str(ev["scenario"]): (
+                str(ev.get("start_utc", "")),
+                str(ev.get("end_utc", "")),
             )
-            tier_d_civic[src_name] = {
-                scen_id: score_civic_311_reports(
-                    depth_m=d_arr,
-                    valid_land_mask=valid_land_mask,
-                    transform=dst_transform,
-                    points_utm_xy=pts_xy,
-                    nodata_value=nodata_value,
-                )
-                for scen_id, d_arr in all_depth_by_scen.items()
+            for ev in cfg["validation"]["hindcast_ensemble"]
+            if ev.get("start_utc") and ev.get("end_utc")
+        }
+
+        for src_name, gdf in sources_to_score.items():
+            cats = (
+                gdf["summary"].map(classify_civic_311_summary)
+                if "summary" in gdf.columns
+                else pd.Series(["other"] * len(gdf), index=gdf.index)
+            )
+            cat_counts = {
+                "total": len(gdf),
+                "flood": int((cats == "flood").sum()),
+                "drain_stormwater": int((cats == "drain_stormwater").sum()),
+                "other": int((cats == "other").sum()),
             }
+            subsets: dict[str, gpd.GeoDataFrame] = {
+                "all_raw": gdf,
+                "flood_only": gdf.loc[cats == "flood"],
+                "flood_and_stormwater": gdf.loc[
+                    cats.isin(["flood", "drain_stormwater"])
+                ],
+            }
+            src_out: dict[str, Any] = {"category_counts": cat_counts}
+            for sub_name, sub_gdf in subsets.items():
+                pts_xy = (
+                    np.column_stack(
+                        [sub_gdf.geometry.x.to_numpy(), sub_gdf.geometry.y.to_numpy()]
+                    )
+                    if not sub_gdf.empty
+                    else np.empty((0, 2), dtype=np.float64)
+                )
+                sub_res: dict[str, Any] = {}
+                for scen_id, d_arr in all_depth_by_scen.items():
+                    entry: dict[str, Any] = {
+                        "valid_land_controls": score_civic_311_reports(
+                            depth_m=d_arr,
+                            valid_land_mask=valid_land_mask,
+                            transform=dst_transform,
+                            points_utm_xy=pts_xy,
+                            nodata_value=nodata_value,
+                        )
+                    }
+                    if row_control_mask is not None:
+                        entry["row_controls"] = score_civic_311_reports(
+                            depth_m=d_arr,
+                            valid_land_mask=valid_land_mask,
+                            transform=dst_transform,
+                            points_utm_xy=pts_xy,
+                            nodata_value=nodata_value,
+                            control_mask=row_control_mask,
+                        )
+                    # Also report storm-window filtered counts/scores for AR hindcasts
+                    if scen_id in ar_window_map:
+                        t_start, t_end = ar_window_map[scen_id]
+                        sw_gdf = filter_civic_311_storm_window(sub_gdf, t_start, t_end)
+                        sw_xy = (
+                            np.column_stack(
+                                [
+                                    sw_gdf.geometry.x.to_numpy(),
+                                    sw_gdf.geometry.y.to_numpy(),
+                                ]
+                            )
+                            if not sw_gdf.empty
+                            else np.empty((0, 2), dtype=np.float64)
+                        )
+                        entry["storm_window_row_controls"] = score_civic_311_reports(
+                            depth_m=d_arr,
+                            valid_land_mask=valid_land_mask,
+                            transform=dst_transform,
+                            points_utm_xy=sw_xy,
+                            nodata_value=nodata_value,
+                            control_mask=row_control_mask,
+                        )
+                    sub_res[scen_id] = entry
+                src_out[sub_name] = sub_res
+            tier_d_civic[src_name] = src_out
 
     payload: dict[str, Any] = {
         "benchmark_version": benchmark_dir.name,
