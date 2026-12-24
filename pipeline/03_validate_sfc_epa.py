@@ -21,7 +21,6 @@ import xarray as xr
 import yaml
 from rasterio.transform import Affine, from_origin
 from scipy import stats
-from scipy.ndimage import maximum_filter
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CONFIG = REPO_ROOT / "configs" / "sfc_epa.yml"
@@ -198,14 +197,13 @@ def compute_equitable_threat_score(
     return float((hits - hits_random) / denom)
 
 
-def _with_ets(metrics: dict[str, Any]) -> dict[str, Any]:
+def _with_ets(metrics: dict[str, Any], valid_land_pixels: int) -> dict[str, Any]:
     """Return a copy of a Tier B metric dict augmented with chance-corrected ETS."""
     out = dict(metrics)
-    hits = int(out.get("hits", 0))
-    misses = int(out.get("misses", 0))
-    false_alarms = int(out.get("false_alarms", 0))
-    valid_n = int(out.get("valid_land_pixels", 0))
-    cn = max(0, valid_n - hits - misses - false_alarms)
+    hits = int(out.get("tp", out.get("hits", 0)))
+    misses = int(out.get("fn", out.get("misses", 0)))
+    false_alarms = int(out.get("fp", out.get("false_alarms", 0)))
+    cn = max(0, int(valid_land_pixels) - hits - misses - false_alarms)
     out["ets"] = round(
         compute_equitable_threat_score(hits, misses, false_alarms, cn), 4
     )
@@ -335,16 +333,35 @@ def score_civic_311_reports(
     radii_out: dict[str, dict[str, Any]] = {}
     for rad_m in radii_m:
         if rad_m <= 0:
-            grid = clean_depth
+            pos = clean_depth[pt_r, pt_c]
+            neg = clean_depth[ctrl_r, ctrl_c]
         else:
             rad_px = max(1, round(float(rad_m) / max(pixel_m, 1e-6)))
             yy, xx = np.ogrid[-rad_px : rad_px + 1, -rad_px : rad_px + 1]
             circle_fp = (yy * yy + xx * xx) <= (rad_px * rad_px)
-            grid = maximum_filter(
-                clean_depth, footprint=circle_fp, mode="constant", cval=0.0
-            )
-        pos = grid[pt_r, pt_c]
-        neg = grid[ctrl_r, ctrl_c]
+            dr_off, dc_off = np.where(circle_fp)
+            dr_off = dr_off - rad_px
+            dc_off = dc_off - rad_px
+
+            def _sample_disk_max(
+                rr: np.ndarray,
+                cc: np.ndarray,
+                dr: np.ndarray = dr_off,
+                dc: np.ndarray = dc_off,
+            ) -> np.ndarray:
+                out = np.zeros(rr.size, dtype=np.float64)
+                for i, (r0, c0) in enumerate(
+                    zip(rr.tolist(), cc.tolist(), strict=True)
+                ):
+                    rs = r0 + dr
+                    cs = c0 + dc
+                    ok = (rs >= 0) & (rs < h) & (cs >= 0) & (cs < w)
+                    if np.any(ok):
+                        out[i] = float(np.max(clean_depth[rs[ok], cs[ok]]))
+                return out
+
+            pos = _sample_disk_max(pt_r, pt_c)
+            neg = _sample_disk_max(ctrl_r, ctrl_c)
         cap = float(np.mean(pos >= depth_threshold_m))
         base = float(np.mean(neg >= depth_threshold_m))
         lift = cap / base if base > 0.0 else 0.0
@@ -541,6 +558,8 @@ def validate_sfc_epa(
         benchmark_dir, project_crs, dem_shape
     )
 
+    valid_land_n = int(np.count_nonzero(valid_land_mask))
+
     # --- Tier B: FEMA NFHL 100-yr SFHA ---
     fema_path = benchmark_dir / "tier_b_fema" / "fema_nfhl_sfha.gpkg"
     fema_gdf = gpd.read_file(fema_path).to_crs(project_crs)
@@ -567,10 +586,12 @@ def validate_sfc_epa(
         )
         depth_by_scen[scen_id] = depth_m
         raw_6in = _with_ets(
-            val_sf.compute_flood_metrics(depth_m, fema_mask, valid_land_mask, 0.1524)
+            val_sf.compute_flood_metrics(depth_m, fema_mask, valid_land_mask, 0.1524),
+            valid_land_n,
         )
         raw_2in = _with_ets(
-            val_sf.compute_flood_metrics(depth_m, fema_mask, valid_land_mask, 0.05)
+            val_sf.compute_flood_metrics(depth_m, fema_mask, valid_land_mask, 0.05),
+            valid_land_n,
         )
         filt_mask = val_sf.filter_deep_and_contiguous_mask(
             depth_m, valid_land_mask, cell_area_m2, 0.1524, HALF_BLOCK_AREA_M2
@@ -578,7 +599,8 @@ def validate_sfc_epa(
         filt_6in = _with_ets(
             val_sf.compute_flood_metrics_from_mask(
                 filt_mask, fema_mask, valid_land_mask
-            )
+            ),
+            valid_land_n,
         )
         wet_6in_km2 = float(
             np.count_nonzero(valid_land_mask & (depth_m >= 0.1524)) * cell_area_m2 / 1e6

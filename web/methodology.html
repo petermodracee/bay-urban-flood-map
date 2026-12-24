@@ -394,7 +394,7 @@
             </li>
           </ul>
           <p>
-            <strong>Terrain-Only Null Baseline &amp; Spatial Block Bootstrap.</strong> To test whether 2D hydrodynamic routing adds skill over topography alone, a static 2 m <em>bare-earth</em> depression-depth baseline is computed from the unraised hydro-enforced DEM via Wang &amp; Liu (2006) priority-flood filling (<code>pyflwdir</code>) and scored through the same frozen benchmarks at area-matched thresholds on Tier B and threshold-free ROC-AUC on Tiers C&ndash;D (a static fill-sink null receives no rainfall volume and is penalized by contiguous-area filters; a rainfall-driven fill&ndash;spill&ndash;merge baseline following Barnes et al., 2021 and Seleem et al., 2021 is noted as a limitation for future work). Uncertainty is quantified with percentile spatial block bootstraps (1,000 replicates on 500 m blocks / 1 km tiles in San Francisco; 2,000 replicates on 1 km blocks in San Francisquito Creek; Roberts et al., 2017). Note that "pooled AUC" in the San Francisco tables is a report-weighted average of per-storm AUCs; full null-baseline, holdout, and composite-ranking protocols are detailed in the <a href="./validation/sf.html">San Francisco case study</a>.
+            <strong>Terrain-Only Null Baseline &amp; Spatial Block Bootstrap.</strong> To test whether 2D hydrodynamic routing adds skill over topography alone, a static 2 m <em>bare-earth</em> depression-depth baseline is computed from the unraised hydro-enforced DEM via Wang &amp; Liu (2006) priority-flood filling (<code>pyflwdir</code>) and scored through the same frozen benchmarks at area-matched thresholds on Tier B and threshold-free ROC-AUC on Tiers C&ndash;D (a static fill-sink null receives no rainfall volume and is penalized by contiguous-area filters; a rainfall-driven fill&ndash;spill&ndash;merge baseline following Barnes et al., 2021 and Seleem et al., 2021 is noted as a limitation for future work). Uncertainty is quantified with percentile spatial block bootstraps (1,000 replicates on 500 m blocks / 1 km tiles in San Francisco via <code>pipeline/08_bootstrap_ci.py</code>, with shared cross-storm spatial blocks; 1,000 replicates on 500 m blocks in San Francisquito Creek via <code>pipeline/10_bootstrap_sfc_epa.py</code>; Roberts et al., 2017). Note that "pooled AUC" in the San Francisco tables is a report-weighted average of per-storm AUCs; full null-baseline, holdout, and composite-ranking protocols are detailed in the <a href="./validation/sf.html">San Francisco case study</a>.
           </p>
         </section>
 
@@ -434,13 +434,13 @@
                 </tr>
                 <tr>
                   <td><a href="./validation/sfc-epa.html"><strong>San Francisquito / EPA</strong></a><br />Separate MS4 + Creek + Pump</td>
-                  <td>50.54 km&sup2;<br />20 m / 2 m (under revision)</td>
-                  <td>Fluvial (<code>11164500</code>) + O&rsquo;Connor Pump + D0</td>
-                  <td>USGS <code>11164500</code> (at src):<br />peak err +1.18 to +1.95 m</td>
-                  <td>Pending Dec 31, 2022<br />Valley Water extent</td>
-                  <td>Recurrent-location test (2021&ndash;2026,<br />n = 125; not storm-matched)</td>
-                  <td>See case-study<br />supplement</td>
-                  <td>n = 46 tracts:<br />area-normalized check pending</td>
+                  <td>50.54 km&sup2;<br />20 m / 2 m</td>
+                  <td>Local-inertial (<code>advection = 0</code>, <code>alpha = 0.50</code>), Fluvial (<code>11164500</code>) + O&rsquo;Connor Pump + D1b</td>
+                  <td>USGS <code>11164500</code> (5-min his):<br />RMSE 0.25&ndash;0.32 m;<br />peak err &minus;0.59 to +0.35 m</td>
+                  <td>Supplement FEMA CSI 0.1944 (ETS 0.1431);<br />Dec 2022 HWMs held pending datum</td>
+                  <td>Recurrent-location test (Flooding n = 66, RoW):<br />AUC 0.5967 (1.377&times; lift)</td>
+                  <td>FEMA CSI: 0.1563 (ETS 0.1043)<br />Tier D 25 m AUC: 0.5367</td>
+                  <td>n = 46 tracts:<br />norm. &rho; = &minus;0.0025 (AUC 0.6250;<br />raw &rho; = 0.1649)</td>
                 </tr>
               </tbody>
             </table>

@@ -29,7 +29,6 @@ import geopandas as gpd
 import numpy as np
 import yaml
 from scipy import stats
-from scipy.ndimage import maximum_filter
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CONFIG = REPO_ROOT / "configs" / "sfc_epa.yml"
@@ -488,18 +487,26 @@ def run_sfc_epa_bootstrap(
             null_depth,
             0.0,
         )
-        mod_grids: dict[float, np.ndarray] = {0.0: d_mod}
-        nul_grids: dict[float, np.ndarray] = {0.0: d_nul}
-        for rad_m in (25.0, 50.0):
+
+        def _sample_disk_max(
+            arr: np.ndarray, rr: np.ndarray, cc: np.ndarray, rad_m: float
+        ) -> np.ndarray:
+            if rad_m <= 0.0:
+                return arr[rr, cc].astype(np.float64)
             rad_px = max(1, round(rad_m / max(pixel_m, 1e-6)))
             yy, xx = np.ogrid[-rad_px : rad_px + 1, -rad_px : rad_px + 1]
-            fp = (yy * yy + xx * xx) <= (rad_px * rad_px)
-            mod_grids[rad_m] = maximum_filter(
-                d_mod, footprint=fp, mode="constant", cval=0.0
-            )
-            nul_grids[rad_m] = maximum_filter(
-                d_nul, footprint=fp, mode="constant", cval=0.0
-            )
+            dr_off, dc_off = np.where((yy * yy + xx * xx) <= (rad_px * rad_px))
+            dr_off = dr_off - rad_px
+            dc_off = dc_off - rad_px
+            hh, ww = arr.shape
+            out = np.zeros(rr.size, dtype=np.float64)
+            for i, (r0, c0) in enumerate(zip(rr.tolist(), cc.tolist(), strict=True)):
+                rs = r0 + dr_off
+                cs = c0 + dc_off
+                ok = (rs >= 0) & (rs < hh) & (cs >= 0) & (cs < ww)
+                if np.any(ok):
+                    out[i] = float(np.max(arr[rs[ok], cs[ok]]))
+            return out
 
         h, w = valid_land.shape
         for sub_name, sub_gdf in subsets.items():
@@ -547,10 +554,18 @@ def run_sfc_epa_bootstrap(
                     "ys_pts": py,
                     "xs_ctrl": cx,
                     "ys_ctrl": cy,
-                    "arm_a_pts": {r: mod_grids[r][pr, pc] for r in (0.0, 25.0, 50.0)},
-                    "arm_a_ctrl": {r: mod_grids[r][cr, cc] for r in (0.0, 25.0, 50.0)},
-                    "arm_b_pts": {r: nul_grids[r][pr, pc] for r in (0.0, 25.0, 50.0)},
-                    "arm_b_ctrl": {r: nul_grids[r][cr, cc] for r in (0.0, 25.0, 50.0)},
+                    "arm_a_pts": {
+                        r: _sample_disk_max(d_mod, pr, pc, r) for r in (0.0, 25.0, 50.0)
+                    },
+                    "arm_a_ctrl": {
+                        r: _sample_disk_max(d_mod, cr, cc, r) for r in (0.0, 25.0, 50.0)
+                    },
+                    "arm_b_pts": {
+                        r: _sample_disk_max(d_nul, pr, pc, r) for r in (0.0, 25.0, 50.0)
+                    },
+                    "arm_b_ctrl": {
+                        r: _sample_disk_max(d_nul, cr, cc, r) for r in (0.0, 25.0, 50.0)
+                    },
                 }
                 sub_out[ctrl_label] = boot.bootstrap_point_ensemble(
                     [ev],
