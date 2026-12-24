@@ -38,14 +38,14 @@
 ---
 
 ## Phase 2: Fluvial Inflow (`sfincs.dis`) & Pumped-Polder (`sfincs.pump`) Physics (`pipeline/02_build_sfincs.py`, `tests/`)
-- [ ] Extend `pipeline/02_build_sfincs.py` to support **upstream creek discharge boundary conditions** (`sfincs.src` + `sfincs.dis`):
+- [x] Extend `pipeline/02_build_sfincs.py` to support **upstream creek discharge boundary conditions** (`sfincs.src` + `sfincs.dis`):
   - Historical AR runs: inject observed 15-min USGS `11164500` discharge hydrographs (`m³/s`) at the upstream creek entry point.
   - Design storm runs (`10yr`, `100yr`): inject synthetic peak discharge hydrographs scaled to published USGS StreamStats / FEMA FIS return-period peaks for San Francisquito Creek, synchronized with the design hyetograph/tide.
   - Ensure **Coast-Only (`rain: null`)** runs omit fluvial storm hydrographs (or hold baseflow only) so Rain/Fluvial, Coast-Only, and Compound decompose cleanly.
-- [ ] Extend `pipeline/02_build_sfincs.py` to support **pumped-polder drainage** (reusable SFINCS type-1 `pump` infrastructure per [#92](https://github.com/petermodracee/bay-urban-flood-map/issues/92), keeping `sf_citywide` `v0.7.0` frozen):
+- [x] Extend `pipeline/02_build_sfincs.py` to support **pumped-polder drainage** (reusable SFINCS type-1 `pump` infrastructure per [#92](https://github.com/petermodracee/bay-urban-flood-map/issues/92), keeping `sf_citywide` `v0.7.0` frozen):
   - Add SFINCS `pump` structures (`sfincs.src` / pump discharge configuration per HydroMT-SFINCS) at documented East Palo Alto / Baylands pump stations (location, rated capacity `m³/s`, trigger depth/water level).
   - Enforce `polder_mask_source` exclusions so Tier 1b `(DEM - tide)` gravity tide-locking is never applied inside mechanically pumped polders.
-- [ ] Add fast offline `pytest` unit tests covering `sfincs.src`/`sfincs.dis` generation, `pump` structure configuration, Coast-Only fluvial exclusion, and `polder_mask_source` masking in Tier 1b.
+- [x] Add fast offline `pytest` unit tests covering `sfincs.src`/`sfincs.dis` generation, `pump` structure configuration, Coast-Only fluvial exclusion, and `polder_mask_source` masking in Tier 1b.
 
 ---
 

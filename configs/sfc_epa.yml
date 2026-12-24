@@ -632,14 +632,14 @@ sfincs_model:
   outflow_perimeter_bounds: true
   coastal_bound_zmax_m: 0.5
   fluvial_inflows:
-    enabled: false  # Enabled in Phase 2+ after Phase 1 zero-shot baseline
+    enabled: true
     points:
       - name: "sfc_usgs_11164500"
         site_id: "11164500"
         x_epsg26910: 571722.2
         y_epsg26910: 4142137.3
   pumps:
-    enabled: false  # Enabled in Phase 2+ after Phase 1 zero-shot baseline
+    enabled: true
     stations:
       - name: "epa_oconnor_pump"
         # East Palo Alto O'Connor Pump Station (~200 cfs = 5.66 m^3/s into San Francisquito Creek)

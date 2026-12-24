@@ -377,6 +377,150 @@ def _read_tidal_hydrograph_csv(csv_path: Path) -> list[dict[str, float]]:
         return [{k: float(v) for k, v in row.items()} for row in reader]
 
 
+def _read_fluvial_hydrograph_csv(csv_path: Path) -> list[dict[str, float]]:
+    """Read a fluvial discharge CSV with (time_min, discharge_m3_s) columns."""
+    rows: list[dict[str, float]] = []
+    with csv_path.open("r", encoding="utf-8", newline="") as f:
+        reader = csv.DictReader(f)
+        for rec in reader:
+            raw_t = rec.get("time_min")
+            raw_q = rec.get("discharge_m3_s")
+            if raw_t in (None, "") or raw_q in (None, ""):
+                continue
+            rows.append(
+                {
+                    "time_min": float(raw_t),
+                    "discharge_m3_s": max(0.0, float(raw_q)),
+                }
+            )
+    if not rows:
+        raise ValueError(
+            f"Fluvial hydrograph CSV has no valid discharge rows: {csv_path}"
+        )
+    rows.sort(key=lambda r: r["time_min"])
+    return rows
+
+
+def build_fluvial_forcing_inputs(
+    fluvial_rows: Sequence[Mapping[str, float]],
+    points_cfg: Sequence[Mapping[str, Any]],
+    reference_time_utc: datetime,
+    duration_hr: float,
+    project_crs: str,
+) -> tuple[pd.DataFrame, gpd.GeoDataFrame]:
+    """Build SFINCS discharge DataFrame (m^3/s) and upstream source point GeoDataFrame."""
+    assert_crs_equals(project_crs, "EPSG:26910", "config.project.crs")
+    if not fluvial_rows:
+        raise ValueError("fluvial_rows must not be empty.")
+    if not points_cfg:
+        raise ValueError("points_cfg must contain at least one inflow point.")
+    if duration_hr <= 0:
+        raise ValueError(f"duration_hr must be positive, got {duration_hr}")
+
+    times: list[datetime] = []
+    q_vals: list[float] = []
+    for row in fluvial_rows:
+        t_min = float(row["time_min"])
+        if t_min < 0.0:
+            continue
+        times.append(reference_time_utc + timedelta(minutes=t_min))
+        q_vals.append(max(0.0, float(row["discharge_m3_s"])))
+    if not times:
+        raise ValueError("fluvial_rows had no non-negative timestamps.")
+
+    tstop = reference_time_utc + timedelta(hours=duration_hr)
+    if times[0] > reference_time_utc:
+        times.insert(0, reference_time_utc)
+        q_vals.insert(0, q_vals[0])
+    if times[-1] < tstop:
+        times.append(tstop)
+        q_vals.append(q_vals[-1])
+
+    col_names = [
+        str(pt.get("name") or f"src_{i + 1}") for i, pt in enumerate(points_cfg)
+    ]
+    data = {col: q_vals for col in col_names}
+    dis_df = pd.DataFrame(data, index=pd.DatetimeIndex(times, name="time"))
+    src_gdf = gpd.GeoDataFrame(
+        {"name": col_names},
+        geometry=[
+            Point(float(pt["x_epsg26910"]), float(pt["y_epsg26910"]))
+            for pt in points_cfg
+        ],
+        crs=project_crs,
+    )
+    return dis_df, src_gdf
+
+
+def write_sfincs_discharge_files(
+    run_dir: Path,
+    dis_df: pd.DataFrame,
+    src_gdf: gpd.GeoDataFrame,
+    tref: datetime,
+) -> None:
+    """Write native SFINCS sfincs.src / sfincs.dis files and register them in sfincs.inp."""
+    src_path = run_dir / "sfincs.src"
+    dis_path = run_dir / "sfincs.dis"
+    src_lines = [f"{geom.x:12.3f} {geom.y:12.3f}" for geom in src_gdf.geometry]
+    src_path.write_text("\n".join(src_lines) + "\n", encoding="utf-8")
+
+    dis_lines: list[str] = []
+    for ts, row in dis_df.iterrows():
+        t_sec = (ts.to_pydatetime() - tref).total_seconds()
+        vals = " ".join(f"{float(v):10.4f}" for v in row.values)
+        dis_lines.append(f"{t_sec:12.1f} {vals}")
+    dis_path.write_text("\n".join(dis_lines) + "\n", encoding="utf-8")
+
+    inp_path = run_dir / "sfincs.inp"
+    inp_lines = [
+        line
+        for line in inp_path.read_text(encoding="utf-8").splitlines()
+        if not line.strip().startswith(("srcfile", "disfile"))
+    ]
+    inp_lines.append("srcfile = sfincs.src")
+    inp_lines.append("disfile = sfincs.dis")
+    inp_path.write_text("\n".join(inp_lines) + "\n", encoding="utf-8")
+
+
+def build_pump_structures_gdf(
+    pumps_cfg: Mapping[str, Any],
+    bbox_epsg26910: Sequence[float],
+    project_crs: str = "EPSG:26910",
+) -> gpd.GeoDataFrame:
+    """Build SFINCS type-1 pump drainage structures GeoDataFrame (intake -> outfall, par1=m^3/s)."""
+    assert_crs_equals(project_crs, "EPSG:26910", "config.project.crs")
+    stations = pumps_cfg.get("stations") or []
+    domain_box = box(*(float(v) for v in bbox_epsg26910))
+    rows: list[dict[str, Any]] = []
+    geoms: list[LineString] = []
+    for idx, st in enumerate(stations):
+        cap = float(st["capacity_m3_s"])
+        if cap <= 0.0:
+            continue
+        intake = st["intake_epsg26910"]
+        outfall = st["outfall_epsg26910"]
+        p_in = Point(float(intake[0]), float(intake[1]))
+        p_out = Point(float(outfall[0]), float(outfall[1]))
+        if not (domain_box.contains(p_in) and domain_box.contains(p_out)):
+            continue
+        line = LineString([(p_in.x, p_in.y), (p_out.x, p_out.y)])
+        rows.append(
+            {
+                "name": str(st.get("name") or f"pump_{idx + 1}"),
+                "type": 1,
+                "par1": round(cap, 4),
+            }
+        )
+        geoms.append(line)
+    if not rows:
+        return gpd.GeoDataFrame(
+            {"name": [], "type": [], "par1": []},
+            geometry=gpd.GeoSeries([], crs=project_crs),
+            crs=project_crs,
+        )
+    return gpd.GeoDataFrame(rows, geometry=geoms, crs=project_crs)
+
+
 def write_sfincs_waterlevel_files(
     run_dir: Path,
     bzs_df: pd.DataFrame,
@@ -663,6 +807,7 @@ def _load_resampled_drainage_inputs(
     )
 
     polder_mask: np.ndarray | None = None
+    polder_geoms: list[Any] = []
     polder_src = domain.get("polder_mask_source")
     if polder_src:
         polder_path = Path(polder_src)
@@ -673,17 +818,22 @@ def _load_resampled_drainage_inputs(
             project_crs
         ):
             gdf = gdf.to_crs(project_crs)
-        if len(gdf) > 0:
-            polder_mask = (
-                rasterize(
-                    [(geom, 1) for geom in gdf.geometry if geom is not None],
-                    out_shape=dst_shape,
-                    transform=north_up_transform,
-                    fill=0,
-                    dtype=np.uint8,
-                )
-                == 1
+        polder_geoms.extend(geom for geom in gdf.geometry if geom is not None)
+    for pbox in (cfg.get("sfincs_model", {}).get("pumps", {}) or {}).get(
+        "polder_boxes_epsg26910"
+    ) or []:
+        polder_geoms.append(box(*(float(v) for v in pbox)))
+    if polder_geoms:
+        polder_mask = (
+            rasterize(
+                [(geom, 1) for geom in polder_geoms],
+                out_shape=dst_shape,
+                transform=north_up_transform,
+                fill=0,
+                dtype=np.uint8,
             )
+            == 1
+        )
 
     # Flip vertically so y increases monotonically (SFINCS NetCDF convention)
     imp = np.flipud(imp)
@@ -1158,6 +1308,8 @@ def _build_and_run_single_scenario(
     mean_rate_matched_override: bool | None = None,
     runs_dir_override: Path | None = None,
     culvert_capacity_scale_override: float | None = None,
+    fluvial_enabled_override: bool | None = None,
+    pumps_enabled_override: bool | None = None,
 ) -> None:
     scenario_id = str(scenario["id"])
     raw_rain = scenario.get("rain")
@@ -1688,7 +1840,73 @@ def _build_and_run_single_scenario(
                     f"dn=cell({crow['dn_cell']}) z={crow['dn_z_m']:.2f} m"
                 )
 
+    pumps_cfg = sfincs_cfg.get("pumps") or {}
+    pumps_enabled = (
+        bool(pumps_enabled_override)
+        if pumps_enabled_override is not None
+        else bool(pumps_cfg.get("enabled", False))
+    )
+    if pumps_enabled:
+        pumps_gdf = build_pump_structures_gdf(
+            pumps_cfg=pumps_cfg,
+            bbox_epsg26910=domain["bbox_epsg26910"],
+            project_crs=project_crs,
+        )
+        if not pumps_gdf.empty:
+            sf.drainage_structures.create(
+                locations=pumps_gdf,
+                stype="pump",
+                merge=True,
+            )
+            print(
+                f"[02_build_sfincs] Added {len(pumps_gdf)} type-1 pump structure(s): "
+                + ", ".join(
+                    f"{r['name']} ({r['par1']:.2f} m^3/s)"
+                    for _, r in pumps_gdf.iterrows()
+                )
+            )
+
     sf.write()
+
+    # Upstream fluvial inflow (sfincs.src + sfincs.dis): omitted on Coast-Only (rain is None)
+    fluvial_cfg_block = sfincs_cfg.get("fluvial_inflows") or {}
+    fluvial_enabled = (
+        bool(fluvial_enabled_override)
+        if fluvial_enabled_override is not None
+        else bool(fluvial_cfg_block.get("enabled", False))
+    )
+    scenario_mode = str(scenario.get("mode") or "compound").strip().lower()
+    raw_fluvial = scenario.get("fluvial")
+    if (
+        fluvial_enabled
+        and scenario_mode != "coast"
+        and rain_cfg is not None
+        and raw_fluvial is not None
+    ):
+        fluvial_ev = (cfg.get("fluvial_events") or {}).get(str(raw_fluvial))
+        if fluvial_ev and fluvial_ev.get("hydrograph_file"):
+            fluv_csv = Path(str(fluvial_ev["hydrograph_file"]))
+            if not fluv_csv.exists():
+                raise FileNotFoundError(f"Fluvial hydrograph CSV not found: {fluv_csv}")
+            fluv_rows = _read_fluvial_hydrograph_csv(fluv_csv)
+            dis_df, src_gdf = build_fluvial_forcing_inputs(
+                fluvial_rows=fluv_rows,
+                points_cfg=fluvial_cfg_block.get("points") or [],
+                reference_time_utc=tref,
+                duration_hr=duration_hr,
+                project_crs=project_crs,
+            )
+            write_sfincs_discharge_files(
+                run_dir=run_dir,
+                dis_df=dis_df,
+                src_gdf=src_gdf,
+                tref=tref,
+            )
+            q_max = float(dis_df.to_numpy().max())
+            print(
+                f"[02_build_sfincs] Attached fluvial inflow {raw_fluvial} "
+                f"({len(src_gdf)} src pt(s), Q_peak={q_max:.2f} m^3/s)"
+            )
 
     if tidal_file and tidal_rows is not None:
         if (
@@ -1761,6 +1979,8 @@ def build_sfincs(
     mean_rate_matched: bool | None = None,
     runs_dir: Path | None = None,
     culvert_capacity_scale: float | None = None,
+    fluvial_enabled: bool | None = None,
+    pumps_enabled: bool | None = None,
     skip_run: bool = False,
     force: bool = False,
 ) -> None:
@@ -1789,6 +2009,8 @@ def build_sfincs(
             mean_rate_matched_override=mean_rate_matched,
             runs_dir_override=runs_dir,
             culvert_capacity_scale_override=culvert_capacity_scale,
+            fluvial_enabled_override=fluvial_enabled,
+            pumps_enabled_override=pumps_enabled,
         )
 
 
@@ -1863,6 +2085,32 @@ def main() -> None:
         help="Optional multiplier for SFINCS culvert capacities (e.g., 0.5 or 2.0 for sensitivity).",
     )
     parser.add_argument(
+        "--enable-fluvial",
+        dest="fluvial_enabled",
+        action="store_true",
+        default=None,
+        help="Force-enable upstream fluvial discharge boundaries (sfincs.src/sfincs.dis).",
+    )
+    parser.add_argument(
+        "--disable-fluvial",
+        dest="fluvial_enabled",
+        action="store_false",
+        help="Force-disable upstream fluvial discharge boundaries.",
+    )
+    parser.add_argument(
+        "--enable-pumps",
+        dest="pumps_enabled",
+        action="store_true",
+        default=None,
+        help="Force-enable SFINCS type-1 pump structures.",
+    )
+    parser.add_argument(
+        "--disable-pumps",
+        dest="pumps_enabled",
+        action="store_false",
+        help="Force-disable SFINCS type-1 pump structures.",
+    )
+    parser.add_argument(
         "--skip-run",
         action="store_true",
         help="Write SFINCS model files without executing the Docker solver.",
@@ -1885,6 +2133,8 @@ def main() -> None:
         mean_rate_matched=args.mean_rate_matched,
         runs_dir=args.runs_dir,
         culvert_capacity_scale=args.culvert_capacity_scale,
+        fluvial_enabled=args.fluvial_enabled,
+        pumps_enabled=args.pumps_enabled,
         skip_run=args.skip_run,
         force=args.force,
     )
