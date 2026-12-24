@@ -37,7 +37,6 @@ import {
 	getRainBoundaryLabel,
 	getScenarioMode,
 	groupAvailableEventsForMode,
-	HOTSPOTS,
 	hasDeltaForSelection,
 	hasSynergyForSelection,
 	isEmptyScenario,
@@ -88,7 +87,6 @@ const searchInput = document.getElementById("search-input");
 const searchResultsEl = document.getElementById("search-results");
 const regionJumpGroupEl = document.getElementById("region-jump-group");
 const regionJumpChipsEl = document.getElementById("region-jump-chips");
-const hotspotChipsEl = document.getElementById("hotspot-chips");
 const modeRainBtn = document.getElementById("mode-rain-btn");
 const modeCompoundBtn = document.getElementById("mode-compound-btn");
 const modeCoastBtn = document.getElementById("mode-coast-btn");
@@ -1604,27 +1602,6 @@ async function queryFloodDepthAt(lngLat) {
 	}
 }
 
-function initHotspots() {
-	if (!hotspotChipsEl) {
-		return;
-	}
-	hotspotChipsEl.replaceChildren();
-	for (const spot of HOTSPOTS) {
-		const btn = document.createElement("button");
-		btn.type = "button";
-		btn.className = "hotspot-chip";
-		btn.textContent = spot.label;
-		btn.addEventListener("click", () => {
-			map.flyTo({
-				center: [spot.lng, spot.lat],
-				zoom: spot.zoom,
-				duration: 700,
-			});
-		});
-		hotspotChipsEl.append(btn);
-	}
-}
-
 function initSearch() {
 	if (!searchForm || !searchInput || !searchResultsEl) {
 		return;
@@ -1781,7 +1758,6 @@ async function loadManifest() {
 }
 
 renderLegend("depth");
-initHotspots();
 initSearch();
 
 const manifestPromise = loadManifest().catch((err) => {
