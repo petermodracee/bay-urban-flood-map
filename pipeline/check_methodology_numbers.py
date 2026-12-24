@@ -1348,28 +1348,35 @@ def verify_sfc_epa_and_scorecard_numbers(
                 tol,
             )
 
-    # Cross-Region Scorecard in web/methodology.html
-    if methodology_html_path.exists():
-        m_plain = _strip_html(methodology_html_path.read_text(encoding="utf-8"))
-        sf_csi = round(
-            sf_scores["rescore_metrics"]["tier_b_sfpuc"]["slr_comparison"]["0ft"][
-                "raw"
-            ]["csi"],
-            4,
-        )
-        sfc_csi = round(
-            t0["tier_b_fema_nfhl"]["sfc_epa_100yr_slr0ft"]["raw_0p1524m"]["csi"], 4
-        )
-        for label, needle in [
-            ("methodology.scorecard.sf_csi", f"{sf_csi:.4f}"),
-            ("methodology.scorecard.sfc_csi", f"{sfc_csi:.4f}"),
-        ]:
-            if needle in m_plain:
-                checked.append(label)
-            else:
-                errors.append(
-                    f"MISSING {label}: expected {needle} in {methodology_html_path}"
-                )
+    # Cross-Region Summary in web/methodology.html and web/validation/index.html
+    hub_html_path = REPO_ROOT / "web" / "validation" / "index.html"
+    sf_row_bufs = sf_scores["rescore_metrics"]["tier_d_311"]["right_of_way_controls"][
+        "pooled"
+    ]["by_buffer"]
+    sf_row_25 = next(b for b in sf_row_bufs if b["radius_m"] == 25.0)
+    sf_nfip_raw = sf_scores["rescore_metrics"]["tier_e_nfip"][
+        "additional_correlations"
+    ]["claim_count_vs_flooded_land_area_m2"]["spearman_rho"]
+    scorecard_needles = [
+        ("sf_rain_filtered_csi", "0.2635"),
+        ("sf_row_311_auc", f"{sf_row_25['ar_roc_auc_weighted']:.4f}"),
+        ("sf_row_311_lift", f"{sf_row_25['thresholds']['0.05m']['lift']:.3f}"),
+        ("sf_null_tier_b_csi", "0.0608"),
+        ("sf_null_tier_d_auc", "0.6654"),
+        ("sf_nfip_raw_rho", f"{sf_nfip_raw:.4f}"),
+    ]
+    for page_label, page_path in [
+        ("methodology.scorecard", methodology_html_path),
+        ("validation_hub.scorecard", hub_html_path),
+    ]:
+        if page_path.exists():
+            plain = _strip_html(page_path.read_text(encoding="utf-8"))
+            for key, needle in scorecard_needles:
+                lbl = f"{page_label}.{key}"
+                if needle in plain:
+                    checked.append(lbl)
+                else:
+                    errors.append(f"MISSING {lbl}: expected {needle} in {page_path}")
 
     return len(checked), errors
 

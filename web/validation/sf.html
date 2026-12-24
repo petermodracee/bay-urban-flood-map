@@ -73,8 +73,8 @@
               <tbody>
                 <tr><th>Valid Land and Mesh</th><td>121.0 km&sup2; valid land (&ge; 0.5 m NAVD88, NLCD &ne; 11); 20 m uniform SFINCS mesh with 2 m subgrid</td></tr>
                 <tr><th>Drainage Regime</th><td>Combined sewer peninsula. Selected configuration: uniform Tier 0 (5.0 mm/hr) and SCS Curve Number infiltration, four-gauge NOAA Bay tides, NOAA MRMS 1 km QPE</td></tr>
-                <tr><th>LiDAR and Shoreline</th><td>USGS 3DEP 1 m (2019&ndash;2020 San Francisco / Golden Gate LiDAR); SFEI Bay Shore Inventory seawalls/levees enforced upward-only; OSM highway/rail bridges carved downward-only</td></tr>
-                <tr><th>Anchor Gauge</th><td>NOAA CO-OPS 9414290 (San Francisco Presidio; MHHW 1.798 m NAVD88; 4-AR RMSE 0.0013&ndash;0.0019 m, NSE = 1.0)</td></tr>
+                <tr><th>LiDAR and Shoreline</th><td>USGS 3DEP 1 m (<code>CA_SanFrancisco_B23</code>); SFEI Bay Shore Inventory seawalls/levees enforced upward-only; OSM highway/rail bridges carved downward-only</td></tr>
+                <tr><th>Anchor Gauge</th><td>NOAA CO-OPS 9414290 (San Francisco Presidio; MHHW 1.798 m NAVD88; boundary-condition QA check, 4-AR RMSE 0.0013&ndash;0.0019 m)</td></tr>
                 <tr><th>Modeled vs. Omitted</th><td>Modeled: 2D overland street pooling, four-gauge estuarine tides, SFEI seawalls, highway underpass carving. Omitted: 1D combined-sewer pipes/box culverts, wastewater outfalls/pumps, ocean wave runup on Ocean Beach.</td></tr>
                 <tr><th>Config and Benchmark</th><td><code>configs/sf_citywide.yml</code> and frozen <code>benchmark/sf_v1</code></td></tr>
               </tbody>
@@ -92,7 +92,7 @@
         <section id="sec-nye2022" class="content-section">
           <h2>Dec 31, 2022 Historical Event Walkthrough</h2>
           <p>
-            During the Dec 31, 2022 Atmospheric River (<code>ar_20221231</code>; 88.8 mm MRMS citywide mean, 113.8 mm max, 424 valid-land DataSF 311 flood reports, 66 Tier C emergency incidents), SFINCS reproduces concentrated street ponding in historic urban bowls (Alemany, SOMA/Mission Bay, Bayview/Islais Creek, Cayuga corridor), capturing 58.73% of 311 reports within 25 m (1.790&times; lift over random controls, ROC-AUC 0.6463) and 56.06% of Tier C emergency calls (1.568&times; lift, AUC 0.6362), with Presidio tide RMSE of 0.0014 m.
+            During the Dec 31, 2022 Atmospheric River (<code>ar_20221231</code>; 88.8 mm MRMS citywide mean, 113.8 mm max, 424 valid-land DataSF 311 flood reports, 66 Tier C emergency incidents), SFINCS reproduces concentrated street ponding in historic urban bowls (Alemany, SOMA/Mission Bay, Bayview/Islais Creek, Cayuga corridor), capturing 58.73% of 311 reports within 25 m (1.901&times; lift over valid-land controls, ROC-AUC 0.6605) and 56.06% of Tier C emergency calls (1.559&times; lift, AUC 0.6358 against right-of-way controls; 1.814&times; lift, AUC 0.6625 against valid-land controls), with Presidio boundary-QA tide RMSE of 0.0014 m.
           </p>
         </section>
 
@@ -346,7 +346,7 @@
                   <td class="num">40.94% / 24.36%<br />1.415&times; / 0.6077</td>
                   <td class="num">40.94% / 27.16%<br />1.297&times; / 0.5877</td>
                   <td class="num">310: 35.78% / 27.16%<br />1.153&times; / 0.5587</td>
-                  <td class="num">0.0013&ndash;0.0019 m<br />NSE = 1.0</td>
+                  <td class="num">0.0013&ndash;0.0019 m<br />(boundary QA)</td>
                 </tr>
                 <tr class="row-summary">
                   <td>5-AR Pooled<br />(Point-Weighted)</td>
