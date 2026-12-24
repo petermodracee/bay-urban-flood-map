@@ -50,14 +50,14 @@
 ---
 
 ## Phase 3: Separate-MS4 Drainage Ablation & Validation Report (`pipeline/`, `docs/reports/`)
-- [ ] Run controlled ablations on `sfc_epa` (with fluvial inflow + pumps enabled) comparing:
+- [x] Run controlled ablations on `sfc_epa` (with fluvial inflow + pumps enabled) comparing:
   1. Zero-shot baseline (no fluvial, no pumps, `Tier 0` `5.0 mm/hr`)
   2. Fluvial + pumps + `Tier 0` (`5.0 mm/hr` uniform)
   3. Fluvial + pumps + rate-matched `Tier 1a` (impervious-scaled 2D drainage)
   4. Fluvial + pumps + rate-matched `Tier 1b` (tide-locked outside `polder_mask_source`)
   5. Optional `Tier 2` (if open Palo Alto / East Palo Alto / Menlo Park storm-drain GIS is available)
-- [ ] Score all variants against `benchmark/sfc_epa_v1` with spatial block bootstrap 95% CIs (`pipeline/08_bootstrap_ci.py`), including live Tier A peak WSE & timing at USGS `11164500` (and NOAA `9414523`) and paired comparisons against the bare-earth null baseline.
-- [ ] Select the winning `sfc_epa` configuration under the parsimony rules in [`docs/VALIDATION_SPEC.md`](../VALIDATION_SPEC.md) and publish `docs/reports/sfc_epa_v08_pilot_report.md`.
+- [x] Score all variants against `benchmark/sfc_epa_v1` with spatial block bootstrap 95% CIs (`pipeline/08_bootstrap_ci.py`), including live Tier A peak WSE & timing at USGS `11164500` (and NOAA `9414523`) and paired comparisons against the bare-earth null baseline.
+- [x] Select the winning `sfc_epa` configuration under the parsimony rules in [`docs/VALIDATION_SPEC.md`](../VALIDATION_SPEC.md) and publish `docs/reports/sfc_epa_v08_pilot_report.md`.
 
 ---
 
