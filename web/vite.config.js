@@ -128,7 +128,7 @@ function injectSiteChromePlugin() {
 			.join("\n            ");
 		return `<header class="site-header">
       <div class="header-inner">
-        <a href="${prefix}" class="brand-link">SF Bay Area Urban Flood Map</a>
+        <a href="${prefix}" class="brand-link">Bay Area Urban Flood Map</a>
         <nav class="header-nav" aria-label="Primary navigation">
           <a href="${prefix}" class="nav-link">&larr; Flood Map</a>
           ${linksHtml}
@@ -140,7 +140,7 @@ function injectSiteChromePlugin() {
 	const renderFooter = (prefix) => `<footer class="site-footer">
       <div class="footer-grid">
         <div class="footer-col">
-          <h4>SF Bay Area Urban Flood Map</h4>
+          <h4>Bay Area Urban Flood Map</h4>
           <p class="footer-blurb">
             Open-source 2D urban stormwater, fluvial creek, and compound sea level rise flood screening for the San Francisco Bay Area (${SITE_VERSION}).
           </p>

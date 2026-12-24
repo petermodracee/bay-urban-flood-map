@@ -3,21 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Methodology &mdash; SF Bay Area Urban Flood Map (v0.8.0)</title>
+    <title>Methodology &mdash; Bay Area Urban Flood Map (v0.8.0)</title>
     <meta
       name="description"
-      content="Technical methodology for SF Bay Area Urban Flood Map v0.8.0: 2D SFINCS subgrid equations, fluvial creek inflows, pumped polders, Rain-Only/Coast-Only/Compound hazard decomposition, and multi-tier validation for San Francisco and San Francisquito Creek / East Palo Alto."
+      content="Technical methodology for Bay Area Urban Flood Map v0.8.0: 2D SFINCS subgrid equations, fluvial creek inflows, pumped polders, Rain-Only/Coast-Only/Compound hazard decomposition, and multi-tier validation for San Francisco and San Francisquito Creek / East Palo Alto."
     />
     <meta name="theme-color" content="#0f172a" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="canonical" href="https://bayareafloodmap.org/methodology.html" />
     <meta property="og:type" content="article" />
     <meta property="og:locale" content="en_US" />
-    <meta property="og:site_name" content="SF Bay Area Urban Flood Map" />
-    <meta property="og:title" content="Methodology — SF Bay Area Urban Flood Map (v0.7.0)" />
+    <meta property="og:site_name" content="Bay Area Urban Flood Map" />
+    <meta property="og:title" content="Methodology — Bay Area Urban Flood Map (v0.7.0)" />
     <meta
       property="og:description"
-      content="Technical methodology for SF Bay Area Urban Flood Map v0.7.0: 2D SFINCS subgrid equations, Rain-Only/Coast-Only/Compound hazard decomposition, four-gauge Bay tides, NOAA MRMS rainfall, and multi-tier validation."
+      content="Technical methodology for Bay Area Urban Flood Map v0.7.0: 2D SFINCS subgrid equations, Rain-Only/Coast-Only/Compound hazard decomposition, four-gauge Bay tides, NOAA MRMS rainfall, and multi-tier validation."
     />
     <meta property="og:url" content="https://bayareafloodmap.org/methodology.html" />
     <meta property="og:image" content="https://bayareafloodmap.org/og-preview.jpg" />
@@ -25,13 +25,13 @@
     <meta property="og:image:height" content="535" />
     <meta
       property="og:image:alt"
-      content="SF Bay Area Urban Flood Map showing 100-year rainfall plus high tide and +5 ft sea level rise flood depths across San Francisco"
+      content="Bay Area Urban Flood Map showing 100-year rainfall plus high tide and +5 ft sea level rise flood depths across San Francisco"
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Methodology — SF Bay Area Urban Flood Map (v0.7.0)" />
+    <meta name="twitter:title" content="Methodology — Bay Area Urban Flood Map (v0.7.0)" />
     <meta
       name="twitter:description"
-      content="Technical methodology for SF Bay Area Urban Flood Map v0.7.0: 2D SFINCS subgrid equations, Rain-Only/Coast-Only/Compound hazard decomposition, four-gauge Bay tides, NOAA MRMS rainfall, and multi-tier validation."
+      content="Technical methodology for Bay Area Urban Flood Map v0.7.0: 2D SFINCS subgrid equations, Rain-Only/Coast-Only/Compound hazard decomposition, four-gauge Bay tides, NOAA MRMS rainfall, and multi-tier validation."
     />
     <meta name="twitter:image" content="https://bayareafloodmap.org/og-preview.jpg" />
     <script type="application/ld+json">
@@ -42,7 +42,7 @@
             "@type": "TechArticle",
             "headline": "Subgrid 2D Compound Pluvial-Fluvial-Coastal Flood Modeling and Multi-Tier Validation for the San Francisco Bay Area",
             "url": "https://bayareafloodmap.org/methodology.html",
-            "description": "Technical methodology for SF Bay Area Urban Flood Map v0.8.0: 2D SFINCS subgrid equations, fluvial creek inflows, pumped polders, Rain-Only/Coast-Only/Compound hazard decomposition, and multi-tier validation.",
+            "description": "Technical methodology for Bay Area Urban Flood Map v0.8.0: 2D SFINCS subgrid equations, fluvial creek inflows, pumped polders, Rain-Only/Coast-Only/Compound hazard decomposition, and multi-tier validation.",
             "datePublished": "2026-11-24",
             "dateModified": "2026-12-22",
             "version": "0.8.0",
@@ -55,7 +55,7 @@
             "license": "https://creativecommons.org/licenses/by/4.0/",
             "isPartOf": {
               "@type": "WebSite",
-              "name": "SF Bay Area Urban Flood Map",
+              "name": "Bay Area Urban Flood Map",
               "url": "https://bayareafloodmap.org/"
             }
           },
@@ -121,7 +121,7 @@
           </p>
 
           <div class="abstract-box">
-            <strong>Abstract.</strong> Existing San Francisco Bay Area flood maps treat coastal inundation and riverine floodplains separately, leaving urban stormwater ponding underrepresented, while fragmented storm-drain records across 101 municipalities preclude a uniform regional 1D&ndash;2D pipe model. This paper presents the formulation, hazard mode separation, and multi-tier validation of the SF Bay Area Urban Flood Map, an open-source 2D rain-on-grid screening model built on HydroMT-SFINCS. A 20 m local-inertial grid is coupled with 2 m hydro-enforced USGS 3DEP LiDAR subgrid tables, four-gauge NOAA tidal boundaries, 1 km NOAA MRMS precipitation, and a uniform 5.0 mm/hr drainage abstraction alongside SCS Curve Number infiltration. Flood exposure is decomposed into Rain-Only, Coast-Only (Winter Storm Tide and NOAA 1% AEP surge across 0 to +5 ft sea level rise), and Compound runs to quantify nonlinear compound interaction synergy. Against SFPUC's December 2024 storm-only benchmark, the 100-year Rain-Only run yields a filtered CSI of 0.2635 (95% CI: 0.1913&ndash;0.3130; raw CSI 0.2148; mutually-wet depth <var>r</var> = 0.7308), and decomposition across four major atmospheric rivers (excluding the sub-threshold February 2024 storm) attributes 54%&ndash;83% of flooded valid-land area (&ge; 0.05 m) to rainfall alone. Pooled across all five storms using right-of-way controls, 25 m 311 lift is 1.509&times; (95% CI: 1.384&ndash;1.624&times;) and ROC-AUC is 0.5996 (95% CI: 0.5779&ndash;0.6185); on the two holdout storms, 25 m capture reaches 56.90% (1.517&times; lift, 95% CI: 1.315&ndash;1.736&times;; 0.6110 ROC-AUC, 95% CI: 0.5707&ndash;0.6497) on the heavy November 2024 event versus 0.71% (0.373&times; lift, 0.5056 ROC-AUC) on the moderate February 2024 event. Against a bare-earth terrain-only depression-filling null baseline, SFINCS adds skill on SFPUC Tier B 100-year extent, whereas the bare-earth null outperforms SFINCS on pooled 311 Tier D, November 2024 holdout 311, and emergency dispatch Tier C AUC, and Tier E NFIP claims do not provide evidence of model skill once tract size is controlled. Combining SFINCS and bare-earth terrain rankings did not satisfy the decision rule of not being significantly worse than both parent layers across scales, so the two products are kept separate.
+            <strong>Abstract.</strong> Existing San Francisco Bay Area flood maps treat coastal inundation and riverine floodplains separately, leaving urban stormwater ponding underrepresented, while fragmented storm-drain records across 101 municipalities preclude a uniform regional 1D&ndash;2D pipe model. This paper presents the formulation, hazard mode separation, and multi-tier validation of the Bay Area Urban Flood Map, an open-source 2D rain-on-grid screening model built on HydroMT-SFINCS. A 20 m local-inertial grid is coupled with 2 m hydro-enforced USGS 3DEP LiDAR subgrid tables, four-gauge NOAA tidal boundaries, 1 km NOAA MRMS precipitation, and a uniform 5.0 mm/hr drainage abstraction alongside SCS Curve Number infiltration. Flood exposure is decomposed into Rain-Only, Coast-Only (Winter Storm Tide and NOAA 1% AEP surge across 0 to +5 ft sea level rise), and Compound runs to quantify nonlinear compound interaction synergy. Against SFPUC's December 2024 storm-only benchmark, the 100-year Rain-Only run yields a filtered CSI of 0.2635 (95% CI: 0.1913&ndash;0.3130; raw CSI 0.2148; mutually-wet depth <var>r</var> = 0.7308), and decomposition across four major atmospheric rivers (excluding the sub-threshold February 2024 storm) attributes 54%&ndash;83% of flooded valid-land area (&ge; 0.05 m) to rainfall alone. Pooled across all five storms using right-of-way controls, 25 m 311 lift is 1.509&times; (95% CI: 1.384&ndash;1.624&times;) and ROC-AUC is 0.5996 (95% CI: 0.5779&ndash;0.6185); on the two holdout storms, 25 m capture reaches 56.90% (1.517&times; lift, 95% CI: 1.315&ndash;1.736&times;; 0.6110 ROC-AUC, 95% CI: 0.5707&ndash;0.6497) on the heavy November 2024 event versus 0.71% (0.373&times; lift, 0.5056 ROC-AUC) on the moderate February 2024 event. Against a bare-earth terrain-only depression-filling null baseline, SFINCS adds skill on SFPUC Tier B 100-year extent, whereas the bare-earth null outperforms SFINCS on pooled 311 Tier D, November 2024 holdout 311, and emergency dispatch Tier C AUC, and Tier E NFIP claims do not provide evidence of model skill once tract size is controlled. Combining SFINCS and bare-earth terrain rankings did not satisfy the decision rule of not being significantly worse than both parent layers across scales, so the two products are kept separate.
           </div>
         </section>
 
@@ -132,7 +132,7 @@
             Compound flooding in urbanized estuaries results from the interaction of intense rainfall, rapid runoff across impervious streets, and elevated coastal water levels that restrict gravity-fed storm outfalls (Leijnse et al., 2021; Nederhoff et al., 2021). In the San Francisco Bay Area, public hazard maps leave a practical gap between coastal and inland risk: static shoreline SLR viewers omit overland rainfall accumulation, while national-scale FEMA Flood Insurance Rate Maps miss much of the localized pluvial ponding that occurs in urban depressions (Sanders et al., 2023; Schubert et al., 2024).
           </p>
           <p>
-            Building a coupled 1D&ndash;2D storm-sewer model across all nine Bay Area counties is currently blocked by data fragmentation: subsurface pipe networks are split across 101 municipalities and nine county flood-control districts with inconsistent GIS schemas and legacy CAD or PDF drawings. As in other regional 2D flood frameworks where uniform 1D pipe-invert data are unavailable, urban drainage is parameterized at the grid scale using a design-standard abstraction approach (Wing et al., 2017; cf. Bates et al., 2021, who treat pluvial and coastal hazard as separate non-interacting layers). Simple terrain fill-sink methods avoid pipe data but produce false positives behind uncarved highway overpasses and ignore flow timing and tidal backwater. The SF Bay Area Urban Flood Map instead uses a standalone 2D local-inertial subgrid model, Deltares Super-Fast INundation of CoastS (SFINCS), that runs locally and exports static Cloud Optimized GeoTIFFs (COGs) for browser-based viewing (Bates et al., 2010; Leijnse et al., 2021; Eilander et al., 2023; van Ormondt et al., 2025).
+            Building a coupled 1D&ndash;2D storm-sewer model across all nine Bay Area counties is currently blocked by data fragmentation: subsurface pipe networks are split across 101 municipalities and nine county flood-control districts with inconsistent GIS schemas and legacy CAD or PDF drawings. As in other regional 2D flood frameworks where uniform 1D pipe-invert data are unavailable, urban drainage is parameterized at the grid scale using a design-standard abstraction approach (Wing et al., 2017; cf. Bates et al., 2021, who treat pluvial and coastal hazard as separate non-interacting layers). Simple terrain fill-sink methods avoid pipe data but produce false positives behind uncarved highway overpasses and ignore flow timing and tidal backwater. The Bay Area Urban Flood Map instead uses a standalone 2D local-inertial subgrid model, Deltares Super-Fast INundation of CoastS (SFINCS), that runs locally and exports static Cloud Optimized GeoTIFFs (COGs) for browser-based viewing (Bates et al., 2010; Leijnse et al., 2021; Eilander et al., 2023; van Ormondt et al., 2025).
           </p>
           <p>
             Simulations use fixed sea-level increments (0, +1, +3, and +5 ft) mapped dynamically in metadata to 2024 California Ocean Protection Council (OPC) projections (California Ocean Protection Council, 2024) so raster outputs stay valid as state planning horizons change. Development and validation focus on San Francisco's combined-sewer core to verify hydro-enforcement, multi-tier scoring, and pluvial, coastal, and compound hazard decomposition before testing uncalibrated spatial transfer on a Municipal Separate Storm Sewer System (MS4) creek basin (San Francisquito Creek and East Palo Alto). Each candidate physics change is tested through controlled one-factor-at-a-time ablations on calibration storms before adoption, with temporal holdouts evaluated only after selection (Table 1).
