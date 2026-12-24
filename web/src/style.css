@@ -406,6 +406,11 @@ body {
 	border: 1.5px dashed #f59e0b;
 }
 
+.swatch-fema {
+	background: rgba(20, 184, 166, 0.22);
+	border: 1.5px dashed #14b8a6;
+}
+
 .swatch-nfip {
 	background: rgba(20, 184, 166, 0.28);
 	border: 1.5px dashed #14b8a6;

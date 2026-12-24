@@ -71,6 +71,9 @@ const DOMAIN_OUTLINES_LAYER_ID = "region-domain-outlines-line";
 const BENCHMARK_SOURCE_ID = "sfpuc-benchmark";
 const BENCHMARK_FILL_LAYER_ID = "sfpuc-benchmark-fill";
 const BENCHMARK_LINE_LAYER_ID = "sfpuc-benchmark-line";
+const FEMA_BENCHMARK_SOURCE_ID = "fema-benchmark";
+const FEMA_BENCHMARK_FILL_LAYER_ID = "fema-benchmark-fill";
+const FEMA_BENCHMARK_LINE_LAYER_ID = "fema-benchmark-line";
 const FLOODS_311_SOURCE_ID = "sf-311-floods";
 const FLOODS_311_LAYER_ID = "sf-311-floods-circle";
 const TIER_C_SOURCE_ID = "sf-tier-c-closures";
@@ -109,6 +112,8 @@ const elevatedBridgesToggle = document.getElementById(
 	"elevated-bridges-toggle",
 );
 const benchmarkToggle = document.getElementById("benchmark-toggle");
+const femaBenchmarkRow = document.getElementById("fema-benchmark-row");
+const femaBenchmarkToggle = document.getElementById("fema-benchmark-toggle");
 const floods311Toggle = document.getElementById("floods-311-toggle");
 const floods311Label = document.getElementById("floods-311-label");
 const tierCToggle = document.getElementById("tier-c-toggle");
@@ -1175,17 +1180,21 @@ function handleSelectionChange() {
 	syncUrlHash();
 }
 
-async function fetchMergedRegionOverlayGeoJson(overlayKey, fallbackUrl) {
+async function fetchMergedRegionOverlayGeoJson(
+	overlayKey,
+	fallbackUrl,
+	urlPredicate = null,
+) {
 	const urls = [];
 	for (const region of loadedRegions) {
 		const url = region?.overlays?.[overlayKey]?.url;
-		if (url && !urls.includes(url)) {
+		if (url && (!urlPredicate || urlPredicate(url)) && !urls.includes(url)) {
 			urls.push(url);
 		}
 	}
 	if (urls.length === 0) {
 		const singleUrl = manifestOverlays?.[overlayKey]?.url ?? fallbackUrl;
-		if (singleUrl) {
+		if (singleUrl && (!urlPredicate || urlPredicate(singleUrl))) {
 			urls.push(singleUrl);
 		}
 	}
@@ -1283,9 +1292,10 @@ async function initBenchmarkOverlay(beforeId) {
 		const geojson = await fetchMergedRegionOverlayGeoJson(
 			"tier_b_benchmark",
 			"sf_sfpuc_100yr_benchmark.geojson",
+			(u) => !/fema/i.test(u),
 		);
 		if (!geojson) {
-			throw new Error("No benchmark GeoJSON available");
+			throw new Error("No SFPUC benchmark GeoJSON available");
 		}
 		map.addSource(BENCHMARK_SOURCE_ID, {
 			type: "geojson",
@@ -1323,6 +1333,62 @@ async function initBenchmarkOverlay(beforeId) {
 	} catch {
 		benchmarkToggle.disabled = true;
 		benchmarkToggle.title = "SFPUC benchmark GeoJSON not found in /data/";
+	}
+
+	// Distinct FEMA NFHL 100-Yr Floodplain (Fluvial & Coastal) overlay
+	if (femaBenchmarkToggle) {
+		try {
+			const femaGeojson = await fetchMergedRegionOverlayGeoJson(
+				"tier_b_benchmark",
+				null,
+				(u) => /fema/i.test(u),
+			);
+			if (!femaGeojson) {
+				if (femaBenchmarkRow) {
+					femaBenchmarkRow.hidden = true;
+				}
+				return;
+			}
+			map.addSource(FEMA_BENCHMARK_SOURCE_ID, {
+				type: "geojson",
+				data: femaGeojson,
+			});
+			const femaVis = femaBenchmarkToggle.checked ? "visible" : "none";
+			map.addLayer(
+				{
+					id: FEMA_BENCHMARK_FILL_LAYER_ID,
+					type: "fill",
+					source: FEMA_BENCHMARK_SOURCE_ID,
+					layout: { visibility: femaVis },
+					paint: {
+						"fill-color": "#14b8a6",
+						"fill-opacity": 0.16,
+					},
+				},
+				beforeId,
+			);
+			map.addLayer(
+				{
+					id: FEMA_BENCHMARK_LINE_LAYER_ID,
+					type: "line",
+					source: FEMA_BENCHMARK_SOURCE_ID,
+					layout: { visibility: femaVis },
+					paint: {
+						"line-color": "#14b8a6",
+						"line-width": 1.6,
+						"line-dasharray": [2, 1.5],
+					},
+				},
+				beforeId,
+			);
+			if (femaBenchmarkRow) {
+				femaBenchmarkRow.hidden = false;
+			}
+		} catch {
+			if (femaBenchmarkRow) {
+				femaBenchmarkRow.hidden = true;
+			}
+		}
 	}
 }
 
@@ -1935,6 +2001,18 @@ elevatedBridgesToggle?.addEventListener("change", () => {
 benchmarkToggle.addEventListener("change", () => {
 	const visibility = benchmarkToggle.checked ? "visible" : "none";
 	for (const layerId of [BENCHMARK_FILL_LAYER_ID, BENCHMARK_LINE_LAYER_ID]) {
+		if (map.getLayer(layerId)) {
+			map.setLayoutProperty(layerId, "visibility", visibility);
+		}
+	}
+});
+
+femaBenchmarkToggle?.addEventListener("change", () => {
+	const visibility = femaBenchmarkToggle.checked ? "visible" : "none";
+	for (const layerId of [
+		FEMA_BENCHMARK_FILL_LAYER_ID,
+		FEMA_BENCHMARK_LINE_LAYER_ID,
+	]) {
 		if (map.getLayer(layerId)) {
 			map.setLayoutProperty(layerId, "visibility", visibility);
 		}
