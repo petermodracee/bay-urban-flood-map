@@ -240,7 +240,7 @@
 
           <h3 id="sec-terrain">Study Domain, Datums &amp; Terrain Hydro-Enforcement</h3>
           <p>
-            All terrain preprocessing, hydrodynamic simulations, and validation metrics operate strictly in metric units under EPSG:26910 (North American Datum of 1983 / Universal Transverse Mercator Zone 10N) and the North American Vertical Datum of 1988 (NAVD88). Outputs are reprojected to EPSG:3857 (Web Mercator) COGs only at final web export, with depths shallower than 0.05 m (2 in) masked as NoData. Starting from the U.S. Geological Survey (USGS) 3D Elevation Program (3DEP) 1 m LiDAR Digital Elevation Model (DEM; CA_SanFrancisco_B23) resampled to 2 m subgrid resolution, <code>pipeline/01_prep_terrain.py</code> and <code>pipeline/04_export_cog.py</code> apply the following deterministic terrain and display steps:
+            All terrain preprocessing, hydrodynamic simulations, and validation metrics operate strictly in metric units under EPSG:26910 (North American Datum of 1983 / Universal Transverse Mercator Zone 10N) and the North American Vertical Datum of 1988 (NAVD88). Outputs are reprojected to EPSG:3857 (Web Mercator) COGs only at final web export, with depths shallower than 0.05 m (2 in) masked as NoData. Starting from U.S. Geological Survey (USGS) 3D Elevation Program (3DEP) 1 m LiDAR Digital Elevation Models (<code>CA_SanFrancisco_B23</code> in San Francisco; <code>CA_SantaClaraCounty_2020_A20</code>, <code>CA_AlamedaCounty_2021_B21</code>, and <code>CA_CaliforniaGaps_B23</code> in San Francisquito Creek / East Palo Alto) resampled to 2 m subgrid resolution, <code>pipeline/01_prep_terrain.py</code> and <code>pipeline/04_export_cog.py</code> apply the following deterministic terrain and display steps:
           </p>
           <ol>
             <li>
@@ -506,7 +506,7 @@
         <section id="sec-disclosure" class="content-section">
           <h2>Disclosure</h2>
           <p>
-            Google Gemini models (Gemini 4 Hydrogen, Argon, and Neon) were used to assist with drafting and refactoring the data-processing pipeline, web viewer, and technical documentation for this project, and Anthropic Claude Opus 5.5 was used to critically review the methodology and cross-check citations. All hydrodynamic simulations were run directly with Deltares SFINCS, all validation metrics were computed programmatically against the cited public datasets, and all modeling choices, numerical results, and literature citations were reviewed and verified by the project author.
+            Google Gemini models (Gemini 4 Hydrogen, Argon, and Neon) were used to assist with drafting and refactoring the data-processing pipeline, web viewer, and technical documentation for this project, and Anthropic Claude Opus 5.5 and Claude Opus 5.6 were used to critically review the methodology, audit validation claims, and cross-check citations. All hydrodynamic simulations were run directly with Deltares SFINCS, all validation metrics were computed programmatically against the cited public datasets, and all modeling choices, numerical results, and literature citations were reviewed and verified by the project author.
           </p>
           <p>
             Results published on this site are exploratory, screening-level estimates intended for research and public awareness. They are not parcel-exact engineering design depths, official FEMA regulatory flood determinations, or emergency evacuation guidance.
@@ -544,7 +544,7 @@
               </thead>
               <tbody>
                 <tr>
-                  <td>USGS 3DEP 1 m LiDAR DEM (CA_SanFrancisco_B23)</td>
+                  <td>USGS 3DEP 1 m LiDAR DEM (<code>CA_SanFrancisco_B23</code>; <code>CA_SantaClaraCounty_2020_A20</code>, <code>CA_AlamedaCounty_2021_B21</code>, <code>CA_CaliforniaGaps_B23</code>)</td>
                   <td>USGS The National Map</td>
                   <td>Public Domain</td>
                 </tr>
@@ -554,7 +554,7 @@
                   <td>Public Domain</td>
                 </tr>
                 <tr>
-                  <td>USDA SSURGO Hydrologic Soil Groups (CA689)</td>
+                  <td>USDA SSURGO Hydrologic Soil Groups (<code>CA689</code> in SF; <code>CA610</code>, <code>CA641</code>, <code>CA689</code> in SFC/EPA)</td>
                   <td>USDA NRCS</td>
                   <td>Public Domain</td>
                 </tr>

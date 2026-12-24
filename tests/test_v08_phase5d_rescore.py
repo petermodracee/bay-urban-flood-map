@@ -88,3 +88,28 @@ def test_area_matched_threshold_and_tier_b_bootstrap() -> None:
     assert res1 == res2
     assert res1["paired_delta"]["ets"]["point"] > 0.5
     assert res1["paired_delta"]["ets"]["excludes_zero"] is True
+
+
+def test_apply_waterway_channel_manning_n_upward_only() -> None:
+    from shapely.geometry import LineString
+
+    prep = _load("01_prep_terrain.py", "prep_p5e_test")
+    man = np.full((20, 20), 0.032, dtype=np.float32)
+    man[10, 5] = 0.060  # denser riparian canopy should not be lowered
+    bldg = np.zeros((20, 20), dtype=bool)
+    bldg[10, 10] = True  # building footprint stays untouched
+    man[10, 10] = 0.30
+    ww = gpd.GeoDataFrame(
+        {"waterway": ["stream", "ditch"]},
+        geometry=[LineString([(0, 20), (40, 20)]), LineString([(0, 36), (40, 36)])],
+        crs="EPSG:26910",
+    )
+    tr = from_origin(0.0, 40.0, 2.0, 2.0)
+    out, raised = prep.apply_waterway_channel_manning_n(
+        man, bldg, ww, tr, channel_manning_n=0.055, half_width_m=4.0
+    )
+    assert raised > 0
+    assert out[10, 3] == pytest.approx(0.055)
+    assert out[10, 5] == pytest.approx(0.060)  # upward-only
+    assert out[10, 10] == pytest.approx(0.30)  # building untouched
+    assert out[2, 3] == pytest.approx(0.032)  # ditch ignored

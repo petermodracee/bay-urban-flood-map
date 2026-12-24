@@ -1,0 +1,244 @@
+{
+  "r2_sfc_ar20230109_ablation": {
+    "adv1_visc1_a75": {
+      "advection": 1,
+      "viscosity": 1,
+      "alpha": 0.75,
+      "runtime_s": 374.5,
+      "wet_0p05m_km2": 3.4746,
+      "wet_0p1524m_km2": 2.3709,
+      "stations": {
+        "USGS_11164500": {
+          "zb_m": 34.61,
+          "peak_wse_m": 39.331,
+          "max_vel_m_s": 1.066,
+          "max_froude": 0.265
+        },
+        "SandHill": {
+          "zb_m": 28.68,
+          "peak_wse_m": 34.449,
+          "max_vel_m_s": 1.978,
+          "max_froude": 0.46
+        },
+        "Middlefield": {
+          "zb_m": 11.01,
+          "peak_wse_m": 16.569,
+          "max_vel_m_s": 1.371,
+          "max_froude": 0.2
+        },
+        "PopeChaucer": {
+          "zb_m": 7.64,
+          "peak_wse_m": 13.452,
+          "max_vel_m_s": 1.189,
+          "max_froude": 0.158
+        },
+        "University": {
+          "zb_m": 4.47,
+          "peak_wse_m": 10.206,
+          "max_vel_m_s": 1.497,
+          "max_froude": 0.57
+        },
+        "Newell": {
+          "zb_m": 2.87,
+          "peak_wse_m": 8.212,
+          "max_vel_m_s": 1.602,
+          "max_froude": 0.222
+        },
+        "US101": {
+          "zb_m": 1.43,
+          "peak_wse_m": 3.728,
+          "max_vel_m_s": 1.515,
+          "max_froude": 0.318
+        }
+      }
+    },
+    "adv1_visc1_a50": {
+      "advection": 1,
+      "viscosity": 1,
+      "alpha": 0.5,
+      "runtime_s": 455.5,
+      "wet_0p05m_km2": 2.297,
+      "wet_0p1524m_km2": 1.6231,
+      "stations": {
+        "USGS_11164500": {
+          "zb_m": 34.61,
+          "peak_wse_m": 38.504,
+          "max_vel_m_s": 1.082,
+          "max_froude": 0.265
+        },
+        "SandHill": {
+          "zb_m": 28.68,
+          "peak_wse_m": 31.845,
+          "max_vel_m_s": 2.219,
+          "max_froude": 0.46
+        },
+        "Middlefield": {
+          "zb_m": 11.01,
+          "peak_wse_m": 16.21,
+          "max_vel_m_s": 1.407,
+          "max_froude": 0.198
+        },
+        "PopeChaucer": {
+          "zb_m": 7.64,
+          "peak_wse_m": 13.301,
+          "max_vel_m_s": 1.249,
+          "max_froude": 0.168
+        },
+        "University": {
+          "zb_m": 4.47,
+          "peak_wse_m": 10.174,
+          "max_vel_m_s": 1.455,
+          "max_froude": 0.58
+        },
+        "Newell": {
+          "zb_m": 2.87,
+          "peak_wse_m": 8.212,
+          "max_vel_m_s": 1.595,
+          "max_froude": 0.221
+        },
+        "US101": {
+          "zb_m": 1.43,
+          "peak_wse_m": 3.727,
+          "max_vel_m_s": 1.412,
+          "max_froude": 0.296
+        }
+      }
+    },
+    "adv0_visc1_a50": {
+      "advection": 0,
+      "viscosity": 1,
+      "alpha": 0.5,
+      "runtime_s": 434.7,
+      "wet_0p05m_km2": 1.7099,
+      "wet_0p1524m_km2": 1.2485,
+      "stations": {
+        "USGS_11164500": {
+          "zb_m": 34.61,
+          "peak_wse_m": 37.341,
+          "max_vel_m_s": 1.995,
+          "max_froude": 0.389
+        },
+        "SandHill": {
+          "zb_m": 28.68,
+          "peak_wse_m": 31.257,
+          "max_vel_m_s": 2.543,
+          "max_froude": 0.509
+        },
+        "Middlefield": {
+          "zb_m": 11.01,
+          "peak_wse_m": 14.594,
+          "max_vel_m_s": 2.132,
+          "max_froude": 0.365
+        },
+        "PopeChaucer": {
+          "zb_m": 7.64,
+          "peak_wse_m": 11.561,
+          "max_vel_m_s": 1.245,
+          "max_froude": 0.201
+        },
+        "University": {
+          "zb_m": 4.47,
+          "peak_wse_m": 8.766,
+          "max_vel_m_s": 2.073,
+          "max_froude": 0.319
+        },
+        "Newell": {
+          "zb_m": 2.87,
+          "peak_wse_m": 7.312,
+          "max_vel_m_s": 2.265,
+          "max_froude": 0.343
+        },
+        "US101": {
+          "zb_m": 1.43,
+          "peak_wse_m": 3.971,
+          "max_vel_m_s": 2.18,
+          "max_froude": 0.436
+        }
+      }
+    },
+    "adv0_visc0_a50": {
+      "advection": 0,
+      "viscosity": 0,
+      "alpha": 0.5,
+      "runtime_s": 450.5,
+      "wet_0p05m_km2": 1.6792,
+      "wet_0p1524m_km2": 1.2097,
+      "stations": {
+        "USGS_11164500": {
+          "zb_m": 34.61,
+          "peak_wse_m": 37.29,
+          "max_vel_m_s": 2.056,
+          "max_froude": 0.404
+        },
+        "SandHill": {
+          "zb_m": 28.68,
+          "peak_wse_m": 31.22,
+          "max_vel_m_s": 2.585,
+          "max_froude": 0.521
+        },
+        "Middlefield": {
+          "zb_m": 11.01,
+          "peak_wse_m": 14.491,
+          "max_vel_m_s": 2.246,
+          "max_froude": 0.385
+        },
+        "PopeChaucer": {
+          "zb_m": 7.64,
+          "peak_wse_m": 11.423,
+          "max_vel_m_s": 1.302,
+          "max_froude": 0.214
+        },
+        "University": {
+          "zb_m": 4.47,
+          "peak_wse_m": 8.623,
+          "max_vel_m_s": 2.149,
+          "max_froude": 0.337
+        },
+        "Newell": {
+          "zb_m": 2.87,
+          "peak_wse_m": 7.203,
+          "max_vel_m_s": 2.35,
+          "max_froude": 0.36
+        },
+        "US101": {
+          "zb_m": 1.43,
+          "peak_wse_m": 3.973,
+          "max_vel_m_s": 2.269,
+          "max_froude": 0.454
+        }
+      }
+    }
+  },
+  "r3_sf_sensitivity": {
+    "sf_citywide_100yr_rain": {
+      "runtime_s": 566.7,
+      "released_adv1_a75": {
+        "wet_0p05m_km2": 6.6527,
+        "wet_0p1524m_km2": 4.464,
+        "sfpuc_raw_csi": 0.2148,
+        "sfpuc_filt_csi": 0.2635,
+        "sfpuc_filt_hr": 0.3565,
+        "sfpuc_filt_far": 0.4974
+      },
+      "test_adv0_a50": {
+        "wet_0p05m_km2": 6.6023,
+        "wet_0p1524m_km2": 4.4105,
+        "sfpuc_raw_csi": 0.2124,
+        "sfpuc_filt_csi": 0.2604,
+        "sfpuc_filt_hr": 0.3508,
+        "sfpuc_filt_far": 0.4972
+      }
+    },
+    "sf_citywide_ar_20221231": {
+      "runtime_s": 1070.1,
+      "released_adv1_a75": {
+        "wet_0p05m_km2": 2.3464,
+        "wet_0p1524m_km2": 1.4495
+      },
+      "test_adv0_a50": {
+        "wet_0p05m_km2": 2.3416,
+        "wet_0p1524m_km2": 1.4456
+      }
+    }
+  }
+}

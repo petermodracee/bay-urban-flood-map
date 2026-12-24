@@ -602,6 +602,10 @@ terrain_prep:
   manning_n_water: 0.020
   manning_n_open_space: 0.035
   manning_n_vegetation: 0.060
+  # General literature riparian natural-channel roughness (Chow, 1959; Arcement & Schneider, 1989)
+  # applied upward-only along OSM stream/river corridors so 30 m NLCD urban pixels do not smooth creeks.
+  waterway_channel_manning_n: 0.055
+  waterway_channel_half_width_m: 12.0
   default_urban_hsg: "D"
   nodata_value: -9999.0
   shoreline_crest_half_width_m: 2.0
@@ -646,10 +650,11 @@ sfincs_model:
     enabled: true
     stations:
       - name: "epa_oconnor_pump"
-        # East Palo Alto O'Connor Pump Station (~200 cfs = 5.66 m^3/s into San Francisquito Creek)
+        # East Palo Alto O'Connor Pump Station (~200 cfs = 5.66 m^3/s, end of O'Connor St at 37.46075N, 122.1244W):
+        # lifts stormwater from O'Connor detention basin (0.17 m) over Reach 1 levee (4.3-6.2 m) into SFC (0.44 m).
         capacity_m3_s: 5.66
-        intake_epsg26910: [576960.0, 4146425.0]
-        outfall_epsg26910: [576995.0, 4146375.0]
+        intake_epsg26910: [577398.0, 4146392.0]
+        outfall_epsg26910: [577482.0, 4146368.0]
     polder_boxes_epsg26910:
       # East Palo Alto low-lying "The Gardens" / Bay-margin pumped polder (excluded from Tier 1b tide-locking)
       - [576500.0, 4146350.0, 578200.0, 4148200.0]

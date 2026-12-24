@@ -977,6 +977,56 @@ def compute_curve_number_grid(
     return cn
 
 
+def apply_waterway_channel_manning_n(
+    manning_n: np.ndarray,
+    building_mask: np.ndarray,
+    waterways_gdf_utm: gpd.GeoDataFrame,
+    transform: Affine,
+    channel_manning_n: float,
+    half_width_m: float = 12.0,
+    waterway_types: Sequence[str] = ("stream", "river"),
+    nodata_value: float = -9999.0,
+) -> tuple[np.ndarray, int]:
+    """Enforce vegetated natural-channel Manning's n along OSM stream/river corridors.
+
+    Applies upward-only (never lowers denser riparian vegetation or buildings) so
+    30 m NLCD urban pixels overlapping incised natural creeks do not under-estimate
+    channel roughness (Chow, 1959; Arcement & Schneider, 1989).
+    """
+    out = manning_n.astype(np.float32, copy=True)
+    if waterways_gdf_utm.empty or channel_manning_n <= 0.0 or half_width_m <= 0.0:
+        return out, 0
+    if "waterway" in waterways_gdf_utm.columns:
+        allowed = {str(t).strip().lower() for t in waterway_types}
+        sub = waterways_gdf_utm[
+            waterways_gdf_utm["waterway"]
+            .fillna("")
+            .str.strip()
+            .str.lower()
+            .isin(allowed)
+        ]
+    else:
+        sub = waterways_gdf_utm
+    shapes = [
+        (geom.buffer(float(half_width_m)), 1)
+        for geom in sub.geometry
+        if geom is not None and not geom.is_empty
+    ]
+    if not shapes:
+        return out, 0
+    ch_mask = rasterize(
+        shapes,
+        out_shape=out.shape,
+        transform=transform,
+        fill=0,
+        dtype=np.uint8,
+    ).astype(bool)
+    valid = (out != nodata_value) & np.isfinite(out) & (~building_mask) & ch_mask
+    raise_mask = valid & (out < np.float32(channel_manning_n))
+    out[raise_mask] = np.float32(channel_manning_n)
+    return out, int(np.count_nonzero(raise_mask))
+
+
 def compute_manning_n_grid(
     nlcd_landcover: np.ndarray,
     nlcd_impervious_pct: np.ndarray,
@@ -1292,6 +1342,25 @@ def prep_terrain(config_path: Path, force: bool = False) -> None:
             raise ValueError("osm_waterways_source is missing CRS")
         ww_utm = ww_gdf.to_crs(project_crs)
         ww_utm = ww_utm[ww_utm.intersects(roads_clip_poly)].copy()
+        ww_ch_n_raw = tprep.get("waterway_channel_manning_n")
+        if ww_ch_n_raw is not None:
+            ww_ch_n = float(ww_ch_n_raw)
+            ww_hw_m = float(tprep.get("waterway_channel_half_width_m", 12.0))
+            manning_bldg, ch_n_px = apply_waterway_channel_manning_n(
+                manning_n=manning_bldg,
+                building_mask=building_mask,
+                waterways_gdf_utm=ww_utm,
+                transform=dst_transform,
+                channel_manning_n=ww_ch_n,
+                half_width_m=ww_hw_m,
+                nodata_value=nodata_value,
+            )
+            burn_stats["waterway_channel_manning_n"] = ww_ch_n
+            burn_stats["waterway_channel_manning_pixels_raised"] = ch_n_px
+            print(
+                f"[01_prep_terrain] Riparian channel Manning's n={ww_ch_n:.3f} "
+                f"(half_width={ww_hw_m:.1f} m): pixels_raised={ch_n_px:,}"
+            )
         waterway_corridors = identify_waterway_bridge_corridors(
             waterways_gdf_utm=ww_utm,
             roads_gdf_utm=roads_utm,
