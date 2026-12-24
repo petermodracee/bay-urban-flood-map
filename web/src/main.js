@@ -5,6 +5,7 @@ import {
 	locationValues,
 	setColorFunction,
 } from "@geomatico/maplibre-cog-protocol";
+import maplibreglWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { resolveDataAssetUrl } from "./dataUrls.js";
 import {
 	createFloodColorRamp,
@@ -146,6 +147,7 @@ let mapLoaded = false;
 let tierAGeoJsonCache = null;
 const geojsonCache = new Map();
 
+maplibregl.setWorkerUrl(maplibreglWorkerUrl);
 maplibregl.addProtocol("cog", cogProtocol);
 
 let activeDemCogUrl = null;
