@@ -88,18 +88,18 @@
 ---
 
 ## Phase 5c: Preprint-Grade Methodology Split, Regional Validation Pages, Run Guide & Custom Domain (`web/`, `docs/`, `pipeline/`)
-- [ ] **Split `web/methodology.html` into a preprint-style multi-region methods paper + per-region validation case studies:**
+- [x] **Split `web/methodology.html` into a preprint-style multi-region methods paper + per-region validation case studies:**
   - Trim `web/methodology.html` to focus on the general model formulation (terrain hydro-enforcement, SFINCS equations & subgrid, drainage tiers, fluvial inflows & pumped polders, compound/coastal forcing, hazard decomposition, multi-tier validation protocol), a compact **Cross-Region Validation Scorecard**, limitations, disclosure, code/data availability, and unified references (fixing all `v0.7.0` / `v0.7.1` / `v0.8.0` version drift).
   - Add `web/validation/index.html` (lightweight regional validation hub comparing modeled regions and linking to each case study and map preset), `web/validation/sf.html` (full San Francisco ablations, calibration sweeps, holdouts, Phase 3 sensitivities, hazard decomposition, null baseline, combined ranking, and local artifacts), and `web/validation/sfc-epa.html` (San Francisquito Creek / East Palo Alto pilot, zero-shot transfer, separate-MS4 ablations, Tier A USGS `11164500`, Tier D Menlo Park SeeClickFix, and local caveats).
   - Standardize each regional case-study page with a **"Region at a Glance"** domain/infrastructure table (valid land, grid, drainage regime, LiDAR vintage, gauges, modeled vs. omitted local infrastructure, config & frozen benchmark ID), a **Validation Coverage & Control Parity** note, a brief **Dec 31, 2022 historical event walkthrough**, and `<details>` accordions for secondary sensitivity tables.
-- [ ] **Add dedicated `web/run.html` ("Run Locally / Reproduce") guide:**
+- [x] **Add dedicated `web/run.html` ("Run Locally / Reproduce") guide:**
   - Document prerequisites (`conda-forge` environment, `deltares/sfincs-cpu` Docker image, manual inputs such as SFEI Bay Shore Inventory), the 5-step pipeline command sequence (`00_fetch_data.py` → `04_export_cog.py`), workstation runtime expectations, local `web/` preview, and how to configure a new Bay Area watershed; link from `methodology.html` (*Code & Data Availability*), `about.html`, and the site footer.
-- [ ] **Refresh `web/about.html` for multi-region `v0.8.0` & SEO:**
+- [x] **Refresh `web/about.html` for multi-region `v0.8.0` & SEO:**
   - Open with a plain-English, search-aligned neighborhood framing (*"what streets in my neighborhood might flood during a storm?"*), move a concise **"How to Use This Map"** quick-start near the top, update the workflow diagram and validation highlights for multi-region SF + San Francisquito / East Palo Alto (including creeks, pumps, and Jump-to presets), and add a **Bay Area Coverage Map** SVG showing Live (`v0.8`), Planned Urban Bay Core (`v0.10`–`v0.14`), and Future (`v1.1+`) corridors.
-- [ ] **Shared site chrome, 3-column footer, multi-page Vite config & custom domain (`bayareafloodmap.org`):**
+- [x] **Shared site chrome, 3-column footer, multi-page Vite config & custom domain (`bayareafloodmap.org`):**
   - Add a lightweight build-time Vite HTML partial in `web/vite.config.js` (zero new dependencies) injecting the shared 4-item header (`← Flood Map | About | Methodology | Validation`), compact 3-column doc-page footer (Project / Explore & Docs / Open Science & DOIs), and version string across all static doc entrypoints.
   - Wire `https://bayareafloodmap.org` (and `https://data.bayareafloodmap.org` for R2 COGs) across canonical tags, Open Graph/Twitter metadata, `schema.org` JSON-LD, `web/public/robots.txt`, and an expanded `web/public/sitemap.xml` listing all pages (`index`, `about`, `methodology`, `validation/`, `validation/sf`, `validation/sfc-epa`, `run`).
-- [ ] **Update `pipeline/check_methodology_numbers.py` & `docs/WEB_SPEC.md`:**
+- [x] **Update `pipeline/check_methodology_numbers.py` & `docs/WEB_SPEC.md`:**
   - Extend `pipeline/check_methodology_numbers.py` so automated metric verification covers both `web/methodology.html` and the split `web/validation/*.html` pages; update `docs/WEB_SPEC.md` to document the multi-page doc architecture.
   - Verify with `conda run -n bay-urban-flood-map python pipeline/check_methodology_numbers.py` and `cd web && node --test src/*.test.js && npm run lint && npm run build`.
 

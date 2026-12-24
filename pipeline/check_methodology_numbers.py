@@ -19,7 +19,10 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_HTML = REPO_ROOT / "web" / "methodology.html"
+DEFAULT_HTML = REPO_ROOT / "web" / "validation" / "sf.html"
+DEFAULT_METHODOLOGY_HTML = REPO_ROOT / "web" / "methodology.html"
+DEFAULT_SFC_EPA_HTML = REPO_ROOT / "web" / "validation" / "sfc-epa.html"
+DEFAULT_SFC_SCORES_DIR = REPO_ROOT / "benchmark" / "sfc_epa_v1" / "scores"
 DEFAULT_SCORES_JSON = REPO_ROOT / "benchmark" / "sf_v1" / "scores" / "model_v0.7.0.json"
 DEFAULT_BOOTSTRAP_JSON = (
     REPO_ROOT / "benchmark" / "sf_v1" / "scores" / "model_v0.7.0_bootstrap.json"
@@ -1220,9 +1223,164 @@ def verify_methodology_numbers(
     return len(checked), errors
 
 
+def verify_sfc_epa_and_scorecard_numbers(
+    sfc_html_path: Path = DEFAULT_SFC_EPA_HTML,
+    methodology_html_path: Path = DEFAULT_METHODOLOGY_HTML,
+    sfc_scores_dir: Path = DEFAULT_SFC_SCORES_DIR,
+    sf_scores_path: Path = DEFAULT_SCORES_JSON,
+    tol: float = 1e-4,
+) -> tuple[int, list[str]]:
+    """Verify v0.8.0 sfc_epa validation page and methodology Cross-Region Scorecard."""
+    errors: list[str] = []
+    checked: list[str] = []
+
+    if not sfc_html_path.exists() or not sfc_scores_dir.exists():
+        return 0, errors
+
+    t0 = json.loads(
+        (sfc_scores_dir / "model_v0.8.0_fluvial_pumps_tier0.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    zs = json.loads(
+        (sfc_scores_dir / "model_v0.8.0_zeroshot.json").read_text(encoding="utf-8")
+    )
+    t1a = json.loads(
+        (sfc_scores_dir / "model_v0.8.0_fluvial_pumps_tier1a.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    t1b = json.loads(
+        (sfc_scores_dir / "model_v0.8.0_fluvial_pumps_tier1b.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    sf_scores = json.loads(sf_scores_path.read_text(encoding="utf-8"))
+
+    ext = _TableExtractor()
+    ext.feed(sfc_html_path.read_text(encoding="utf-8"))
+    if len(ext.tables) < 4:
+        return 0, [f"Expected >= 4 tables in {sfc_html_path}, found {len(ext.tables)}"]
+
+    # Table 1 (index 1, after Region at a Glance) = Separate-MS4 Ablation
+    ab_rows = ext.tables[1][1:]
+    expected_ab = [
+        ("zeroshot", zs, ab_rows[1]),
+        ("tier0", t0, ab_rows[2]),
+        ("tier1a", t1a, ab_rows[3]),
+        ("tier1b", t1b, ab_rows[4]),
+    ]
+    for cfg_name, payload, row in expected_ab:
+        csi_comp = payload["tier_b_fema_nfhl"]["sfc_epa_100yr_slr0ft"]["raw_0p1524m"][
+            "csi"
+        ]
+        csi_rain = payload["tier_b_fema_nfhl"]["sfc_epa_100yr_rain"]["raw_0p1524m"][
+            "csi"
+        ]
+        ar22 = next(e for e in payload["ar_events"] if e["id"] == "ar_20221231")
+        rmse_22 = ar22["tier_a_usgs_11164500"]["rmse_m"]
+        nfip_auc = payload["tier_e_nfip"]["sfc_epa_100yr_slr0ft"]["binary_presence_auc"]
+        _check_val(
+            errors,
+            checked,
+            f"sfc_epa.{cfg_name}.100yr_csi",
+            _parse_floats(row[1])[0],
+            csi_comp,
+            4,
+            tol,
+        )
+        _check_val(
+            errors,
+            checked,
+            f"sfc_epa.{cfg_name}.rain_csi",
+            _parse_floats(row[3])[0],
+            csi_rain,
+            4,
+            tol,
+        )
+        _check_val(
+            errors,
+            checked,
+            f"sfc_epa.{cfg_name}.usgs_rmse",
+            _parse_floats(row[5])[0],
+            rmse_22,
+            4,
+            tol,
+        )
+        _check_val(
+            errors,
+            checked,
+            f"sfc_epa.{cfg_name}.nfip_auc",
+            _parse_floats(row[6])[0],
+            nfip_auc,
+            4,
+            tol,
+        )
+
+    # Table 3 (index 3) = Menlo Park SeeClickFix Tier D (25 m)
+    td_rows = ext.tables[3][1:]
+    for cfg_name, payload, row in [
+        ("zeroshot", zs, td_rows[1]),
+        ("tier0", t0, td_rows[2]),
+        ("tier1a", t1a, td_rows[3]),
+        ("tier1b", t1b, td_rows[4]),
+    ]:
+        scf = payload.get("tier_d_civic_311", {}).get("seeclickfix", {})
+        if "sfc_epa_ar_20221231" in scf:
+            r25 = scf["sfc_epa_ar_20221231"]["radii"]["25m"]
+            vals = _parse_floats(row[3])
+            _check_val(
+                errors,
+                checked,
+                f"sfc_epa.{cfg_name}.tierd_ar22_cap",
+                vals[0],
+                r25["capture_pct"],
+                2,
+                tol,
+            )
+            _check_val(
+                errors,
+                checked,
+                f"sfc_epa.{cfg_name}.tierd_ar22_auc",
+                vals[2],
+                r25["roc_auc"],
+                4,
+                tol,
+            )
+
+    # Cross-Region Scorecard in web/methodology.html
+    if methodology_html_path.exists():
+        m_plain = _strip_html(methodology_html_path.read_text(encoding="utf-8"))
+        sf_csi = round(
+            sf_scores["rescore_metrics"]["tier_b_sfpuc"]["slr_comparison"]["0ft"][
+                "raw"
+            ]["csi"],
+            4,
+        )
+        sfc_csi = round(
+            t0["tier_b_fema_nfhl"]["sfc_epa_100yr_slr0ft"]["raw_0p1524m"]["csi"], 4
+        )
+        for label, needle in [
+            ("methodology.scorecard.sf_csi", f"{sf_csi:.4f}"),
+            ("methodology.scorecard.sfc_csi", f"{sfc_csi:.4f}"),
+        ]:
+            if needle in m_plain:
+                checked.append(label)
+            else:
+                errors.append(
+                    f"MISSING {label}: expected {needle} in {methodology_html_path}"
+                )
+
+    return len(checked), errors
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--html", type=Path, default=DEFAULT_HTML)
+    parser.add_argument("--sfc-html", type=Path, default=DEFAULT_SFC_EPA_HTML)
+    parser.add_argument(
+        "--methodology-html", type=Path, default=DEFAULT_METHODOLOGY_HTML
+    )
     parser.add_argument("--scores", type=Path, default=DEFAULT_SCORES_JSON)
     parser.add_argument("--decomp", type=Path, default=DEFAULT_DECOMP_MD)
     parser.add_argument("--tol", type=float, default=1e-4)
@@ -1234,15 +1392,23 @@ def main() -> int:
         decomp_path=args.decomp,
         tol=args.tol,
     )
-    if errors:
+    n_sfc, sfc_errors = verify_sfc_epa_and_scorecard_numbers(
+        sfc_html_path=args.sfc_html,
+        methodology_html_path=args.methodology_html,
+        sf_scores_path=args.scores,
+        tol=args.tol,
+    )
+    total_checked = n_checked + n_sfc
+    all_errors = errors + sfc_errors
+    if all_errors:
         print(
-            f"FAILED: {len(errors)} mismatch(es) out of {n_checked + len(errors)} checks:"
+            f"FAILED: {len(all_errors)} mismatch(es) out of {total_checked + len(all_errors)} checks:"
         )
-        for err in errors:
+        for err in all_errors:
             print(f"  - {err}")
         return 1
     print(
-        f"OK: {n_checked} methodology metrics verified against {args.scores.name} and {args.decomp.name} (tol={args.tol})."
+        f"OK: {total_checked} methodology & validation metrics verified across {args.html.name}, {args.sfc_html.name}, and {args.methodology_html.name} (tol={args.tol})."
     )
     return 0
 

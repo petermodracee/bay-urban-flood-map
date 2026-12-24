@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>San Francisquito Creek / East Palo Alto Validation &mdash; SF Bay Urban Flood Map</title>
+    <meta
+      name="description"
+      content="Detailed v0.8.0 validation case study for Lower San Francisquito Creek, East Palo Alto, Menlo Park, and Palo Alto Baylands (benchmark/sfc_epa_v1)."
+    />
+    <meta name="theme-color" content="#0f172a" />
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link rel="canonical" href="https://bayareafloodmap.org/validation/sfc-epa.html" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="SF Bay Urban Flood Map" />
+    <meta property="og:title" content="San Francisquito Creek / East Palo Alto Validation — SF Bay Urban Flood Map" />
+    <meta
+      property="og:description"
+      content="Zero-shot transfer, fluvial inflow + pump station ablations, USGS 11164500 stage verification, and Menlo Park SeeClickFix street-level validation."
+    />
+    <meta property="og:url" content="https://bayareafloodmap.org/validation/sfc-epa.html" />
+    <meta property="og:image" content="https://bayareafloodmap.org/og-preview.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap"
+    />
+    <link rel="stylesheet" href="../src/methodology.css" />
+  </head>
+  <body>
+    <!-- SITE_HEADER -->
+
+    <main class="page-layout">
+      <aside class="section-sidebar" aria-label="Case study sections">
+        <div class="sidebar-label">SFC / East Palo Alto</div>
+        <nav class="section-nav">
+          <a href="#sec-glance">Region at a Glance</a>
+          <a href="#sec-coverage">Coverage &amp; Control Parity</a>
+          <a href="#sec-nye2022">Dec 31, 2022 Walkthrough</a>
+          <a href="#sec-ablation">Separate-MS4 Ablation</a>
+          <a href="#sec-tier-a">Tier A: USGS 11164500</a>
+          <a href="#sec-tier-d">Tier D: Menlo Park SeeClickFix</a>
+          <a href="#sec-caveats">DEM QA &amp; Known Caveats</a>
+          <a href="./index.html">&larr; All Regions</a>
+        </nav>
+      </aside>
+
+      <article class="doc-article">
+        <section class="doc-hero">
+          <p class="eyebrow">Regional Validation Case Study &middot; v0.8.0</p>
+          <h1>San Francisquito Creek &amp; East Palo Alto (<code>sfc_epa</code>)</h1>
+          <p class="hero-subtitle">
+            Out-of-sample transfer from San Francisco&rsquo;s combined-sewer peninsula to a flat, bay-margin, separate-MS4, creek-fed watershed spanning East Palo Alto, eastern Menlo Park, and Palo Alto Baylands.
+          </p>
+          <p class="hero-meta">
+            Config: <code>configs/sfc_epa.yml</code> &middot; Benchmark: <code>benchmark/sfc_epa_v1</code> &middot;
+            <a href="../#lat=37.4524&lng=-122.1441&z=12.8">Open Region in Map</a>
+          </p>
+        </section>
+
+        <section id="sec-glance" class="content-section">
+          <h2>Region at a Glance</h2>
+          <div class="table-wrap">
+            <table>
+              <tbody>
+                <tr><th>Valid Land / Mesh</th><td><code>50.54 km&sup2;</code> valid land (excluding Bay-connected ground below Redwood City MHHW <code>2.140 m NAVD88</code> and OSM water/wetlands); <code>20 m</code> SFINCS mesh (<code>430 &times; 380</code> cells) / <code>2 m</code> subgrid</td></tr>
+                <tr><th>Drainage Regime</th><td>Separate MS4 + tidal-creek floodplain + mechanical pumped polder; selected <code>v0.8.0</code> default: <strong>Fluvial (<code>sfincs.dis</code>) + O&rsquo;Connor Pump Station (<code>5.66 m&sup3;/s</code>) + Uniform Tier 0 (<code>5.0 mm/hr</code>)</strong></td></tr>
+                <tr><th>LiDAR &amp; Shoreline</th><td>USGS 3DEP 1 m (<code>CA_SantaClaraCounty_2020_A20</code>, <code>CA_AlamedaCounty_2021_B21</code>, <code>CA_CaliforniaGaps_B23</code>); <code>1,895</code> SFEI shoreline segments enforced upward-only; <code>55</code> creek bridges carved</td></tr>
+                <tr><th>Anchor Gauges</th><td>NOAA CO-OPS <code>9414523</code> (Redwood City, MHHW <code>2.140 m NAVD88</code>) + USGS NWIS <code>11164500</code> (San Francisquito Creek at Stanford, datum <code>112.69 ft</code> = <code>34.3479 m NAVD88</code>, <code>37.4 sq mi</code>)</td></tr>
+                <tr><th>Modeled vs. Omitted</th><td><strong>Modeled:</strong> Upstream creek hydrographs, 2019 Reach 1 setback levees (via 2020 LiDAR), SFEI shoreline defenses, O&rsquo;Connor Pump Station. <strong>Omitted (v0.9):</strong> 1D municipal storm pipes (Tier 2), Pope-Chaucer bridge deck/debris constriction, InSAR land subsidence.</td></tr>
+                <tr><th>Config &amp; Benchmark</th><td><code>configs/sfc_epa.yml</code> &middot; frozen <code>benchmark/sfc_epa_v1</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="sec-coverage" class="content-section">
+          <h2>Validation Coverage &amp; Control Parity</h2>
+          <p>
+            Unlike San Francisco (which has a unified citywide SFPUC pluvial map and DataSF 311 API), <code>sfc_epa</code> crosses two counties (San Mateo &amp; Santa Clara) and three municipalities (East Palo Alto, Menlo Park, Palo Alto). Validation therefore pairs <strong>Tier A</strong> (live USGS <code>11164500</code> stream stage), <strong>Tier B</strong> (FEMA NFHL 100-Yr SFHA &mdash; fluvial &amp; coastal floodplains), <strong>Tier D</strong> (Menlo Park SeeClickFix API v2 street-flood &amp; storm-drain reports, <code>n = 125</code> valid-land points), and <strong>Tier E</strong> (OpenFEMA NFIP claims across <code>46</code> census tracts, <code>654</code> claims, <code>$14.79M</code> paid).
+          </p>
+          <p>
+            To maintain strict control parity, Tier D Menlo Park SeeClickFix points are scored exclusively against <code>2,000</code> deterministic valid-land controls sampled within the Menlo Park reporting footprint (+200 m buffer) so uninstrumented municipalities do not bias lift or ROC-AUC.
+          </p>
+        </section>
+
+        <section id="sec-nye2022" class="content-section">
+          <h2>Dec 31, 2022 Historical Event Walkthrough</h2>
+          <p>
+            During the New Year&rsquo;s Eve 2022 Atmospheric River (<code>ar_20221231</code>), San Francisquito Creek at Stanford (USGS <code>11164500</code>) peaked at <strong><code>166.50 m&sup3;/s</code> (<code>5,880 cfs</code>)</strong> and <code>38.524 m NAVD88</code>, exceeding 13.5 ft Major Flood Stage. Without upstream creek inflows (zero-shot <code>v0.7</code> SF physics), the model under-predicted gauge stage by <code>&minus;3.96 m</code> (<code>RMSE = 2.2342 m</code>) and missed creek overbanking (`18.40%` 25 m capture on Menlo Park SeeClickFix). Adding native SFINCS point discharge (<code>sfincs.dis</code>) and the O&rsquo;Connor Pump Station cut gauge RMSE to <strong><code>0.9527 m</code></strong>, boosted FEMA floodplain activation <code>5.2&times;</code> (<code>0.85 &rarr; 6.30 km&sup2;</code>), and raised Menlo Park SeeClickFix 25 m capture to <strong><code>72.00%</code></strong> (<code>1.575&times;</code> lift, <code>AUC = 0.6619</code>).
+          </p>
+        </section>
+
+        <section id="sec-ablation" class="content-section">
+          <h2>Zero-Shot Transfer &amp; Separate-MS4 Ablation</h2>
+          <p class="table-caption">
+            <strong>Table 1.</strong> Controlled ablation on <code>benchmark/sfc_epa_v1</code> across FEMA NFHL 100-Yr SFHA (Tier B, <code>&ge; 0.1524 m</code>), USGS <code>11164500</code> stage RMSE (Tier A, <code>ar_20221231</code>), and OpenFEMA NFIP binary claim presence (Tier E, <code>n = 46</code> tracts).
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Configuration</th>
+                  <th class="num">100-Yr Compound FEMA CSI</th>
+                  <th class="num">100-Yr Compound HR / FAR</th>
+                  <th class="num">100-Yr Rain FEMA CSI</th>
+                  <th class="num">Dec 31, 2022 FEMA CSI</th>
+                  <th class="num">Dec 31, 2022 USGS RMSE (m)</th>
+                  <th class="num">NFIP Binary AUC</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>bare_earth</code> Null Baseline (native / area-matched)</td>
+                  <td class="num">0.1652 / 0.0487</td>
+                  <td class="num">0.1792 / 0.3213</td>
+                  <td class="num">&mdash;</td>
+                  <td class="num">&mdash;</td>
+                  <td class="num">&mdash;</td>
+                  <td class="num">0.6226</td>
+                </tr>
+                <tr>
+                  <td>Zero-Shot (v0.7 SF physics: Tier 0, no fluvial/pumps)</td>
+                  <td class="num">0.1071</td>
+                  <td class="num">0.1108 / 0.2362</td>
+                  <td class="num">0.0423</td>
+                  <td class="num">0.0352</td>
+                  <td class="num">2.2342</td>
+                  <td class="num">0.6269</td>
+                </tr>
+                <tr class="row-summary">
+                  <td>Fluvial + Pumps + Tier 0 (5.0 mm/hr) [Selected v0.8.0]</td>
+                  <td class="num">0.2484</td>
+                  <td class="num">0.2999 / 0.4089</td>
+                  <td class="num">0.1773</td>
+                  <td class="num">0.1825</td>
+                  <td class="num">0.9527</td>
+                  <td class="num">0.6462</td>
+                </tr>
+                <tr>
+                  <td>Fluvial + Pumps + rate-matched Tier 1a</td>
+                  <td class="num">0.2437</td>
+                  <td class="num">0.2936 / 0.4107</td>
+                  <td class="num">0.1704</td>
+                  <td class="num">0.1826</td>
+                  <td class="num">0.9623</td>
+                  <td class="num">0.6376</td>
+                </tr>
+                <tr>
+                  <td>Fluvial + Pumps + rate-matched Tier 1b (+ polder excl.)</td>
+                  <td class="num">0.2451</td>
+                  <td class="num">0.2952 / 0.4090</td>
+                  <td class="num">0.1741</td>
+                  <td class="num">0.1797</td>
+                  <td class="num">0.9806</td>
+                  <td class="num">0.6376</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <details class="accordion-details" open>
+            <summary>Spatial Block Bootstrap 95% Confidence Intervals (1,000 m blocks, n = 66, 2,000 resamples)</summary>
+            <ul>
+              <li><strong>Selected (<code>Tier 0 + Fluvial + Pumps</code>) <code>100yr_slr0ft</code> CSI:</strong> <code>0.2480</code> (95% CI <code>[0.1867, 0.3074]</code>)</li>
+              <li><strong>Paired Gain (Selected &minus; Zero-Shot):</strong> <strong><code>+0.1412</code></strong> (95% CI <code>[+0.0834, +0.1966]</code>)</li>
+              <li><strong>Paired Gain (Selected &minus; <code>bare_earth</code> Null):</strong> <strong><code>+0.0834</code></strong> (95% CI <code>[+0.0255, +0.1488]</code>)</li>
+              <li><strong>Compound Interaction Synergy:</strong> <code>100yr_slr0ft</code> synergy covers <code>4.15 km&sup2;</code> (<code>max = 1.49 m</code>); <code>ar_20221231</code> synergy covers <code>1.71 km&sup2;</code> (<code>max = 2.28 m</code>).</li>
+            </ul>
+          </details>
+        </section>
+
+        <section id="sec-tier-a" class="content-section">
+          <h2>Tier A: USGS 11164500 Stream-Gauge Validation</h2>
+          <p class="table-caption">
+            <strong>Table 2.</strong> Modeled vs. observed NAVD88 water-surface elevation at USGS <code>11164500</code> across four modern Atmospheric Rivers on the selected <code>v0.8.0</code> configuration.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>AR Event</th>
+                  <th class="num">Obs. Q<sub>peak</sub> (m&sup3;/s)</th>
+                  <th class="num">Obs. Peak WSE (m)</th>
+                  <th class="num">Mod. Peak WSE (m)</th>
+                  <th class="num">Peak Error (m)</th>
+                  <th class="num">Timing Err (min)</th>
+                  <th class="num">RMSE (m)</th>
+                  <th class="num">Wet &ge; 0.05 m (km&sup2;)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>ar_20211024</code></td>
+                  <td class="num">22.34</td>
+                  <td class="num">35.619</td>
+                  <td class="num">36.795</td>
+                  <td class="num">+1.176</td>
+                  <td class="num">&minus;15.0</td>
+                  <td class="num">0.579</td>
+                  <td class="num">0.513</td>
+                </tr>
+                <tr>
+                  <td><code>ar_20221231</code></td>
+                  <td class="num">166.50</td>
+                  <td class="num">38.524</td>
+                  <td class="num">40.087</td>
+                  <td class="num">+1.564</td>
+                  <td class="num">+113.0</td>
+                  <td class="num">0.953</td>
+                  <td class="num">6.297</td>
+                </tr>
+                <tr>
+                  <td><code>ar_20230109</code></td>
+                  <td class="num">104.49</td>
+                  <td class="num">37.308</td>
+                  <td class="num">39.261</td>
+                  <td class="num">+1.954</td>
+                  <td class="num">&minus;75.0</td>
+                  <td class="num">0.859</td>
+                  <td class="num">3.345</td>
+                </tr>
+                <tr>
+                  <td><code>ar_20241122</code></td>
+                  <td class="num">2.21</td>
+                  <td class="num">&mdash;</td>
+                  <td class="num">&mdash;</td>
+                  <td class="num">&mdash;</td>
+                  <td class="num">&mdash;</td>
+                  <td class="num">&mdash;</td>
+                  <td class="num">0.198</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="table-note">
+            Injecting <code>100&ndash;166 m&sup3;/s</code> into a single <code>20 m</code> grid cell at the narrow upstream canyon mouth over-estimates local stage by <code>+1.2</code> to <code>+1.9 m</code> at the injection cell while propagating the correct total flood volume into the lower floodplain. Local <code>10 m</code> creek quadtree refinement is scheduled for <code>v0.9</code>.
+          </p>
+        </section>
+
+        <section id="sec-tier-d" class="content-section">
+          <h2>Tier D: Menlo Park SeeClickFix Street-Level Validation (n = 125)</h2>
+          <p class="table-caption">
+            <strong>Table 3.</strong> Street-level flood &amp; clogged-storm-drain validation against <code>125</code> valid-land Menlo Park SeeClickFix reports (2020&ndash;2025, incl. all 4 AR windows) vs. <code>2,000</code> Menlo Park valid-land controls (<code>25 m</code> radius, <code>&ge; 0.05 m</code>).
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Configuration</th>
+                  <th class="num">100-Yr Compound (Cap / Lift / AUC)</th>
+                  <th class="num">100-Yr Rain (Cap / Lift / AUC)</th>
+                  <th class="num">ar_20221231 (Cap / Lift / AUC)</th>
+                  <th class="num">ar_20230109 (Cap / Lift / AUC)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>bare_earth</code> Null Baseline</td>
+                  <td class="num">87.20% / 1.068&times; / 0.5630</td>
+                  <td class="num">&mdash;</td>
+                  <td class="num">&mdash;</td>
+                  <td class="num">&mdash;</td>
+                </tr>
+                <tr>
+                  <td>Zero-Shot (no fluvial/pumps)</td>
+                  <td class="num">76.80% / 1.246&times; / 0.6033</td>
+                  <td class="num">76.80% / 1.246&times; / 0.6032</td>
+                  <td class="num">18.40% / 1.076&times; / 0.5752</td>
+                  <td class="num">0.00% / 0.000&times; / 0.4993</td>
+                </tr>
+                <tr class="row-summary">
+                  <td>Fluvial + Pumps + Tier 0 (5.0 mm/hr)</td>
+                  <td class="num">88.80% / 1.236&times; / 0.6639</td>
+                  <td class="num">88.80% / 1.249&times; / 0.6682</td>
+                  <td class="num">72.00% / 1.575&times; / 0.6619</td>
+                  <td class="num">37.60% / 2.022&times; / 0.6018</td>
+                </tr>
+                <tr>
+                  <td>Fluvial + Pumps + rate-matched Tier 1a</td>
+                  <td class="num">88.80% / 1.257&times; / 0.6586</td>
+                  <td class="num">88.80% / 1.282&times; / 0.6623</td>
+                  <td class="num">63.20% / 1.484&times; / 0.6278</td>
+                  <td class="num">33.60% / 1.867&times; / 0.5737</td>
+                </tr>
+                <tr>
+                  <td>Fluvial + Pumps + rate-matched Tier 1b</td>
+                  <td class="num">88.80% / 1.254&times; / 0.6603</td>
+                  <td class="num">88.80% / 1.275&times; / 0.6629</td>
+                  <td class="num">64.00% / 1.490&times; / 0.6291</td>
+                  <td class="num">33.60% / 1.877&times; / 0.5702</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="sec-caveats" class="content-section">
+          <h2>DEM QA &amp; Known Caveats</h2>
+          <ul>
+            <li><strong>Hydro-Enforcement QA:</strong> <code>1,895</code> SFEI shoreline defense segments raised upward-only (<code>65,090</code> pixels, <code>max_raise = 4.64 m</code>); <code>55</code> creek bridge crossings carved (<code>14,905</code> pixels, <code>max_carve = 8.17 m</code>), with <code>1</code> residual bridge spike near the southern Matadero Creek domain edge (<code>y = 4141750</code>).</li>
+            <li><strong>Reach 2 Bridge Constriction:</strong> Carving bridge decks cleanly open under-represents hydraulic backup/debris constriction at Pope-Chaucer Bridge during extreme creek peaks (tracked for <code>v0.9</code> alongside <code>10 m</code> creek quadtree refinement).</li>
+            <li><strong>Tier D &amp; Tier 2 Coverage:</strong> Palo Alto&rsquo;s legacy Junar portal (<code>data.paloalto.gov</code>) is an archived <code>2015&ndash;2018</code> catalog and East Palo Alto has no public 311 API; municipal CPRA records and 3-city storm-drain GIS for <code>Tier 2</code> ablations are tracked in <code>v0.9</code>.</li>
+          </ul>
+        </section>
+      </article>
+    </main>
+
+    <!-- SITE_FOOTER -->
+  </body>
+</html>

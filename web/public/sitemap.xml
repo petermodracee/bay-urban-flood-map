@@ -1,15 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://bay-urban-flood-map.pages.dev/</loc>
-    <lastmod>2026-11-24</lastmod>
+    <loc>https://bayareafloodmap.org/</loc>
+    <lastmod>2026-12-23</lastmod>
   </url>
   <url>
-    <loc>https://bay-urban-flood-map.pages.dev/about.html</loc>
-    <lastmod>2026-11-24</lastmod>
+    <loc>https://bayareafloodmap.org/about.html</loc>
+    <lastmod>2026-12-23</lastmod>
   </url>
   <url>
-    <loc>https://bay-urban-flood-map.pages.dev/methodology.html</loc>
-    <lastmod>2026-11-24</lastmod>
+    <loc>https://bayareafloodmap.org/methodology.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://bayareafloodmap.org/validation/</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://bayareafloodmap.org/validation/sf.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://bayareafloodmap.org/validation/sfc-epa.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://bayareafloodmap.org/run.html</loc>
+    <lastmod>2026-12-23</lastmod>
   </url>
 </urlset>

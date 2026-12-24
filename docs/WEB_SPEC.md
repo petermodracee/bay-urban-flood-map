@@ -42,3 +42,13 @@ All COG pixels are `Float32` meters (`< 0.05 m` is NoData/transparent). Convert 
   - **Inland-Only Graceful Degradation:** When `manifest.json` contains only `"mode": "rain"` scenarios, `Compound` and `Coast Only` buttons are automatically disabled and hidden, defaulting cleanly to `Rain Only`.
 - **Scenario Summary Stats & Empty-Scenario Notice:** Displays per-scenario `wet_area_km2` and `max_depth_m` below the metric toggle and shows a clear non-error status badge (e.g., *"No compound synergy ≥ 2 in (0.05 m) for this scenario."*) whenever `wet_area_km2 === 0`.
 - **Compound Click-to-Query Attribution Popup:** Clicking any cell in **Compound** mode queries the matching `compound`, `rain`, and `coast` COGs in parallel via `locationValues` and displays an inline attribution grid (`Compound`, `Rain only`, `Coast only`, and `Synergy`).
+
+## 7. v0.8 Multi-Region Viewer & Multi-Page Documentation Architecture
+- **Unified Multi-Region Canvas (`web/src/multiRegion.js`):** Loads `regions.json` (with fallback to single-region `manifest.json`) and mounts all modeled Bay Area regions concurrently (each region's active scenario COG, low-zoom dashed domain outlines, merged Tier A/E/contour overlays, distinct Tier B toggles for **SFPUC 100-Yr Pluvial** vs. **FEMA 100-Yr Floodplain**, **Jump to Region** camera presets, and `[lng, lat]` bbox-routed click-to-query with region attribution).
+- **MapLibre GL v6 Worker Bundling:** Bundles `maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url` via Vite and registers it with `maplibregl.setWorkerUrl(...)` so production static builds work with `maplibre-gl@6.x`.
+- **Multi-Page Documentation & Shared Vite Chrome (`web/vite.config.js`):** Build-time HTML partial plugin injects the shared 4-item header (`← Flood Map | About | Methodology | Validation`) and 3-column doc footer across all static doc entrypoints:
+  - `web/about.html` — plain-English neighborhood guide, quick-start, and Bay Area Coverage Roadmap SVG.
+  - `web/methodology.html` — preprint-grade general multi-region formulation, compact Cross-Region Validation Scorecard, disclosure, code/data availability, and unified references.
+  - `web/validation/index.html`, `web/validation/sf.html`, `web/validation/sfc-epa.html` — regional validation hub and standardized per-region case-study pages (Region at a Glance, Coverage & Control Parity, Dec 31, 2022 walkthrough, full benchmark tables verified by `pipeline/check_methodology_numbers.py`).
+  - `web/run.html` — local workstation & Docker reproduction guide.
+- **Custom Domain Metadata:** Canonical, Open Graph/Twitter, JSON-LD, `robots.txt`, and `sitemap.xml` target `https://bayareafloodmap.org` (with hosted COGs under `https://data.bayareafloodmap.org`).

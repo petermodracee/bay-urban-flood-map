@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Run Locally &amp; Reproduce &mdash; SF Bay Urban Flood Map</title>
+    <meta
+      name="description"
+      content="Step-by-step guide to reproduce SF Bay Urban Flood Map locally using conda-forge, Deltares SFINCS Docker, Python pipeline scripts, and the Vite MapLibre viewer."
+    />
+    <meta name="theme-color" content="#0f172a" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="canonical" href="https://bayareafloodmap.org/run.html" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="SF Bay Urban Flood Map" />
+    <meta property="og:title" content="Run Locally & Reproduce — SF Bay Urban Flood Map" />
+    <meta
+      property="og:description"
+      content="Reproduce the 2D SFINCS urban stormwater, creek, and sea level rise pipeline locally on a standard workstation."
+    />
+    <meta property="og:url" content="https://bayareafloodmap.org/run.html" />
+    <meta property="og:image" content="https://bayareafloodmap.org/og-preview.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap"
+    />
+    <link rel="stylesheet" href="./src/methodology.css" />
+  </head>
+  <body>
+    <!-- SITE_HEADER -->
+
+    <main class="page-layout">
+      <aside class="section-sidebar" aria-label="Run locally sections">
+        <div class="sidebar-label">Run Locally (v0.8.0)</div>
+        <nav class="section-nav">
+          <a href="#sec-prereqs">1. Prerequisites</a>
+          <a href="#sec-manual">2. Manual Inputs</a>
+          <a href="#sec-pipeline">3. 5-Step Pipeline</a>
+          <a href="#sec-runtime">4. Workstation Runtimes</a>
+          <a href="#sec-viewer">5. Local Web Preview</a>
+          <a href="#sec-new-region">6. Add a New Watershed</a>
+        </nav>
+      </aside>
+
+      <article class="doc-article">
+        <section class="doc-hero">
+          <p class="eyebrow">Reproducibility Guide &middot; v0.8.0</p>
+          <h1>Run Locally &amp; Reproduce</h1>
+          <p class="hero-subtitle">
+            Every flood map on <strong>bayareafloodmap.org</strong> runs on a standard workstation (no cloud GPU cluster required) using open-source Python, <code>HydroMT-SFINCS</code>, and the <code>deltares/sfincs-cpu</code> Docker image.
+          </p>
+          <p class="hero-meta">
+            Repository: <a href="https://github.com/petermodracee/bay-urban-flood-map" target="_blank" rel="noopener noreferrer">github.com/petermodracee/bay-urban-flood-map</a> &middot;
+            Code DOI: <a href="https://doi.org/10.5281/zenodo.25042164" target="_blank" rel="noopener noreferrer">10.5281/zenodo.25042164</a>
+          </p>
+        </section>
+
+        <section id="sec-prereqs" class="content-section">
+          <h2>1. Prerequisites</h2>
+          <ul>
+            <li><strong>Conda / Mamba (`conda-forge` strictly):</strong> Do not mix <code>pip</code> geospatial binaries with conda packages.</li>
+            <li><strong>Docker:</strong> Used to run the CPU solver image <code>deltares/sfincs-cpu</code> locally.</li>
+            <li><strong>Node.js 22+:</strong> Required only to build or preview the Vite + MapLibre web viewer.</li>
+          </ul>
+          <pre class="code-block"><code>git clone https://github.com/petermodracee/bay-urban-flood-map.git
+cd bay-urban-flood-map
+
+# Create the pinned conda-forge environment
+mamba env create -f environment.yml
+# Pull the Deltares SFINCS CPU solver
+docker pull deltares/sfincs-cpu</code></pre>
+        </section>
+
+        <section id="sec-manual" class="content-section">
+          <h2>2. Manual Inputs (Non-Redistributed Upstream Data)</h2>
+          <p>
+            Almost all inputs (USGS 3DEP 1 m LiDAR, NLCD 2021, USDA SSURGO, OSM roads/buildings/waterways, NOAA CO-OPS tides, NOAA MRMS 1 km QPE, USGS NWIS streamflows, OpenFEMA NFIP, FEMA NFHL, DataSF 311, Menlo Park SeeClickFix) are fetched automatically by <code>pipeline/00_fetch_data.py</code>. One upstream file requires a manual download due to its GPL/manual-portal distribution:
+          </p>
+          <ul>
+            <li><strong>SFEI San Francisco Bay Shore Inventory (2016):</strong> Download the File Geodatabase from SFEI and place it at <code>data/raw/sf_citywide/SFBayShoreInventory_SFEI_2016_0/</code> (shared across both <code>sf_citywide</code> and <code>sfc_epa</code>).</li>
+            <li><strong>Optional `.env` keys:</strong> Copy <code>.env.example</code> to <code>.env</code> only if you want to enable authenticated municipal 311 fetchers (all core public fetchers run unauthenticated).</li>
+          </ul>
+        </section>
+
+        <section id="sec-pipeline" class="content-section">
+          <h2>3. Five-Step Modeling Pipeline</h2>
+          <p>
+            Substitute <code>configs/sfc_epa.yml</code> (San Francisquito Creek / East Palo Alto) or <code>configs/sf_citywide.yml</code> (San Francisco) into each step:
+          </p>
+          <pre class="code-block"><code># Step 0 — Fetch raw DEM, NLCD, soils, OSM, tides, MRMS QPE &amp; USGS streamflows
+conda run -n bay-urban-flood-map python pipeline/00_fetch_data.py --config configs/sfc_epa.yml
+
+# Step 1 — Hydro-enforce 2 m DEM (SFEI levees upward-only, road &amp; creek bridges downward-only)
+conda run -n bay-urban-flood-map python pipeline/01_prep_terrain.py --config configs/sfc_epa.yml
+
+# Step 2 — Build &amp; run SFINCS scenarios (Rain Only, Compound, Coast Only)
+conda run -n bay-urban-flood-map python pipeline/02_build_sfincs.py --config configs/sfc_epa.yml --run
+
+# Step 3 — Validate against frozen benchmark (Tier A/B/D/E)
+conda run -n bay-urban-flood-map python pipeline/03_validate_sfc_epa.py --config configs/sfc_epa.yml
+
+# Step 4 — Export EPSG:3857 COGs, GeoJSON overlays, manifest.json &amp; regions.json
+conda run -n bay-urban-flood-map python pipeline/04_export_cog.py --config configs/sfc_epa.yml --write-regions-index</code></pre>
+          <p>
+            Run the fast offline unit test suite at any time (uses tiny synthetic fixtures; never triggers Docker or live downloads):
+          </p>
+          <pre class="code-block"><code>conda run -n bay-urban-flood-map pytest -q</code></pre>
+        </section>
+
+        <section id="sec-runtime" class="content-section">
+          <h2>4. Workstation Runtime Expectations</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Domain</th>
+                  <th>Grid / Subgrid</th>
+                  <th>Active Cells</th>
+                  <th>Single 24-hr Design Run</th>
+                  <th>Full 30-Scenario Matrix</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>sf_citywide</code></td>
+                  <td>20 m / 2 m</td>
+                  <td>~329,000</td>
+                  <td>~5&ndash;8 min (CPU Docker)</td>
+                  <td>~2.5&ndash;3.5 hr</td>
+                </tr>
+                <tr>
+                  <td><code>sfc_epa</code></td>
+                  <td>20 m / 2 m</td>
+                  <td>~163,400</td>
+                  <td>~1.5&ndash;3 min (CPU Docker)</td>
+                  <td>~45&ndash;75 min</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="sec-viewer" class="content-section">
+          <h2>5. Local Web Viewer Preview</h2>
+          <p>
+            Vite automatically serves <code>data/web_outputs/</code> at <code>/data/</code> with full HTTP <code>Range</code> support for streaming local COGs — no backend tile server needed:
+          </p>
+          <pre class="code-block"><code>cd web
+npm ci
+node --test src/*.test.js
+npm run dev</code></pre>
+        </section>
+
+        <section id="sec-new-region" class="content-section">
+          <h2>6. Configure a New Bay Area Watershed</h2>
+          <p>
+            Every region is defined declaratively in <code>configs/&lt;region&gt;.yml</code> (UTM <code>EPSG:26910</code> bounding box, NOAA anchor tide gauges, optional USGS <code>stream_gauges</code> + <code>fluvial_events</code>, optional SFINCS <code>pumps</code>, and validation providers). Copy <code>configs/sfc_epa.yml</code> as a template, freeze a domain benchmark with <code>pipeline/05_freeze_benchmark.py</code>, and run steps 0&ndash;4 above to mount your watershed alongside existing regions in <code>regions.json</code>.
+          </p>
+        </section>
+      </article>
+    </main>
+
+    <!-- SITE_FOOTER -->
+  </body>
+</html>
