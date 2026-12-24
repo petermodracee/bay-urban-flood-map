@@ -407,7 +407,7 @@
         <section id="sec-scorecard" class="content-section">
           <h2>Cross-Region Validation Scorecard</h2>
           <p>
-            To keep this methods paper focused on the general multi-region formulation, full per-region ablation, calibration, holdout, sensitivity, and hazard-decomposition tables live in dedicated regional case studies under <a href="./validation/">Regional Validation</a>. Table 2 summarizes headline performance across both frozen Bay Area benchmarks in <code>v0.8.0</code>.
+            Full per-region ablation, calibration, holdout, sensitivity, and hazard-decomposition tables are published in the <a href="./validation/">Regional Validation</a> case studies. Table 2 summarizes headline performance across both frozen Bay Area benchmarks in <code>v0.8.0</code>.
           </p>
           <p class="table-caption">
             <strong>Table 2.</strong> Cross-region validation scorecard for <code>v0.8.0</code> across San Francisco (<code>benchmark/sf_v1</code>) and San Francisquito Creek / East Palo Alto (<code>benchmark/sfc_epa_v1</code>).
@@ -507,7 +507,7 @@
               <strong>Open-coast Pacific wave setup and runup.</strong> Coastal scenarios are still-water (tide plus surge); open-coast Pacific wave setup and runup along Ocean Beach, Fort Funston, and Baker Beach are not modeled, so coastal flooding there is likely underestimated (see <a href="https://www.usgs.gov/centers/pcmsc/science/coastal-storm-modeling-system-cosmos" target="_blank" rel="noopener noreferrer">USGS CoSMoS</a> / <a href="https://ourcoastourfuture.org/" target="_blank" rel="noopener noreferrer">Our Coast, Our Future</a>; future coupling via SFINCS SnapWave, Leijnse et al., 2021).
             </li>
             <li>
-              <strong>Pumped basins and coastal polders.</strong> Mechanical pump stations&mdash;both in pumped coastal polders (such as East Palo Alto, Foster City, and Bay Farm Island) and in depressed urban sumps&mdash;are not modeled in the current release and are planned via <code>polder_mask_source</code> exclusions and SFINCS pump structures in a future update.
+              <strong>Pumped basins and coastal polders.</strong> East Palo Alto&rsquo;s O&rsquo;Connor Pump Station is modeled in <code>v0.8.0</code> as a SFINCS type-1 pump (<code>5.66 m&sup3;/s</code>), with pumped-polder polygons excluded from Tier 1b gravity tide-locking. Other Bay-margin pumped polders (such as Foster City and Bay Farm Island) and depressed urban sumps will be added as those corridors roll out in <code>v0.10&ndash;v0.14</code>.
             </li>
           </ul>
 

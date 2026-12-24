@@ -61,7 +61,7 @@
         <section id="sec-prereqs" class="content-section">
           <h2>1. Prerequisites</h2>
           <ul>
-            <li><strong>Conda / Mamba (`conda-forge` strictly):</strong> Do not mix <code>pip</code> geospatial binaries with conda packages.</li>
+            <li><strong>Conda / Mamba (<code>conda-forge</code> only):</strong> Do not mix <code>pip</code> geospatial binaries with conda packages.</li>
             <li><strong>Docker:</strong> Used to run the CPU solver image <code>deltares/sfincs-cpu</code> locally.</li>
             <li><strong>Node.js 22+:</strong> Required only to build or preview the Vite + MapLibre web viewer.</li>
           </ul>
@@ -81,7 +81,7 @@ docker pull deltares/sfincs-cpu</code></pre>
           </p>
           <ul>
             <li><strong>SFEI San Francisco Bay Shore Inventory (2016):</strong> Download the File Geodatabase from SFEI and place it at <code>data/raw/sf_citywide/SFBayShoreInventory_SFEI_2016_0/</code> (shared across both <code>sf_citywide</code> and <code>sfc_epa</code>).</li>
-            <li><strong>Optional `.env` keys:</strong> Copy <code>.env.example</code> to <code>.env</code> only if you want to enable authenticated municipal 311 fetchers (all core public fetchers run unauthenticated).</li>
+            <li><strong>Optional <code>.env</code> keys:</strong> Copy <code>.env.example</code> to <code>.env</code> only if you want to enable authenticated municipal 311 fetchers (all core public fetchers run without keys).</li>
           </ul>
         </section>
 
@@ -146,7 +146,7 @@ conda run -n bay-urban-flood-map python pipeline/04_export_cog.py --config confi
         <section id="sec-viewer" class="content-section">
           <h2>5. Local Web Viewer Preview</h2>
           <p>
-            Vite automatically serves <code>data/web_outputs/</code> at <code>/data/</code> with full HTTP <code>Range</code> support for streaming local COGs — no backend tile server needed:
+            Vite serves <code>data/web_outputs/</code> at <code>/data/</code> with HTTP <code>Range</code> support for streaming local COGs, so no backend tile server is needed:
           </p>
           <pre class="code-block"><code>cd web
 npm ci
