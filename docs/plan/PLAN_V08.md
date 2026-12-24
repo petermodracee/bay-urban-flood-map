@@ -105,6 +105,26 @@
 
 ---
 
+## Phase 5d: Pre-Release Referee Revision — Creek Over-Spilling Fix (`M1a`), AECOM (2016) Coastal Levels (`M9`) & Methodology Audit (`M1–M11`, `N1–N15`)
+- [ ] **Diagnose & fix San Francisquito Creek channel over-spilling (`M1a`, release blocker):**
+  - Pinpoint the exact reach, cell, and discharge threshold where `ar_20230109` (`3,690 cfs`) spills `2.61 km²` and `ar_20221231` (`5,880 cfs`) floods `4–6×` Valley Water's mapped extent.
+  - Implement and freeze the channel-conveyance fix (e.g., `10 m` creek quadtree / channel hydro-enforcement / `sfincs.src` placement) so `ar_20230109` stays essentially in-bank and `ar_20221231` overtops near documented locations.
+  - Run pump-off isolation (`Fluvial + D0`, O'Connor Pump disabled) (`M3`) and write `sfincs_his.nc` at 5–15 min intervals (`M1`).
+  - Once frozen (and after Valley Water datum confirmation), score Valley Water's 39 Dec 2022 HWMs and observed flood extent in `benchmark/sfc_epa_v2` and report candidly.
+- [ ] **Adopt AECOM (2016) 100-year coastal stillwater levels (`M9`) & pin solver/environment (`M11g–h`):**
+  - Update `surge_100yr_m` across all 4 gauges to AECOM (2016) (`1.070 / 1.052 / 1.059 / 1.115 m` above model MHHW → `2.868 / 2.993 / 2.905 / 3.255 m NAVD88`), widen the `1.1 m` test bound in `tests/test_v07_phase1_hazard_modes.py`, and rerun the 4 Coast-Only 100-yr surge scenarios in both `sf_citywide` and `sfc_epa`.
+  - Pin `deltares/sfincs-cpu` to its exact image digest (`sha256:bc36a254...`) and commit a conda environment lockfile.
+- [ ] **Rescore existing outputs (`M2, M3, M4, M8`, Minor #7):**
+  - Unify 25 m circular buffer in `pipeline/03_validate_sfc_epa.py` (replacing square `maximum_filter`).
+  - Recompute creek area-matched `bare_earth` null against selected rain + compound runs with paired CIs and ETS; move FEMA NFHL SFHA to supplementary regulatory comparison.
+  - Rescore Menlo Park SeeClickFix with storm-window date filtering, right-of-way controls, flooding vs. drain-maintenance split, `bare_earth` null, and block-bootstrap CIs.
+  - Fix SF pooled bootstrap to share resampled 500 m blocks across storms, commit the `sfc_epa` bootstrap script, and normalize creek NFIP by tract area + 95% CI.
+- [ ] **Apply all text, numerical, literature & reproducibility fixes (`N1–N15`, `M1–M11`, `§5`, Minor #1–#11):**
+  - Fix `N1–N15` and extend `pipeline/check_methodology_numbers.py` to cover `methodology.html` Table 2, `validation/index.html`, and walkthrough paragraphs.
+  - Rewrite abstract, add implementation-paper purpose statement, expand Table 1 with departures column, move SF-specific discussion into `validation/sf.html`, rename drainage tiers `D0/D1a/D1b/D2` and creek `"Rain + Fluvial"`, fix `web/run.html` CLI commands/paths/counts + smoke test, reconcile ODbL/SFEI/HydroMT-SFINCS licenses, and add missing literature (`§5.1–5.2`).
+
+---
+
 ## Phase 6: Cloudflare R2 (`v0.8.0/`), Pages Publish (`bayareafloodmap.org`) & Zenodo DOI Release
 - [ ] Upload `sfc_epa` COGs, GeoJSONs, per-region `manifest.json`, and top-level `regions.json` to Cloudflare R2 under `v0.8.0/` (`deploy/upload_r2.sh`) served via `https://data.bayareafloodmap.org` and update `latest.json` (keeping `sf_citywide` `v0.7.0/` assets intact/linked).
 - [ ] Attach `bayareafloodmap.org` to Cloudflare Pages (with 301 redirect from `bay-urban-flood-map.pages.dev/*` → `https://bayareafloodmap.org/*` so `v0.7.0` Zenodo links stay live), deploy `web/`, and verify live HTTP `Range` / CORS streaming with both San Francisco and San Francisquito / East Palo Alto visible simultaneously across all three hazard modes, plus all doc/validation pages and `sitemap.xml`.
