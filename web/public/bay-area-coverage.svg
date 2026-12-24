@@ -12,6 +12,10 @@
       .legend-text { font-family: "Public Sans", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 11px; font-weight: 600; fill: #1e293b; }
       .leader { fill: none; stroke: #475569; stroke-width: 1.1; stroke-linecap: round; }
       .leader-live { fill: none; stroke: #0284c7; stroke-width: 1.5; stroke-linecap: round; }
+      .zone-link { cursor: pointer; text-decoration: none; }
+      .zone-link:hover .zone-poly { fill: #0369a1; fill-opacity: 1; stroke-width: 2.4; }
+      .zone-link:hover .label-title-live { text-decoration: underline; }
+      .zone-link:focus-visible { outline: 2px solid #0284c7; outline-offset: 2px; }
     </style>
   </defs>
   <rect width="800" height="540" rx="10" fill="#eef6fb" />
@@ -37,8 +41,14 @@
     <path id="zone-south_alameda" d="M432.9,338.1L441.5,357.2L445.3,357.5L451.0,364.8L457.5,365.7L463.3,369.2L468.9,366.5L469.5,368.9L472.5,370.6L479.2,367.7L478.9,366.5L481.6,367.1L482.2,364.4L486.8,363.2L492.4,363.5L492.4,337.2L432.8,337.2L432.9,338.1Z" fill="#fde68a" fill-opacity="0.92" stroke="#d97706" stroke-width="1.4" stroke-linejoin="round" />
     <path id="zone-san_mateo_bayside" d="M365.1,307.7L370.8,326.1L405.5,367.2L406.5,367.2L406.5,354.5L406.5,354.5L406.5,354.4L406.5,354.4L406.5,354.3L406.5,354.2L406.6,354.2L406.6,354.1L406.7,354.1L406.7,354.0L406.7,354.0L406.8,354.0L406.9,354.0L406.9,353.9L407.0,353.9L407.0,353.9L407.1,353.9L425.0,353.9L422.4,350.8L413.8,346.8L409.9,341.5L403.5,340.6L390.8,330.0L388.7,321.8L389.8,306.5L366.0,306.3L365.1,307.7Z" fill="#fde68a" fill-opacity="0.92" stroke="#d97706" stroke-width="1.4" stroke-linejoin="round" />
     <path id="zone-santa_clara_valley" d="M422.9,398.8L473.5,446.2L533.5,436.7L521.5,364.5L486.8,363.1L482.2,364.3L481.6,367.0L478.8,366.3L479.1,367.7L472.4,370.6L467.8,366.7L468.1,367.9L462.2,369.4L458.1,373.0L446.6,372.1L445.7,371.5L445.7,386.8L445.6,386.8L445.6,386.9L445.6,387.0L445.6,387.0L445.6,387.1L445.5,387.1L445.5,387.2L445.5,387.2L445.4,387.3L445.4,387.3L445.3,387.3L445.3,387.4L445.2,387.4L445.1,387.4L445.1,387.4L445.0,387.4L421.0,387.4L421.0,387.4L422.9,398.8Z" fill="#fde68a" fill-opacity="0.92" stroke="#d97706" stroke-width="1.4" stroke-linejoin="round" />
-    <path id="zone-san_francisco" d="M389.8,306.5L389.2,304.1L391.3,302.4L387.9,284.5L372.3,282.2L371.1,287.4L366.2,287.5L366.0,306.3L389.8,306.5Z" fill="#0284c7" fill-opacity="0.9" stroke="#0369a1" stroke-width="1.8" stroke-linejoin="round" />
-    <path id="zone-sfc_epa" d="M437.7,366.9L437.7,366.9L433.6,360.5L429.4,359.1L425.6,354.5L407.1,354.5L407.1,386.8L421.0,386.8L422.2,384.6L420.7,378.8L421.4,377.2L422.3,384.7L421.0,386.8L445.0,386.8L445.0,371.2L437.7,366.9Z" fill="#0284c7" fill-opacity="0.9" stroke="#0369a1" stroke-width="1.8" stroke-linejoin="round" />
+    <a class="zone-link" href="./#lat=37.7588&amp;lng=-122.4425&amp;z=12.2" aria-label="Open San Francisco in the interactive flood map">
+      <title>Open San Francisco in the interactive flood map</title>
+      <path id="zone-san_francisco" class="zone-poly" d="M389.8,306.5L389.2,304.1L391.3,302.4L387.9,284.5L372.3,282.2L371.1,287.4L366.2,287.5L366.0,306.3L389.8,306.5Z" fill="#0284c7" fill-opacity="0.9" stroke="#0369a1" stroke-width="1.8" stroke-linejoin="round" />
+    </a>
+    <a class="zone-link" href="./#lat=37.4524&amp;lng=-122.1441&amp;z=12.8" aria-label="Open San Francisquito Creek / East Palo Alto in the interactive flood map">
+      <title>Open San Francisquito Creek / East Palo Alto in the interactive flood map</title>
+      <path id="zone-sfc_epa" class="zone-poly" d="M437.7,366.9L437.7,366.9L433.6,360.5L429.4,359.1L425.6,354.5L407.1,354.5L407.1,386.8L421.0,386.8L422.2,384.6L420.7,378.8L421.4,377.2L422.3,384.7L421.0,386.8L445.0,386.8L445.0,371.2L437.7,366.9Z" fill="#0284c7" fill-opacity="0.9" stroke="#0369a1" stroke-width="1.8" stroke-linejoin="round" />
+    </a>
   </g>
   <g id="geography-labels">
     <text class="county-name" x="287.0" y="114.4">SONOMA</text>
@@ -57,21 +67,27 @@
     <circle cx="27.0" cy="220.0" r="4.5" fill="#fde68a" stroke="#d97706" stroke-width="1.4" />
     <text class="label-title" x="37.0" y="224.0">Marin Bayside</text>
     <text class="label-sub" x="37.0" y="238.0">Sausalito to Novato</text>
-    <polyline class="leader-live" points="152.0,282.0 168.0,282.0 375.5,294.5" />
-    <circle cx="375.5" cy="294.5" r="3.8" fill="#0369a1" stroke="#ffffff" stroke-width="1.2" />
-    <circle cx="27.0" cy="282.0" r="4.5" fill="#0284c7" stroke="#0369a1" stroke-width="1.4" />
-    <text class="label-title-live" x="37.0" y="286.0">San Francisco</text>
-    <text class="label-sub" x="37.0" y="300.0">Live now</text>
+    <a class="zone-link" href="./#lat=37.7588&amp;lng=-122.4425&amp;z=12.2" aria-label="Open San Francisco in the interactive flood map">
+      <title>Open San Francisco in the interactive flood map</title>
+      <polyline class="leader-live" points="152.0,282.0 168.0,282.0 375.5,294.5" />
+      <circle cx="375.5" cy="294.5" r="3.8" fill="#0369a1" stroke="#ffffff" stroke-width="1.2" />
+      <circle cx="27.0" cy="282.0" r="4.5" fill="#0284c7" stroke="#0369a1" stroke-width="1.4" />
+      <text class="label-title-live" x="37.0" y="286.0">San Francisco</text>
+      <text class="label-sub" x="37.0" y="300.0">Live now</text>
+    </a>
     <polyline class="leader" points="174.0,344.0 190.0,344.0 392.9,337.2" />
     <circle cx="392.9" cy="337.2" r="2.8" fill="#d97706" stroke="#ffffff" stroke-width="1.2" />
     <circle cx="27.0" cy="344.0" r="4.5" fill="#fde68a" stroke="#d97706" stroke-width="1.4" />
     <text class="label-title" x="37.0" y="348.0">San Mateo Bayside</text>
     <text class="label-sub" x="37.0" y="362.0">Daly City to Redwood City</text>
-    <polyline class="leader-live" points="198.0,408.0 214.0,408.0 422.9,370.3" />
-    <circle cx="422.9" cy="370.3" r="3.8" fill="#0369a1" stroke="#ffffff" stroke-width="1.2" />
-    <circle cx="27.0" cy="408.0" r="4.5" fill="#0284c7" stroke="#0369a1" stroke-width="1.4" />
-    <text class="label-title-live" x="37.0" y="412.0">San Francisquito / EPA</text>
-    <text class="label-sub" x="37.0" y="426.0">Live now (EPA, Palo Alto, Menlo Park)</text>
+    <a class="zone-link" href="./#lat=37.4524&amp;lng=-122.1441&amp;z=12.8" aria-label="Open San Francisquito Creek / East Palo Alto in the interactive flood map">
+      <title>Open San Francisquito Creek / East Palo Alto in the interactive flood map</title>
+      <polyline class="leader-live" points="198.0,408.0 214.0,408.0 422.9,370.3" />
+      <circle cx="422.9" cy="370.3" r="3.8" fill="#0369a1" stroke="#ffffff" stroke-width="1.2" />
+      <circle cx="27.0" cy="408.0" r="4.5" fill="#0284c7" stroke="#0369a1" stroke-width="1.4" />
+      <text class="label-title-live" x="37.0" y="412.0">San Francisquito / EPA</text>
+      <text class="label-sub" x="37.0" y="426.0">Live now (EPA, Palo Alto, Menlo Park)</text>
+    </a>
     <polyline class="leader" points="576.0,114.0 560.0,114.0 486.1,171.3" />
     <circle cx="486.1" cy="171.3" r="2.8" fill="#64748b" stroke="#ffffff" stroke-width="1.2" />
     <circle cx="591.0" cy="114.0" r="4.5" fill="#e2e8f0" stroke="#64748b" stroke-width="1.4" />
