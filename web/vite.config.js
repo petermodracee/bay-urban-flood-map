@@ -140,7 +140,7 @@ function injectSiteChromePlugin() {
 	const renderFooter = (prefix) => `<footer class="site-footer">
       <div class="footer-grid">
         <div class="footer-col">
-          <h4>Project</h4>
+          <h4>SF Bay Area Urban Flood Map</h4>
           <p class="footer-blurb">
             Open-source 2D urban stormwater, fluvial creek, and compound sea level rise flood screening for the San Francisco Bay Area (${SITE_VERSION}).
           </p>
