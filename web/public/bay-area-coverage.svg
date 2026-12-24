@@ -49,7 +49,7 @@
     <text class="county-name" x="513.0" y="322.9">ALAMEDA</text>
     <text class="county-name" x="400.8" y="400.4">SAN MATEO</text>
     <text class="county-name" x="536.7" y="452.5">SANTA CLARA</text>
-    <text class="water-name" x="403.3" y="324.5" transform="rotate(42 403.3 324.5)">San Francisco Bay</text>
+    <text class="water-name" x="408.0" y="330.0" transform="rotate(42 408.0 330.0)">San Francisco Bay</text>
   </g>
   <g id="zone-callouts">
     <polyline class="leader" points="152.0,220.0 168.0,220.0 361.3,231.3" />
@@ -75,7 +75,7 @@
     <polyline class="leader" points="576.0,114.0 560.0,114.0 486.1,171.3" />
     <circle cx="486.1" cy="171.3" r="2.8" fill="#64748b" stroke="#ffffff" stroke-width="1.2" />
     <circle cx="591.0" cy="114.0" r="4.5" fill="#e2e8f0" stroke="#64748b" stroke-width="1.4" />
-    <text class="label-title" x="601.0" y="118.0">North Bay & Delta</text>
+    <text class="label-title" x="601.0" y="118.0">North Bay &amp; Delta</text>
     <text class="label-sub" x="601.0" y="132.0">Sonoma, Napa, Solano, E. CC</text>
     <polyline class="leader" points="576.0,218.0 560.0,218.0 427.6,253.4" />
     <circle cx="427.6" cy="253.4" r="2.8" fill="#d97706" stroke="#ffffff" stroke-width="1.2" />
