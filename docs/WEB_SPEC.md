@@ -52,3 +52,18 @@ All COG pixels are `Float32` meters (`< 0.05 m` is NoData/transparent). Convert 
   - `web/validation/index.html`, `web/validation/sf.html`, `web/validation/sfc-epa.html` — regional validation hub and standardized per-region case-study pages (Region at a Glance, Coverage & Control Parity, Dec 31, 2022 walkthrough, full benchmark tables verified by `pipeline/check_methodology_numbers.py`).
   - `web/run.html` — local workstation & Docker reproduction guide.
 - **Custom Domain Metadata:** Canonical, Open Graph/Twitter, JSON-LD, `robots.txt`, and `sitemap.xml` target `https://bayareafloodmap.org` (with hosted COGs under `https://data.bayareafloodmap.org`).
+
+## 8. Editorial & Prose Standards (Public Web Documentation)
+All public-facing HTML pages (`web/about.html`, `web/methodology.html`, `web/run.html`, `web/validation/*.html`) must follow these writing and markup invariants:
+
+- **No extraneous eyebrow subheaders:** Do not add `<p class="eyebrow">` or decorative kicker labels above page titles or section headings.
+- **No internal version numbers in prose:** Write the site as a single coherent release. Do not cite internal milestone tags (`v0.2`, `v0.6`, `v0.7`, `v0.8`, `v0.9`, `v0.10–v0.14`, `v1.0`) in body paragraphs, section headings, or table captions. Version identifiers belong only in `<title>`, `<meta>`, the document byline (`.paper-meta`), and the shared footer.
+- **Strict `<code>` / monospace hygiene:** Never wrap plain numbers, percentages, dimensions, or units in `<code>` (e.g., write `2 m`, `0.66`, `72%`, not `<code>2 m</code>`). Reserve `<code>` strictly for code identifiers, CLI commands, file paths, CRS codes (`EPSG:26910`), and dataset/scenario IDs (`ar_20221231`).
+- **Avoid AI prose signals:**
+  - Do not use em-dashes (`—` / `&mdash;`) as a prose crutch (allowed only in `<title>` separators or empty table cells `<td>&mdash;</td>`).
+  - Avoid promotional/filler phrasing (e.g., *"delve"*, *"comprehensive"*, *"robust"*, *"seamless"*, *"cutting-edge"*, *"crucial"*, *"notably"*).
+  - Avoid repetitive **Bold Lead-In:** bullet lists where plain prose or a compact table reads more naturally.
+- **Page-specific register:**
+  - `web/about.html`: Plain 6th-grade reading level, short direct sentences, minimal technical jargon.
+  - `web/methodology.html` & `web/validation/*.html`: Restrained academic/technical paper register, letting numbers and tables carry the argument.
+  - `web/run.html`: Direct, copy-pasteable engineering instructions without marketing fluff.

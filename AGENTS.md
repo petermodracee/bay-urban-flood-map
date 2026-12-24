@@ -32,6 +32,7 @@ The repo has two decoupled halves connected only by static files in `data/web_ou
 - **Modularity:** Separate pure computation (datum math, masking, scoring) from file I/O and CLI entrypoints so core logic stays unit-testable.
 - **Geospatial Safety:** Use `pathlib.Path` (no hardcoded absolute paths), read all parameters from `configs/`, and explicitly assert CRS (`EPSG:26910` / `EPSG:3857`) at pipeline boundaries.
 - **Units in Code:** Use Python type hints and suffix physical variables with units (`depth_m`, `drainage_mm_hr`, `slr_ft`) to prevent metric/imperial mix-ups.
+- **Web Documentation & Prose Style:** When editing `web/*.html` or `web/validation/*.html`, follow the editorial rules in `docs/WEB_SPEC.md` §8: no `<p class="eyebrow">` or extraneous subheaders; no internal version numbers (`v0.6`–`v1.0`) in body prose, headings, or table captions (version only in `<title>`, `<meta>`, byline, and footer); no `<code>` tags around plain numbers, units, or percentages (reserve `<code>` for actual code, file paths, CRS codes, and dataset/scenario IDs); no prose em-dashes (`—`), AI filler/hype phrasing, or repetitive bold-lead-in bullet lists; keep `web/about.html` at a plain 6th-grade reading level and `web/methodology.html` / `web/validation/*.html` in a restrained academic register.
 
 ## Verification Commands
 - **Python pipeline:** `pytest` and `gdalinfo <output_cog.tif>` (verify `EPSG:3857`, `LAYOUT=COG`, and internal overviews).
