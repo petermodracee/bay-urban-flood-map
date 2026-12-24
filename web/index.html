@@ -98,11 +98,6 @@
         <div id="region-jump-chips" class="hotspot-chips"></div>
       </div>
 
-      <div class="control-group">
-        <span class="control-label">Quick-Jump Hotspots</span>
-        <div id="hotspot-chips" class="hotspot-chips"></div>
-      </div>
-
       <div class="control-group" id="hazard-mode-group">
         <span class="control-label">Hazard Mode</span>
         <div class="mode-toggle">
@@ -234,7 +229,13 @@
         <label class="checkbox-row" for="benchmark-toggle">
           <input id="benchmark-toggle" type="checkbox" />
           <span class="overlay-swatch swatch-sfpuc" aria-hidden="true"></span>
-          <span>SFPUC 100-Yr Flood Risk</span>
+          <span>SFPUC 100-Yr Pluvial Flood Risk (SF)</span>
+        </label>
+
+        <label class="checkbox-row" id="fema-benchmark-row" for="fema-benchmark-toggle" hidden>
+          <input id="fema-benchmark-toggle" type="checkbox" />
+          <span class="overlay-swatch swatch-fema" aria-hidden="true"></span>
+          <span>FEMA 100-Yr Floodplain (Creek &amp; Coastal)</span>
         </label>
 
         <label class="checkbox-row checkbox-311" for="floods-311-toggle">
