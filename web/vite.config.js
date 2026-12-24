@@ -128,7 +128,7 @@ function injectSiteChromePlugin() {
 			.join("\n            ");
 		return `<header class="site-header">
       <div class="header-inner">
-        <a href="${prefix}" class="brand-link">SF Bay Urban Flood Map</a>
+        <a href="${prefix}" class="brand-link">SF Bay Area Urban Flood Map</a>
         <nav class="header-nav" aria-label="Primary navigation">
           <a href="${prefix}" class="nav-link">&larr; Flood Map</a>
           ${linksHtml}
