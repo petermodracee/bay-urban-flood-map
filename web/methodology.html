@@ -14,10 +14,10 @@
     <meta property="og:type" content="article" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:site_name" content="Bay Area Urban Flood Map" />
-    <meta property="og:title" content="Methodology — Bay Area Urban Flood Map (v0.7.0)" />
+    <meta property="og:title" content="Methodology — Bay Area Urban Flood Map (v0.8.0)" />
     <meta
       property="og:description"
-      content="Technical methodology for Bay Area Urban Flood Map v0.7.0: 2D SFINCS subgrid equations, Rain-Only/Coast-Only/Compound hazard decomposition, four-gauge Bay tides, NOAA MRMS rainfall, and multi-tier validation."
+      content="Technical methodology for Bay Area Urban Flood Map v0.8.0: 2D SFINCS subgrid equations, Rain-Only/Coast-Only/Compound hazard decomposition, four-gauge Bay tides, NOAA MRMS rainfall, fluvial creek routing, and multi-tier validation."
     />
     <meta property="og:url" content="https://bayareafloodmap.org/methodology.html" />
     <meta property="og:image" content="https://bayareafloodmap.org/og-preview.jpg" />
@@ -28,10 +28,10 @@
       content="Bay Area Urban Flood Map showing 100-year rainfall plus high tide and +5 ft sea level rise flood depths across San Francisco"
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Methodology — Bay Area Urban Flood Map (v0.7.0)" />
+    <meta name="twitter:title" content="Methodology — Bay Area Urban Flood Map (v0.8.0)" />
     <meta
       name="twitter:description"
-      content="Technical methodology for Bay Area Urban Flood Map v0.7.0: 2D SFINCS subgrid equations, Rain-Only/Coast-Only/Compound hazard decomposition, four-gauge Bay tides, NOAA MRMS rainfall, and multi-tier validation."
+      content="Technical methodology for Bay Area Urban Flood Map v0.8.0: 2D SFINCS subgrid equations, Rain-Only/Coast-Only/Compound hazard decomposition, four-gauge Bay tides, NOAA MRMS rainfall, fluvial creek routing, and multi-tier validation."
     />
     <meta name="twitter:image" content="https://bayareafloodmap.org/og-preview.jpg" />
     <script type="application/ld+json">
@@ -123,7 +123,7 @@
           </p>
 
           <div class="abstract-box">
-            <strong>Abstract.</strong> Public flood maps in the San Francisco Bay Area separate shoreline sea level rise from riverine floodplains and leave urban stormwater ponding underrepresented, while fragmented pipe records across 101 municipalities preclude a uniform regional 1D&ndash;2D sewer model. This paper describes an open, reproducible implementation combining published 2D compound flood methods (HydroMT-SFINCS) into one screening workflow for the Bay Area. A 20 m local-inertial grid with 2 m hydro-enforced USGS 3DEP LiDAR subgrid tables is coupled with four-gauge NOAA tides, 1 km NOAA MRMS rainfall, SCS Curve Number infiltration, uniform 5.0 mm/hr pre-routing drainage abstraction (D0), and watershed-specific USGS creek inflows and pump stations, decomposed into inland-runoff, coastal-only, and compound runs. In San Francisco, the 100-year Rain-Only run shows limited overlap with the SFPUC 100-year storm map (hit rate 0.36, FAR 0.50, filtered CSI 0.26, 95% CI 0.19&ndash;0.31), significantly above a terrain-only bare-earth null (0.06), with 54%&ndash;83% of atmospheric-river flooded area attributed to rainfall alone in four of five storms; changing design-storm temporal shape roughly halves filtered CSI (0.24 to 0.12). Against transient civic 311 and emergency dispatch reports, however, the static 2 m bare-earth depression map outperforms SFINCS (pooled 25 m 311 ROC-AUC 0.67 vs. 0.60). In a preliminary proxy-basin transfer to San Francisquito Creek and East Palo Alto, the uncalibrated San Francisco setup missed creek flooding; adding upstream creek inflow and a pump produced flooding over roughly four to six times the area mapped by Valley Water for December 2022, which is under active channel-capacity revision prior to release.
+            <strong>Abstract.</strong> Public flood maps in the San Francisco Bay Area separate shoreline sea level rise from riverine floodplains and leave urban stormwater ponding underrepresented, while fragmented pipe records across 101 municipalities preclude a uniform regional 1D&ndash;2D sewer model. This paper describes an open, reproducible implementation combining published 2D compound flood methods (HydroMT-SFINCS) into one screening workflow for the Bay Area. A 20 m computational grid with 2 m hydro-enforced USGS 3DEP LiDAR subgrid tables is coupled with four-gauge NOAA tides, 1 km NOAA MRMS rainfall, SCS Curve Number infiltration, uniform 5.0 mm/hr pre-routing drainage abstraction (D0), and watershed-specific USGS creek inflows and pump stations, decomposed into inland-runoff, coastal-only, and compound runs. In San Francisco, the 100-year Rain-Only run shows limited overlap with the SFPUC 100-year storm map (hit rate 0.36, FAR 0.50, filtered CSI 0.26, 95% CI 0.19&ndash;0.31), significantly above a terrain-only bare-earth null (0.06), with 54%&ndash;83% of atmospheric-river flooded area attributed to rainfall alone in four of five storms; changing design-storm temporal shape roughly halves filtered CSI (0.24 to 0.12). Against transient civic 311 and emergency dispatch reports, however, the static 2 m bare-earth depression map outperforms SFINCS (pooled 25 m 311 ROC-AUC 0.67 vs. 0.60). In a separately configured flatland pilot on San Francisquito Creek and East Palo Alto (using pure local-inertial routing without upwind advection, literature riparian channel roughness <var>n</var> = 0.055, uniform D0 drainage, upstream USGS 11164500 inflows, and East Palo Alto's O'Connor Pump Station), independent historical stage tests at Pope-Chaucer Bridge (2000, 2002, and 2006; 3,730&ndash;4,840 cfs) achieve an RMSE of 0.51 m (&minus;0.29 to +0.80 m). However, because bridge decks are carved open and debris jams are omitted, the model does not reproduce the December 31, 2022 overtopping breakout in Crescent Park (Pope-Chaucer peak 13.34 m vs. ~13.6&ndash;14.1 m banks and 14.34 m Valley Water HWM #26; domain comparison against Valley Water's 0.97 km<sup>2</sup> observed polygon yields HR 0.19, FAR 0.94, CSI 0.05) while still spilling 0.96 km<sup>2</sup> downstream of Pope-Chaucer during the in-bank January 9, 2023 storm.
           </div>
         </section>
 
@@ -140,13 +140,23 @@
             Building a coupled 1D&ndash;2D storm-sewer model across all nine Bay Area counties is currently blocked by data fragmentation: subsurface pipe networks are split across 101 municipalities and nine county flood-control districts with inconsistent GIS schemas and legacy CAD or PDF drawings. As in other regional 2D flood frameworks where uniform 1D pipe-invert data are unavailable, urban drainage is parameterized at the grid scale using a design-standard abstraction approach (Wing et al., 2017; cf. Bates et al., 2021, who model fluvial and coastal hazard jointly while treating pluvial hazard separately). Terrain-only depression-filling and fill&ndash;spill&ndash;merge methods avoid pipe data and perform well for static ponding susceptibility (Jamali et al., 2018; Huang et al., 2019; Samela et al., 2020; Barnes et al., 2021; Seleem et al., 2021), but ignore flow timing and tidal backwater. The Bay Area Urban Flood Map uses a standalone 2D local-inertial subgrid model, Deltares Super-Fast INundation of CoastS (SFINCS), that runs locally on a desktop CPU and exports static Cloud Optimized GeoTIFFs (COGs) for browser-based viewing (Bates et al., 2010; Leijnse et al., 2021; Eilander et al., 2023; van Ormondt et al., 2025).
           </p>
           <p>
-            Simulations use fixed sea-level increments (0, +1, +3, and +5 ft) mapped dynamically in metadata to 2024 California Ocean Protection Council (OPC) projections (California Ocean Protection Council, 2024) so raster outputs stay valid as state planning horizons change. Following Kleme&scaron;'s (1986) testing hierarchy, the workflow was first evaluated via split-sample testing on San Francisco's combined-sewer core and then evaluated via a proxy-basin transfer on the San Francisquito Creek and East Palo Alto separate-MS4 watershed (Table 1).
+            Simulations use fixed sea-level increments (0, +1, +3, and +5 ft) mapped dynamically in metadata to 2024 California Ocean Protection Council (OPC) projections (California Ocean Protection Council, 2024) so raster outputs stay valid as state planning horizons change. Following Kleme&scaron;'s (1986) testing hierarchy, the workflow was first evaluated via split-sample testing on San Francisco's combined-sewer core and then adapted into a separately configured flatland creek pilot on San Francisquito Creek and East Palo Alto (where solver advection and riparian channel roughness were adjusted after inspecting creek storm results; Table 1).
           </p>
 
           <h3 id="sec-study-areas">Study Areas</h3>
           <p>
-            Two contrasting Bay Area watersheds are currently modeled. <strong>San Francisco</strong> (121.0 km<sup>2</sup> valid land) is a steep, heavily urbanized peninsula served by a combined storm-and-sanitary sewer system draining to both the Bay and the Pacific Ocean, with recurrent pluvial street ponding in historic low-lying bowls (SOMA/Mission Bay, Alemany, Bayview/Islais Creek, and the Cayuga corridor). <strong>Lower San Francisquito Creek and East Palo Alto</strong> (50.54 km<sup>2</sup> valid land) is a flat, bay-margin floodplain straddling San Mateo and Santa Clara counties across East Palo Alto, Menlo Park, and Palo Alto, served by separate municipal storm sewer systems (MS4), an incised meandering creek draining 37.4 sq mi of Santa Cruz Mountains headwaters, bayfront levees, and East Palo Alto's O'Connor Pump Station, with major historical creek breakouts including February 1998 and December 31, 2022.
+            Two contrasting Bay Area watersheds are currently modeled (Figure 1). <strong>San Francisco</strong> (121.0 km<sup>2</sup> valid land) is a steep, heavily urbanized peninsula served by a combined storm-and-sanitary sewer system draining to both the Bay and the Pacific Ocean, with recurrent pluvial street ponding in historic low-lying bowls (SOMA/Mission Bay, Alemany, Bayview/Islais Creek, and the Cayuga corridor). <strong>Lower San Francisquito Creek and East Palo Alto</strong> (50.54 km<sup>2</sup> valid land) is a flat, bay-margin floodplain straddling San Mateo and Santa Clara counties across East Palo Alto, Menlo Park, and Palo Alto, served by separate municipal storm sewer systems (MS4), an incised meandering creek draining 37.4 sq mi of Santa Cruz Mountains headwaters, bayfront levees, and East Palo Alto's O'Connor Pump Station, with major historical creek breakouts including February 1998 and December 31, 2022.
           </p>
+          <figure class="diagram-figure">
+            <img
+              src="./figures/study_areas_overview.png"
+              alt="Three-panel map showing the San Francisco and San Francisquito Creek modeled domains, the four NOAA CO-OPS tide gauges, USGS 11164500, and 2 m LiDAR terrain relief insets."
+              loading="lazy"
+            />
+            <figcaption>
+              <strong>Figure 1.</strong> Regional study domains, four NOAA CO-OPS anchor tide gauges with AECOM (2016) 1% AEP stillwater levels, USGS 11164500 stream gauge, and 2 m LiDAR elevation relief for San Francisco (Panel B) and San Francisquito Creek / East Palo Alto (Panel C).
+            </figcaption>
+          </figure>
 
           <h3>Literature Basis and Implementation Departures</h3>
           <p class="table-caption">
@@ -172,13 +182,13 @@
                 <tr>
                   <td>Reduced-physics 2D compound solver</td>
                   <td>Bates et al. (2010); Leijnse et al. (2021)</td>
-                  <td>Local-inertial equations plus upwind advection and eddy viscosity (beyond Bates et al., 2010)</td>
+                  <td>San Francisco uses upwind advection and eddy viscosity (<code>advection = 1</code>, <code>viscosity = 1</code>, <code>alpha = 0.75</code>; insensitive to switching to <code>0/0/0.50</code>, &minus;0.76% wet area); San Francisquito Creek uses pure local-inertial mode (<code>advection = 0</code>, <code>viscosity = 0</code>, <code>alpha = 0.50</code>) to avoid subgrid staircase dissipation in the incised channel</td>
                   <td>Adopted (pinned Docker digest)</td>
                 </tr>
                 <tr>
                   <td>Subgrid topography &amp; friction tables</td>
-                  <td>van Ormondt et al. (2025); cf. Sanders &amp; Schubert (2019)</td>
-                  <td>2 m hydro-enforced DEM onto 20 m cells; narrow meandering creeks require finer quadtree refinement</td>
+                  <td>van Ormondt et al. (2025); Chow (1959); Arcement &amp; Schneider (1989)</td>
+                  <td>2 m hydro-enforced DEM onto 20 m cells; in creek domains, a literature riparian channel roughness floor (<var>n</var> = 0.055) is applied upward-only along OSM <code>stream</code>/<code>river</code> corridors</td>
                   <td>Adopted</td>
                 </tr>
                 <tr>
@@ -208,8 +218,8 @@
                 <tr>
                   <td>Extreme coastal stillwater (1% AEP)</td>
                   <td>AECOM (2016); Zervas (2013)</td>
-                  <td>Adopting consistent AECOM (2016) Table 3-5 levels across all four gauges (v0.7 used NOAA Zervas 2013 + rounded Redwood City level, 0.21&ndash;0.28 m lower)</td>
-                  <td>Updating to AECOM (2016)</td>
+                  <td>Adopts consistent AECOM (2016) Table 3-5 levels across all four gauges (earlier published coastal surge runs used NOAA Zervas 2013 plus a rounded Redwood City level, 0.21&ndash;0.28 m lower)</td>
+                  <td>Adopted in configs &amp; forcing</td>
                 </tr>
                 <tr>
                   <td>Hazard mode decomposition &amp; synergy</td>
@@ -218,9 +228,9 @@
                   <td>Adopted</td>
                 </tr>
                 <tr>
-                  <td>Split-sample &amp; proxy-basin testing</td>
+                  <td>Split-sample &amp; cross-watershed testing</td>
                   <td>Kleme&scaron; (1986); Roberts et al. (2017)</td>
-                  <td>4-gauge tides adopted on physical grounds rather than the parsimony rule; creek test is a proxy-basin transfer</td>
+                  <td>4-gauge tides adopted on physical grounds rather than the parsimony rule; San Francisquito Creek is a separately configured pilot (not a strict blind transfer), with 2000, 2002, and 2006 floods serving as independent historical stage checks</td>
                   <td>Adopted</td>
                 </tr>
                 <tr>
@@ -256,13 +266,13 @@
               <strong>Upward-only shoreline crest enforcement.</strong> Engineered coastal defenses from the San Francisco Estuary Institute (SFEI) SF Bay Shore Inventory (levees, seawalls, floodwalls, and berms) are burned upward-only via <var>z</var> = max(<var>z</var>, <var>Z</var><sub>mean</sub>) across a &plusmn;2.0 m half-width so narrow shoreline crests survive subgrid aggregation.
             </li>
             <li>
-              <strong>Roughness and SCS Curve Number grids.</strong> Manning's <var>n</var> is assigned from USGS Annual NLCD land cover and impervious fraction (<code>n_paved</code> = 0.030, <code>n_water</code> = 0.020, <code>n_open_space</code> = 0.035, <code>n_vegetation</code> = 0.060). SCS Curve Numbers (<var>CN</var> &isin; [30, 100]; USDA NRCS, 2004a, NEH-630 Ch. 9) combine NLCD classes with U.S. Department of Agriculture (USDA) Natural Resources Conservation Service (NRCS) Soil Survey Geographic Database (SSURGO) Hydrologic Soil Groups, defaulting urban fill and unclassified cells to group D.
+              <strong>Roughness and SCS Curve Number grids.</strong> Land-cover Manning's <var>n</var> is assigned from USGS Annual NLCD land cover and impervious fraction (<code>n_paved</code> = 0.030, <code>n_water</code> = 0.020, <code>n_open_space</code> = 0.035, <code>n_vegetation</code> = 0.060). In creek-fed domains (<code>sfc_epa</code>), because NLCD classifies the narrow riparian corridor largely as urban residential or open water (0.030&ndash;0.035), a general literature riparian channel roughness floor of <var>n</var> = 0.055 (vegetated, winding natural streams with brushy banks; Chow, 1959; Arcement &amp; Schneider, 1989) is applied upward-only within &plusmn;12 m of OSM <code>waterway=stream/river</code> centerlines, preserving buildings (<var>n</var> = 0.30) and denser vegetation (<var>n</var> = 0.060). SCS Curve Numbers (<var>CN</var> &isin; [30, 100]; USDA NRCS, 2004a, NEH-630 Ch. 9) combine NLCD classes with U.S. Department of Agriculture (USDA) Natural Resources Conservation Service (NRCS) Soil Survey Geographic Database (SSURGO) Hydrologic Soil Groups, defaulting urban fill and unclassified cells to group D.
             </li>
           </ol>
 
           <h3 id="sec-equations">Governing Equations &amp; Subgrid Formulation</h3>
           <p>
-            Deltares SFINCS (pinned image digest <code>sha256:bc36a254...</code>) solves the 2D local-inertial shallow-water equations with simplified upwind advection (<code>advection</code> = 1) and horizontal eddy viscosity (<code>viscosity</code> = 1) added to the original inertial form of Bates et al. (2010), on a staggered Arakawa C-grid with wetting/drying threshold <code>huthresh</code> = 0.01 m and Courant&ndash;Friedrichs&ndash;Lewy (CFL) stability factor <var>&alpha;</var> = 0.75 (Leijnse et al., 2021; van Ormondt et al., 2025). Urban flood accuracy is sensitive to grid scale (Fewtrell et al., 2008; Lee et al., 2025); coupling a 20 m computational grid with 2 m subgrid lookup tables retains street-corridor storage while keeping desktop runtimes tractable, though van Ormondt et al. (2025) warn that coarse grids can misrepresent fluxes where river meanders are unresolved. Mass conservation and <var>x</var>-direction momentum conservation (with an analogous <var>y</var>-direction equation) are:
+            Deltares SFINCS (pinned image digest <code>sha256:bc36a254...</code>) solves the 2D shallow-water equations on a staggered Arakawa C-grid with wetting/drying threshold <code>huthresh</code> = 0.01 m (Bates et al., 2010; Leijnse et al., 2021; van Ormondt et al., 2025). Two solver configurations are used across the two regimes. In San Francisco (pluvial/coastal peninsula without incised fluvial channels), the released runs retain simplified upwind advection (<code>advection</code> = 1), horizontal eddy viscosity (<code>viscosity</code> = 1), and CFL factor <var>&alpha;</var> = 0.75; a sensitivity check switching San Francisco to pure local-inertial mode (<code>advection</code> = 0, <code>viscosity</code> = 0, <var>&alpha;</var> = 0.50) changes 100-year Rain-Only wet area by only &minus;0.76% (6.653 to 6.602 km<sup>2</sup>), SFPUC filtered CSI by &minus;0.0031 (0.2635 to 0.2604), and Dec 31, 2022 wet area by &minus;0.20% (2.346 to 2.342 km<sup>2</sup>). In San Francisquito Creek, where 33.5% of 20 m creek cells exhibit subgrid bank staircase transitions (&gt; 2.0 m vertical step on the second-lowest face), one-factor-at-a-time ablations show that enabling upwind advection and <var>&alpha;</var> = 0.75 causes severe numerical momentum loss and artificial stage inflation (+1.16 to +2.04 m), whereas pure local-inertial mode (<code>advection</code> = 0, <code>viscosity</code> = 0, <var>&alpha;</var> = 0.50, matching the SFINCS default CFL factor) remains subcritical along the urban channel (Froude number 0.21 at Pope-Chaucer to 0.40 at USGS 11164500 during the Jan 9, 2023 storm, reaching 0.52 briefly at Sand Hill Rd; below the ~0.5 local-inertial validity limit of de Almeida &amp; Bates, 2013). Urban flood accuracy is sensitive to grid scale (Fewtrell et al., 2008; Lee et al., 2025); coupling a 20 m computational grid with 2 m subgrid lookup tables retains street-corridor storage while keeping desktop runtimes tractable, though van Ormondt et al. (2025) warn that coarse grids can still misrepresent fluxes where river meanders are unresolved. Mass conservation and <var>x</var>-direction momentum conservation (with advection and eddy-viscosity terms disabled in <code>sfc_epa</code>, and an analogous <var>y</var>-direction equation) are:
           </p>
 
           <div class="equation-block">
@@ -351,7 +361,7 @@
               <strong>Rain-Only / Rain + Fluvial.</strong> On coastal domains without upstream river inflows (San Francisco), perimeter boundary cells (<code>msk</code> = 2) are held at constant gauge Mean Sea Level (MSL; 0.95 m NAVD88 at Presidio 9414290) to prevent artificial drawdown without coastal overtopping. In creek-fed domains (San Francisquito Creek), this mode includes both local rainfall and upstream USGS creek hydrographs ("Rain + Fluvial"; rain-only vs. creek-only are not separated). On inland non-tidal domains, all perimeter edges use open outflow (<code>msk</code> = 3).
             </li>
             <li>
-              <strong>Coast-Only.</strong> Precipitation and upstream creek inflows are disabled and initial water levels (<code>zsini</code>) are set to the <var>t</var> = 0 boundary tide elevation to avoid startup bore waves. Coastal forcing spans two design tiers across 0, +1, +3, and +5 ft SLR: Winter Storm Tide (MHHW + 0.35 m) and 100-year extreme coastal stillwater. For Bay-wide consistency, configs adopt the FEMA Region IX / BCDC regional study (AECOM, 2016, Table 3-5: 2.868 m NAVD88 at Presidio, 2.993 m at Alameda, 2.905 m at Richmond, and 3.255 m at Redwood City, or 1.052&ndash;1.115 m above model MHHW); earlier published v0.7 coastal surge runs used NOAA Zervas (2013) at the three primary gauges and a rounded 10.0 ft (3.05 m) FEMA level at Redwood City, which sit 0.21&ndash;0.28 m below AECOM (2016), and are being rerun under AECOM (2016).
+              <strong>Coast-Only.</strong> Precipitation and upstream creek inflows are disabled and initial water levels (<code>zsini</code>) are set to the <var>t</var> = 0 boundary tide elevation to avoid startup bore waves. Coastal forcing spans two design tiers across 0, +1, +3, and +5 ft SLR: Winter Storm Tide (MHHW + 0.35 m) and 100-year extreme coastal stillwater. For Bay-wide consistency, configs and regenerated tidal forcing files adopt the FEMA Region IX / BCDC regional study (AECOM, 2016, Table 3-5: 2.868 m NAVD88 at Presidio, 2.993 m at Alameda, 2.905 m at Richmond, and 3.255 m at Redwood City, or 1.052&ndash;1.115 m above model MHHW); earlier published coastal surge runs used NOAA Zervas (2013) at the three primary gauges and a rounded 10.0 ft (3.05 m) FEMA level at Redwood City, which sit 0.21&ndash;0.28 m below AECOM (2016).
             </li>
             <li>
               <strong>Compound.</strong> Couples precipitation, upstream creek inflows (where present), and coastal water-level forcing.
@@ -369,7 +379,7 @@
 
           <h4 id="sec-fluvial-pumps">Fluvial Inflows and Pumped-Polder Drainage</h4>
           <p>
-            For creek-fed Bay-margin watersheds whose contributing headwaters lie outside the urban mesh, upstream runoff is injected as SFINCS point discharge boundaries (<code>sfincs.src</code> / <code>sfincs.dis</code>) anchored to USGS NWIS 15-minute stream gauges for historical hindcasts and FEMA FIS peak hydrographs for design storms (omitted in Coast-Only runs). Mechanically drained low-lying polders behind coastal levees are represented via SFINCS type-1 pump drainage structures (<code>sfincs.drn</code>), such as East Palo Alto's O'Connor Pump Station (rated at ~200 cfs / 5.66 m&sup3;/s existing capacity per City of East Palo Alto environmental review documents, located at the Cooley Landing levee outfall), with pumped-polder polygons excluded from D1b gravity tide-locking.
+            For creek-fed Bay-margin watersheds whose contributing headwaters lie outside the urban mesh, upstream runoff is injected as SFINCS point discharge boundaries (<code>sfincs.src</code> / <code>sfincs.dis</code>) anchored to USGS NWIS 15-minute stream gauges for historical hindcasts and FEMA FIS peak hydrographs for design storms (omitted in Coast-Only runs). Mechanically drained low-lying polders behind coastal levees are represented via SFINCS type-1 pump drainage structures (<code>sfincs.drn</code>), such as East Palo Alto's O'Connor Pump Station (rated at ~200 cfs / 5.66 m<sup>3</sup>/s existing capacity per City of East Palo Alto environmental review documents, straddling the Reach 1 levee from the detention basin intake at 577398, 4146392 to the San Francisquito Creek outfall at 577482, 4146368), with pumped-polder polygons excluded from optional D1b gravity tide-locking.
           </p>
 
           <h3 id="sec-validation-protocol">Evaluation Design: Multi-Tier QA, Null Baseline &amp; Bootstrap</h3>
@@ -378,10 +388,10 @@
           </p>
           <ul>
             <li>
-              <strong>Tier A (Boundary-condition QA check).</strong> NOAA CO-OPS tide gauges (Presidio 9414290 in SF) and upstream USGS stream gauges placed at the inflow boundary (USGS 11164500 in <code>sfc_epa</code>) check boundary-condition implementation rather than independent predictive skill. Independent stage validation requires downstream gauges or field high-water marks (e.g., Valley Water's December 2022 HWM survey).
+              <strong>Tier A (Boundary-condition QA check &amp; independent downstream stage).</strong> NOAA CO-OPS tide gauges (Presidio 9414290 in SF) and upstream USGS stream gauges placed at the inflow boundary (USGS 11164500 in <code>sfc_epa</code>) check boundary-condition implementation rather than independent predictive skill. Independent stage validation requires downstream gauges or surveyed levels away from the inflow cell, such as the three historical Pope-Chaucer Bridge observations (2000, 2002, and 2006) in Noble Consultants (2009, Table 4-1).
             </li>
             <li>
-              <strong>Tier B (Pluvial benchmark or observed flood extent).</strong> In San Francisco, the SFPUC 100-Year Storm Flood Risk Map (3.1% valid-land base rate) is evaluated at &ge; 0.1524 m (6 in) via Hit Rate (HR), False Alarm Ratio (FAR), Critical Success Index (CSI), and conditional mutually-wet depth correlation (<var>r</var>), with a like-for-like connected-area filter (&ge; 5,574 m<sup>2</sup>; SFPUC, 2024; Stephens et al., 2014). Because FEMA's regulatory SFHA maps riverine and coastal zones rather than urban street ponding and shares the 254.9 m<sup>3</sup>/s FIS discharge peak, FEMA comparisons for San Francisquito Creek are reported in the case-study supplement rather than as headline Tier B skill; observed December 31, 2022 extent serves as Tier B once the creek channel-capacity revision is frozen.
+              <strong>Tier B (Pluvial benchmark or observed flood extent).</strong> In San Francisco, the SFPUC 100-Year Storm Flood Risk Map (3.1% valid-land base rate) is evaluated at &ge; 0.1524 m (6 in) via Hit Rate (HR), False Alarm Ratio (FAR), Critical Success Index (CSI), and conditional mutually-wet depth correlation (<var>r</var>), with a like-for-like connected-area filter (&ge; 5,574 m<sup>2</sup>; SFPUC, 2024; Stephens et al., 2014). In San Francisquito Creek, modeled Dec 31, 2022 extent is compared directly against Valley Water's datum-independent observed extent polygon (0.97 km<sup>2</sup> valid land, blocks filled), while FEMA's regulatory SFHA (which shares the 254.9 m<sup>3</sup>/s FIS discharge peak) is reported in the case-study supplement rather than as headline Tier B skill.
             </li>
             <li>
               <strong>Tier C (Roadway and emergency disruptions).</strong> Road-snapped emergency traffic hazard and water-rescue dispatches scored at &ge; 0.05 m (2 in) with 25 m and 50 m circular buffers, lift over target-group right-of-way controls (Phillips et al., 2009), and Mann&ndash;Whitney ROC-AUC (Praharaj et al., 2021).
@@ -405,7 +415,7 @@
             Full per-region ablation, calibration, holdout, sensitivity, and hazard-decomposition tables are published in the <a href="./validation/">Regional Validation</a> case studies. Table 2 summarizes headline metrics alongside the bare-earth terrain null.
           </p>
           <p class="table-caption">
-            <strong>Table 2.</strong> Cross-region validation summary across San Francisco (<code>benchmark/sf_v1</code>) and San Francisquito Creek / East Palo Alto (<code>benchmark/sfc_epa_v1</code>). Tier B metrics are not comparable across columns because SFPUC maps urban pluvial risk (3.1% base rate) whereas San Francisquito Creek Tier B awaits observed Dec 2022 extent scoring (FEMA SFHA moved to case-study supplement).
+            <strong>Table 2.</strong> Cross-region validation summary across San Francisco (<code>benchmark/sf_v1</code>) and San Francisquito Creek / East Palo Alto (<code>benchmark/sfc_epa_v1</code>). Tier B metrics are not directly comparable across rows because SFPUC maps 100-year urban pluvial ponding (3.1% base rate), whereas San Francisquito Creek Tier B scores Dec 31, 2022 modeled extent against Valley Water's observed extent polygon (with FEMA SFHA in the case-study supplement).
           </p>
           <div class="table-wrap">
             <table>
@@ -435,12 +445,12 @@
                 <tr>
                   <td><a href="./validation/sfc-epa.html"><strong>San Francisquito / EPA</strong></a><br />Separate MS4 + Creek + Pump</td>
                   <td>50.54 km&sup2;<br />20 m / 2 m</td>
-                  <td>Local-inertial (<code>advection = 0</code>, <code>alpha = 0.50</code>), Fluvial (<code>11164500</code>) + O&rsquo;Connor Pump + D1b</td>
-                  <td>USGS <code>11164500</code> (5-min his):<br />RMSE 0.25&ndash;0.32 m;<br />peak err &minus;0.59 to +0.35 m</td>
-                  <td>Supplement FEMA CSI 0.1944 (ETS 0.1431);<br />Dec 2022 HWMs held pending datum</td>
-                  <td>Recurrent-location test (Flooding n = 66, RoW):<br />AUC 0.5967 (1.377&times; lift)</td>
-                  <td>FEMA CSI: 0.1563 (ETS 0.1043)<br />Tier D 25 m AUC: 0.5367</td>
-                  <td>n = 46 tracts:<br />norm. &rho; = &minus;0.0025 (AUC 0.6250;<br />raw &rho; = 0.1649)</td>
+                  <td>D0 (5.0 mm/hr), local-inertial (<code>advection = 0</code>, <code>alpha = 0.50</code>), riparian <var>n</var> = 0.055, Fluvial (<code>11164500</code>) + O&rsquo;Connor Pump</td>
+                  <td>USGS <code>11164500</code> QA:<br />RMSE 0.29&ndash;0.52 m;<br />Pope-Chaucer 2000&ndash;06 RMSE 0.51 m</td>
+                  <td>Dec 31, 2022 vs. Valley Water (0.97 km&sup2;):<br />HR 0.19, FAR 0.94, CSI 0.05 (misses Crescent Park);<br />Suppl. FEMA CSI 0.2538 (ETS 0.1867)</td>
+                  <td>Recurrent-location test (63 scored / 66 audited Flooding, RoW):<br />AUC 0.6100 (1.233&times; lift)</td>
+                  <td>FEMA CSI: 0.1907 (ETS 0.1219)<br />Tier D 25 m AUC: 0.5367</td>
+                  <td>n = 42 valid-land tracts (of 46):<br />norm. &rho; = 0.0499 (AUC 0.6000;<br />raw &rho; = 0.1271)</td>
                 </tr>
               </tbody>
             </table>
@@ -465,9 +475,9 @@
             Comparing SFINCS against the static 2 m bare-earth depression map highlights a clear scale division: 2D hydrodynamic routing agrees much better with contiguous 100-year agency floodplains (where rainfall volume and storage conservation matter), whereas static 2 m micro-topography retains stronger rank discrimination for localized street-gutter ponding reports (consistent with Huang et al., 2019). Combining the two layers did not outperform both parents across scales, so SFINCS is kept as the event-driven flood-depth model while bare-earth depressions serve as a separate static susceptibility baseline.
           </p>
 
-          <h3 id="sec-limitations">Model-Wide Limitations &amp; Active Creek Revision</h3>
+          <h3 id="sec-limitations">Model-Wide Limitations</h3>
           <p>
-            <strong>San Francisquito Creek over-flooding (active revision).</strong> On the 20 m regular grid, injecting upstream San Francisquito Creek discharge produces roughly four to six times the December 31, 2022 flood area mapped by Valley Water (blocks filled in) and spills 2.61 km<sup>2</sup> during the January 9, 2023 storm (3,690 cfs), which stayed within banks below the creek's documented ~5,000&ndash;5,400 cfs capacity. Subgrid diagnostics show that because the incised meandering channel is narrower (7.5&ndash;15 m) than a 20 m cell, 33.5% of creek cells have their second-lowest orthogonal velocity face blocked by more than 2.0 m above the channel bed, choking conveyance. In addition, the USGS December 2022 peak discharge (5,880 cfs) is a rating-curve extrapolation revised downward from initial estimates of ~7,600 and 6,340 cfs, and hydro-carving Pope-Chaucer Bridge removes the debris constriction documented during that storm. Creek-corridor quadtree refinement and pump-off isolation are in progress before finalizing the creek release.
+            <strong>San Francisquito Creek bridge constriction and coarse-grid conveyance limits.</strong> Switching <code>sfc_epa</code> to pure local-inertial routing (<code>advection = 0</code>, <code>viscosity = 0</code>, <code>alpha = 0.50</code>) and applying literature riparian channel roughness (<var>n</var> = 0.055) eliminated the earlier severe over-flooding instability and matched three independent historical Pope-Chaucer Bridge water levels (2000, 2002, and 2006) with 0.51 m RMSE. Two structural limitations remain on the 20 m open-bridge grid. First, because <code>01_prep_terrain.py</code> carves bridge decks open and omits soffit constrictions and woody debris jams, the December 31, 2022 peak (5,880 cfs) reaches 13.34 m at Pope-Chaucer (0.3&ndash;0.8 m below banks and 1.01 m below Valley Water HWM #26), missing the Crescent Park breakout (HR 0.19, FAR 0.94, CSI 0.05 vs. Valley Water's polygon); a sensitivity run with SFCJPA's (2023) published channel roughness (<var>n</var> = 0.065 Middlefield&ndash;Pope-Chaucer, <var>n</var> = 0.050 Pope-Chaucer&ndash;Newell) confirms that channel roughness alone cannot reproduce that overtopping without explicit bridge geometry. Second, while the upper 6 km urban reach stays in-bank during the January 9, 2023 storm (3,690 cfs), 0.96 km<sup>2</sup> of creek-added overbank flooding still occurs downstream of Pope-Chaucer near Newell Rd and US-101, where 20 m subgrid cells remain wider than the incised meandering channel. Moreover, because the four 2021&ndash;2024 storms informed solver selection and November 2024 peaked at only 2.21 m<sup>3</sup>/s, no independent modern flood-flow holdout exists yet beyond the three historical 2000&ndash;2006 stage tests.
           </p>
           <p>
             <strong>Design-storm and drainage-rate sensitivity.</strong> First, D0 (5.0 mm/hr) was evaluated on hourly MRMS hindcasts but applied to 15-minute alternating-block design storms, and design extents are highly sensitive to storm shape: switching to the NOAA Atlas 14 50% median temporal curve cuts 100-year flooded area by ~44% and roughly halves SFPUC filtered CSI (0.24 to 0.12; <a href="./validation/sf.html#sec-sensitivity">San Francisco sensitivity tables</a>). Second, without complete 1D pipe-invert networks across 101 jurisdictions, trunk surcharging, clogged catch basins, and uphill lateral backups cannot be resolved. Third, SFINCS's local-inertial formulation degrades at Froude numbers above roughly 0.5 on steep hillsides (de Almeida &amp; Bates, 2013).
@@ -611,6 +621,9 @@
               <strong>Agonafir, C., Ramirez Pabon, A., Lakhankar, T., Khanbilvardi, R., &amp; Devineni, N. (2022).</strong> Understanding New York City street flooding through 311 complaints. <em>Journal of Hydrology</em>, 605, 127300. <a href="https://doi.org/10.1016/j.jhydrol.2021.127300" target="_blank" rel="noopener noreferrer">https://doi.org/10.1016/j.jhydrol.2021.127300</a>
             </li>
             <li>
+              <strong>Arcement, G. J., Jr., &amp; Schneider, V. R. (1989).</strong> <em>Guide for Selecting Manning's Roughness Coefficients for Natural Channels and Flood Plains.</em> U.S. Geological Survey Water-Supply Paper 2339. <a href="https://pubs.usgs.gov/wsp/2339/report.pdf" target="_blank" rel="noopener noreferrer">https://pubs.usgs.gov/wsp/2339/report.pdf</a>
+            </li>
+            <li>
               <strong>Barnes, R., Callaghan, K. L., &amp; Wickert, A. D. (2021).</strong> Computing water flow through complex landscapes &ndash; Part 3: Fill&ndash;Spill&ndash;Merge: flow routing in depression hierarchies. <em>Earth Surface Dynamics</em>, 9, 105&ndash;121. <a href="https://doi.org/10.5194/esurf-9-105-2021" target="_blank" rel="noopener noreferrer">https://doi.org/10.5194/esurf-9-105-2021</a>
             </li>
             <li>
@@ -630,6 +643,9 @@
             </li>
             <li>
               <strong>California Ocean Protection Council (2024).</strong> <em>State of California Sea Level Rise Guidance: 2024 Science and Policy Update.</em> California Natural Resources Agency. <a href="https://opc.ca.gov/sea-level-rise-guidance-2024/" target="_blank" rel="noopener noreferrer">https://opc.ca.gov/sea-level-rise-guidance-2024/</a>
+            </li>
+            <li>
+              <strong>Chow, V. T. (1959).</strong> <em>Open-Channel Hydraulics.</em> McGraw-Hill, New York.
             </li>
             <li>
               <strong>Chow, V. T., Maidment, D. R., &amp; Mays, L. W. (1988).</strong> <em>Applied Hydrology.</em> McGraw-Hill, New York.
@@ -704,6 +720,9 @@
               <strong>Nederhoff, K., van Ormondt, M., Veeramony, J., et al. (2024).</strong> Accounting for compound flooding in regional coastal modeling using SFINCS within CoSMoS. <em>Water</em>, 16(2), 346. <a href="https://doi.org/10.3390/w16020346" target="_blank" rel="noopener noreferrer">https://doi.org/10.3390/w16020346</a>
             </li>
             <li>
+              <strong>Noble Consultants (2009).</strong> <em>San Francisquito Creek Hydraulic Model: Calibration and Verification Report.</em> Prepared for the San Francisquito Creek Joint Powers Authority (Table 4-1, NAVD88). <a href="https://waterboards.ca.gov/sanfranciscobay/water_issues/hot_topics/SFCP/Technical_%20Doc/SF%20Creek%20Hydraulic%20Model%2026May2009.pdf" target="_blank" rel="noopener noreferrer">https://waterboards.ca.gov/sanfranciscobay/water_issues/hot_topics/SFCP/Technical_%20Doc/SF%20Creek%20Hydraulic%20Model%2026May2009.pdf</a>
+            </li>
+            <li>
               <strong>Perica, S., Dietz, S., Heim, S., Hiner, L., Maitaria, K., et al. (2011; rev. 2014).</strong> <em>NOAA Atlas 14: Precipitation-Frequency Atlas of the United States, Volume 6 Version 2.3: California.</em> NOAA, National Weather Service, Silver Spring, MD. <a href="https://hdsc.nws.noaa.gov/pfds/" target="_blank" rel="noopener noreferrer">https://hdsc.nws.noaa.gov/pfds/</a>
             </li>
             <li>
@@ -723,6 +742,9 @@
             </li>
             <li>
               <strong>San Francisco Estuary Institute (SFEI) (2016; updated 2020).</strong> <em>San Francisco Bay Shore Inventory GIS Dataset.</em> SFEI, Richmond, CA. <a href="https://www.sfei.org/data/sf-bay-shore-inventory-gis-data" target="_blank" rel="noopener noreferrer">https://www.sfei.org/data/sf-bay-shore-inventory-gis-data</a>
+            </li>
+            <li>
+              <strong>San Francisquito Creek Joint Powers Authority (SFCJPA) (2023).</strong> <em>San Francisquito Creek December 31, 2022 Flood Event Hydraulic Modeling Technical Memorandum.</em> SFCJPA, Menlo Park, CA. <a href="https://www.sfcjpa.org/files/8dc82600f/SFC+Model+Memo+2023_3.pdf" target="_blank" rel="noopener noreferrer">https://www.sfcjpa.org/files/8dc82600f/SFC+Model+Memo+2023_3.pdf</a>
             </li>
             <li>
               <strong>San Francisco Public Utilities Commission (2019).</strong> <em>100-Year Storm Flood Risk Map Disclaimer (July 2019).</em> City and County of San Francisco. <a href="https://sfpuc.org/sites/default/files/learning/FloodMap-Disclaimer-2019.pdf" target="_blank" rel="noopener noreferrer">https://sfpuc.org/sites/default/files/learning/FloodMap-Disclaimer-2019.pdf</a>

@@ -284,7 +284,10 @@
       </div>
 
       <p id="status-text" class="status-text">
-        Click any flooded cell to query depth.
+        Click any flooded cell to query modeled depth.
+      </p>
+      <p id="screening-warning" class="screening-warning">
+        <strong>Screening model only:</strong> Areas shown as dry can still flood (unmodeled pipes and bridge constrictions; San Francisquito Creek overtopping is under-predicted).
       </p>
 
       <nav class="methodology-links" aria-label="Documentation">
@@ -325,14 +328,20 @@
       <div class="modal-card">
         <h2 id="disclaimer-title">Experimental Screening Model &mdash; Disclaimer</h2>
         <p>
-          This viewer presents outputs from an experimental 2D overland rainfall
-          pooling and coastal tidal overtopping/backflow screening model using a
-          uniform 5 mm/hr drainage proxy.
+          This viewer shows modeled potential water depths under selected rainfall,
+          creek-flow, and sea level rise scenarios using a 2D overland model and a
+          uniform 5 mm/hr drainage proxy. It is <strong>not</strong> a street-level
+          forecast, a 1D storm-pipe model, or a FEMA regulatory floodplain map.
         </p>
         <p>
-          It is <strong>not</strong> a 1D storm-pipe surcharge model or a FEMA
-          regulatory floodplain map, and <strong>should not be used for official,
-          regulatory, emergency, or planning purposes</strong>.
+          <strong>Areas shown as dry can still flood.</strong> In San Francisco,
+          the 100-year rain scenario captures 36% of SFPUC's 100-year pluvial flood
+          zone; along San Francisquito Creek, the open-bridge model under-predicts
+          major creek overtopping (such as the December 31, 2022 Crescent Park breakout).
+        </p>
+        <p>
+          <strong>Do not use this map for flood insurance, permits, building design,
+          or emergency decisions.</strong>
         </p>
         <div class="modal-actions">
           <a

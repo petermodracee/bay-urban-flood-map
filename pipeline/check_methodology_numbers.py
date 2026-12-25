@@ -1231,39 +1231,135 @@ def verify_sfc_epa_and_scorecard_numbers(
     sf_scores_path: Path = DEFAULT_SCORES_JSON,
     tol: float = 1e-4,
 ) -> tuple[int, list[str]]:
-    """Verify v0.8.0 sfc_epa validation page and methodology Cross-Region Scorecard."""
+    """Verify v0.8.0 sfc_epa validation page, methodology/hub scorecards, and About page."""
     errors: list[str] = []
     checked: list[str] = []
 
     if not sfc_html_path.exists() or not sfc_scores_dir.exists():
         return 0, errors
 
-    t1b = json.loads(
-        (sfc_scores_dir / "model_v0.8.0_fluvial_pumps_tier1b.json").read_text(
-            encoding="utf-8"
-        )
+    d0 = json.loads(
+        (sfc_scores_dir / "model_v0.8.0_d0.json").read_text(encoding="utf-8")
     )
-    t1b_off = json.loads(
-        (sfc_scores_dir / "model_v0.8.0_fluvial_pumpoff_tier1b.json").read_text(
-            encoding="utf-8"
-        )
+    d0_off = json.loads(
+        (sfc_scores_dir / "model_v0.8.0_pumpoff_d0.json").read_text(encoding="utf-8")
+    )
+    d0_zs = json.loads(
+        (sfc_scores_dir / "model_v0.8.0_zeroshot_d0.json").read_text(encoding="utf-8")
+    )
+    d1a = json.loads(
+        (sfc_scores_dir / "model_v0.8.0_tier1a_rm.json").read_text(encoding="utf-8")
+    )
+    d1b = json.loads(
+        (sfc_scores_dir / "model_v0.8.0_tier1b_rm.json").read_text(encoding="utf-8")
     )
     ci_sfc = json.loads(
         (sfc_scores_dir / "bootstrap_ci_v0.8.0.json").read_text(encoding="utf-8")
+    )
+    r1_hist = json.loads(
+        (
+            REPO_ROOT / "docs" / "reports" / "phase5e_r1_historical_pope_chaucer.json"
+        ).read_text(encoding="utf-8")
+    )
+    r2_r3 = json.loads(
+        (
+            REPO_ROOT / "docs" / "reports" / "phase5e_r2_r3_solver_ablation.json"
+        ).read_text(encoding="utf-8")
     )
     sf_scores = json.loads(sf_scores_path.read_text(encoding="utf-8"))
 
     ext = _TableExtractor()
     ext.feed(sfc_html_path.read_text(encoding="utf-8"))
-    if len(ext.tables) < 4:
-        return 0, [f"Expected >= 4 tables in {sfc_html_path}, found {len(ext.tables)}"]
+    # Index 0 = Region at a Glance, 1 = Table 1 Solver Ablation, 2 = Table 2 Pope-Chaucer,
+    # 3 = Table 3 Ablations & FEMA, 4 = Table 4 USGS 11164500 QA, 5 = Table 5 SeeClickFix
+    if len(ext.tables) < 6:
+        return 0, [f"Expected >= 6 tables in {sfc_html_path}, found {len(ext.tables)}"]
 
-    # Table 1 (index 1, after Region at a Glance) = Adopted Local-Inertial + Pump-Off + Null
-    ab_rows = ext.tables[1][1:]
+    # Table 1 (index 1) = 1-factor-at-a-time solver ablation (R2)
+    r2_rows = ext.tables[1][1:]
+    for key, row in zip(
+        ["adv1_visc1_a75", "adv1_visc1_a50", "adv0_visc1_a50", "adv0_visc0_a50"],
+        r2_rows,
+        strict=True,
+    ):
+        arm = r2_r3["r2_sfc_ar20230109_ablation"][key]
+        _check_val(
+            errors,
+            checked,
+            f"sfc_epa.r2.{key}.wet05",
+            _parse_floats(row[1])[0],
+            arm["wet_0p05m_km2"],
+            3,
+            tol,
+        )
+        _check_val(
+            errors,
+            checked,
+            f"sfc_epa.r2.{key}.usgs",
+            _parse_floats(row[2])[0],
+            arm["stations"]["USGS_11164500"]["peak_wse_m"],
+            3,
+            tol,
+        )
+        _check_val(
+            errors,
+            checked,
+            f"sfc_epa.r2.{key}.pc",
+            _parse_floats(row[4])[0],
+            arm["stations"]["PopeChaucer"]["peak_wse_m"],
+            3,
+            tol,
+        )
+
+    # Table 2 (index 2) = Pope-Chaucer historical stage validation (R1)
+    pc_rows = ext.tables[2][1:]
+    for ev_key, row in zip(
+        ["hist_20000213", "hist_20021216", "hist_20060101"], pc_rows[:3], strict=True
+    ):
+        ev = r1_hist["historical_2000_2002_2006"][ev_key]
+        _check_val(
+            errors,
+            checked,
+            f"sfc_epa.r1.{ev_key}.mod_m",
+            _parse_floats(row[3])[1],
+            ev["mod_pope_chaucer_m"],
+            2,
+            0.011,
+        )
+        _check_val(
+            errors,
+            checked,
+            f"sfc_epa.r1.{ev_key}.err_m",
+            _parse_floats(row[4])[0],
+            ev["pope_chaucer_err_m"],
+            2,
+            0.011,
+        )
+    _check_val(
+        errors,
+        checked,
+        "sfc_epa.r1.dec2022.mod_m",
+        _parse_floats(pc_rows[3][3])[1],
+        r1_hist["ar_2022_2023_n055"]["sfc_epa_ar_20221231"]["pope_chaucer_wse_m"],
+        2,
+        0.011,
+    )
+    _check_val(
+        errors,
+        checked,
+        "sfc_epa.r1.sfcjpa.mod_m",
+        _parse_floats(pc_rows[4][3])[1],
+        r1_hist["r1_4_sfcjpa_n065_n050_sensitivity"]["pope_chaucer_wse_m"],
+        2,
+        0.011,
+    )
+
+    # Table 3 (index 3) = Area-matched null, Zero-Shot, Adopted D0, Pump-Off, D1a, D1b
+    ab_rows = ext.tables[3][1:]
     ci_tb_comp = ci_sfc["tier_b_fema_nfhl"]["sfc_epa_100yr_slr0ft"]["raw_0p1524m"]
     ci_tb_rain = ci_sfc["tier_b_fema_nfhl"]["sfc_epa_100yr_rain"]["raw_0p1524m"]
     ci_te = ci_sfc["tier_e_nfip"]["sfc_epa_100yr_slr0ft"]
-    # Row 0 = area-matched bare-earth null
+    # Row 0 = area-matched bare-earth null (verifies E2 and E3!)
     _check_val(
         errors,
         checked,
@@ -1279,6 +1375,24 @@ def verify_sfc_epa_and_scorecard_numbers(
         "sfc_epa.null.comp_ets",
         _parse_floats(ab_rows[0][1])[1],
         ci_tb_comp["null_bare_area_matched"]["ets"]["point"],
+        4,
+        tol,
+    )
+    _check_val(
+        errors,
+        checked,
+        "sfc_epa.null.comp_hr",
+        _parse_floats(ab_rows[0][2])[0],
+        ci_tb_comp["null_bare_area_matched"]["hr"]["point"],
+        4,
+        tol,
+    )
+    _check_val(
+        errors,
+        checked,
+        "sfc_epa.null.comp_far",
+        _parse_floats(ab_rows[0][2])[1],
+        ci_tb_comp["null_bare_area_matched"]["far"]["point"],
         4,
         tol,
     )
@@ -1303,20 +1417,42 @@ def verify_sfc_epa_and_scorecard_numbers(
     _check_val(
         errors,
         checked,
+        "sfc_epa.null.nfip_raw_auc",
+        _parse_floats(ab_rows[0][5])[1],
+        ci_te["raw"]["null_bare"]["auc"]["point"],
+        4,
+        tol,
+    )
+    _check_val(
+        errors,
+        checked,
         "sfc_epa.null.nfip_norm_rho",
         _parse_floats(ab_rows[0][6])[0],
         ci_te["normalized_by_valid_land_area"]["null_bare"]["rho"]["point"],
         4,
         tol,
     )
-    # Row 1 = Adopted Local-Inertial (Fluvial + Pumps + D1b), Row 2 = Pump-Off Isolation
-    for cfg_name, payload, row in [
-        ("adopted_tier1b", t1b, ab_rows[1]),
-        ("pumpoff_tier1b", t1b_off, ab_rows[2]),
+    _check_val(
+        errors,
+        checked,
+        "sfc_epa.null.nfip_norm_auc",
+        _parse_floats(ab_rows[0][6])[1],
+        ci_te["normalized_by_valid_land_area"]["null_bare"]["auc"]["point"],
+        4,
+        tol,
+    )
+
+    for cfg_name, payload, row, check_raw_nfip, check_usgs in [
+        ("zeroshot_d0", d0_zs, ab_rows[1], False, False),
+        ("adopted_d0", d0, ab_rows[2], True, True),
+        ("pumpoff_d0", d0_off, ab_rows[3], False, True),
+        ("tier1a_rm", d1a, ab_rows[4], False, True),
+        ("tier1b_rm", d1b, ab_rows[5], False, True),
     ]:
         comp = payload["tier_b_fema_nfhl"]["sfc_epa_100yr_slr0ft"]["raw_0p1524m"]
-        ar22 = next(e for e in payload["ar_events"] if e["id"] == "ar_20221231")
-        nfip = payload["tier_e_nfip"]["sfc_epa_100yr_slr0ft"]
+        nfip_norm = payload["tier_e_nfip"]["sfc_epa_100yr_slr0ft"][
+            "normalized_by_valid_land_area"
+        ]
         _check_val(
             errors,
             checked,
@@ -1356,30 +1492,51 @@ def verify_sfc_epa_and_scorecard_numbers(
         _check_val(
             errors,
             checked,
-            f"sfc_epa.{cfg_name}.usgs_rmse",
-            _parse_floats(row[4])[0],
-            ar22["tier_a_usgs_11164500"]["rmse_m"],
-            4,
-            tol,
-        )
-        _check_val(
-            errors,
-            checked,
-            f"sfc_epa.{cfg_name}.nfip_raw_auc",
-            _parse_floats(row[5])[1],
-            ci_te["raw"]["sfincs"]["auc"]["point"],
-            4,
-            tol,
-        )
-        _check_val(
-            errors,
-            checked,
             f"sfc_epa.{cfg_name}.nfip_norm_rho",
             _parse_floats(row[6])[0],
-            nfip["normalized_by_valid_land_area"]["spearman_rho"],
+            nfip_norm["spearman_rho"],
             4,
             tol,
         )
+        _check_val(
+            errors,
+            checked,
+            f"sfc_epa.{cfg_name}.nfip_norm_auc",
+            _parse_floats(row[6])[1],
+            nfip_norm["binary_presence_auc"],
+            4,
+            tol,
+        )
+        if check_usgs:
+            ar22 = next(e for e in payload["ar_events"] if e["id"] == "ar_20221231")
+            _check_val(
+                errors,
+                checked,
+                f"sfc_epa.{cfg_name}.usgs_rmse",
+                _parse_floats(row[4])[0],
+                ar22["tier_a_usgs_11164500"]["rmse_m"],
+                4,
+                tol,
+            )
+        if check_raw_nfip:
+            _check_val(
+                errors,
+                checked,
+                f"sfc_epa.{cfg_name}.nfip_raw_rho",
+                _parse_floats(row[5])[0],
+                ci_te["raw"]["sfincs"]["rho"]["point"],
+                4,
+                tol,
+            )
+            _check_val(
+                errors,
+                checked,
+                f"sfc_epa.{cfg_name}.nfip_raw_auc",
+                _parse_floats(row[5])[1],
+                ci_te["raw"]["sfincs"]["auc"]["point"],
+                4,
+                tol,
+            )
         if "sfc_epa_100yr_rain" in payload["tier_b_fema_nfhl"]:
             rain = payload["tier_b_fema_nfhl"]["sfc_epa_100yr_rain"]["raw_0p1524m"]
             _check_val(
@@ -1401,9 +1558,9 @@ def verify_sfc_epa_and_scorecard_numbers(
                 tol,
             )
 
-    # Table 2 (index 2) = Tier A USGS 11164500 (5-min his) across 4 ARs
-    ta_rows = ext.tables[2][1:]
-    for ev, row in zip(t1b["ar_events"], ta_rows, strict=True):
+    # Table 4 (index 4) = Tier A USGS 11164500 (5-min his) across 4 ARs
+    ta_rows = ext.tables[4][1:]
+    for ev, row in zip(d0["ar_events"], ta_rows, strict=True):
         sg = ev["tier_a_usgs_11164500"]
         _check_val(
             errors,
@@ -1411,8 +1568,8 @@ def verify_sfc_epa_and_scorecard_numbers(
             f"sfc_epa.ta.{ev['id']}.mod_wse",
             _parse_floats(row[3])[0],
             sg["mod_peak_navd88_m"],
-            3,
-            tol,
+            None,
+            0.0006,
         )
         _check_val(
             errors,
@@ -1420,8 +1577,8 @@ def verify_sfc_epa_and_scorecard_numbers(
             f"sfc_epa.ta.{ev['id']}.err",
             _parse_floats(row[4])[0],
             sg["peak_error_m"],
-            3,
-            tol,
+            None,
+            0.0006,
         )
         _check_val(
             errors,
@@ -1429,8 +1586,8 @@ def verify_sfc_epa_and_scorecard_numbers(
             f"sfc_epa.ta.{ev['id']}.rmse",
             _parse_floats(row[6])[0],
             sg["rmse_m"],
-            3,
-            tol,
+            None,
+            0.0006,
         )
         _check_val(
             errors,
@@ -1438,25 +1595,31 @@ def verify_sfc_epa_and_scorecard_numbers(
             f"sfc_epa.ta.{ev['id']}.wet05",
             _parse_floats(row[7])[0],
             ev["wet_area_0p05m_km2"],
-            3,
-            tol,
+            None,
+            0.0006,
         )
 
-    # Table 3 (index 3) = Menlo Park SeeClickFix Tier D (25 m circular disks + paired CI)
-    td_rows = ext.tables[3][1:]
-    scf = t1b["tier_d_civic_311"]["seeclickfix"]
-    for (sub_k, ctrl_k), row in zip(
+    # Table 5 (index 5) = Menlo Park SeeClickFix Tier D (25 m circular disks + paired CI; verifies E1!)
+    td_rows = ext.tables[5][1:]
+    scf = d0["tier_d_civic_311"]["seeclickfix"]
+    for (sub_k, ctrl_k, n_sc, n_au), row in zip(
         [
-            ("flood_only", "row_controls"),
-            ("flood_only", "valid_land_controls"),
-            ("all_raw", "row_controls"),
-            ("all_raw", "valid_land_controls"),
+            ("flood_only", "row_controls", 63, 66),
+            ("flood_only", "valid_land_controls", 63, 66),
+            ("all_raw", "row_controls", 125, 135),
+            ("all_raw", "valid_land_controls", 125, 135),
         ],
         td_rows,
         strict=True,
     ):
+        if f"{n_sc} scored / {n_au} audited" not in row[0]:
+            errors.append(
+                f"sfc_epa.td.{sub_k}.{ctrl_k}.counts: missing '{n_sc} scored / {n_au} audited' in '{row[0]}'"
+            )
+        else:
+            checked.append(f"sfc_epa.td.{sub_k}.{ctrl_k}.counts")
         r25 = scf[sub_k]["sfc_epa_100yr_slr0ft"][ctrl_k]["radii"]["25m"]
-        n25 = scf[sub_k]["null_fillsink_bare"][ctrl_k]["radii"]["25m"]
+        n25 = ci_sfc["tier_d_seeclickfix"][sub_k][ctrl_k]["25m"]["null_fillsink_bare"]
         d25 = ci_sfc["tier_d_seeclickfix"][sub_k][ctrl_k]["25m"]["paired_delta"][
             "roc_auc"
         ]
@@ -1493,7 +1656,7 @@ def verify_sfc_epa_and_scorecard_numbers(
             checked,
             f"sfc_epa.td.{sub_k}.{ctrl_k}.null_auc",
             _parse_floats(row[3])[0],
-            n25["roc_auc"],
+            n25["roc_auc"]["point"],
             4,
             tol,
         )
@@ -1523,10 +1686,14 @@ def verify_sfc_epa_and_scorecard_numbers(
         ("sf_null_tier_b_csi", "0.0608"),
         ("sf_null_tier_d_auc", "0.6654"),
         ("sf_nfip_raw_rho", f"{sf_nfip_raw:.4f}"),
-        ("sfc_fema_csi", "0.1944"),
-        ("sfc_fema_ets", "0.1431"),
-        ("sfc_scf_flood_auc", "0.5967"),
-        ("sfc_nfip_norm_rho", "0.0025"),
+        ("sfc_fema_csi", "0.2538"),
+        ("sfc_fema_ets", "0.1867"),
+        ("sfc_scf_flood_auc", "0.6100"),
+        ("sfc_scf_scored_n", "63 scored"),
+        ("sfc_nfip_n42", "n = 42"),
+        ("sfc_nfip_norm_rho", "0.0499"),
+        ("sfc_dec2022_hr", "HR 0.19"),
+        ("sfc_pc_rmse", "0.51 m"),
     ]
     for page_label, page_path in [
         ("methodology.scorecard", methodology_html_path),
@@ -1540,6 +1707,34 @@ def verify_sfc_epa_and_scorecard_numbers(
                     checked.append(lbl)
                 else:
                     errors.append(f"MISSING {lbl}: expected {needle} in {page_path}")
+
+    # About page R11 checks (ensure current metrics & dry-area warning present, old creek claims absent)
+    about_path = REPO_ROOT / "web" / "about.html"
+    if about_path.exists():
+        about_plain = _strip_html(about_path.read_text(encoding="utf-8"))
+        for key, needle in [
+            ("about.dry_area_warning", "Areas shown as dry can still flood"),
+            ("about.sf_null_auc", "AUC 0.67 vs. 0.60"),
+            ("about.sf_sfpuc_hr", "36%"),
+            ("about.sfc_dec2022_hr", "19%"),
+            ("about.sfc_scf_cap", "75%"),
+            ("about.sfc_scf_ctrl", "61%"),
+        ]:
+            if needle in about_plain:
+                checked.append(key)
+            else:
+                errors.append(f"MISSING {key}: expected '{needle}' in {about_path}")
+        for key, stale in [
+            ("about.no_old_2p23m", "2.23 m"),
+            ("about.no_old_0p95m", "0.95 m"),
+            ("about.no_old_72pct", "72%"),
+            ("about.no_predictive_h1", "What Streets in My Neighborhood Might Flood"),
+            ("about.no_pools_today", "see where water pools today"),
+        ]:
+            if stale in about_plain:
+                errors.append(f"STALE {key}: found '{stale}' in {about_path}")
+            else:
+                checked.append(key)
 
     return len(checked), errors
 

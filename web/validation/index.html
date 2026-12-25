@@ -77,10 +77,10 @@
               <h3>San Francisquito Creek / East Palo Alto</h3>
               <p class="region-card-meta"><code>sfc_epa</code> &middot; <code>benchmark/sfc_epa_v1</code> &middot; 50.54 km&sup2; valid land</p>
               <ul class="region-card-stats">
-                <li>Flat bay-margin separate MS4 with local-inertial creek routing, upstream inflows, and O'Connor Pump Station</li>
-                <li>USGS 11164500 (5-min boundary QA): 4-storm RMSE 0.25&ndash;0.32 m, Jan 2023 in-bank (&minus;0.018 m peak error)</li>
-                <li>Supplementary FEMA SFHA (100-Yr compound): CSI 0.1944 / ETS 0.1431 (FAR 0.1700; bare-earth null CSI 0.1563)</li>
-                <li>Menlo Park SeeClickFix (Flooding n = 66, RoW 25 m): AUC 0.5967 (1.377&times; lift; &Delta;AUC vs. null includes 0)</li>
+                <li>Flat bay-margin separate MS4 with local-inertial creek routing (riparian <var>n</var> = 0.055), D0 (5.0 mm/hr), upstream inflows, and O'Connor Pump Station</li>
+                <li>Independent Pope-Chaucer stage check (2000, 2002, 2006): RMSE 0.51 m (&minus;0.29 to +0.80 m); USGS 11164500 QA: 4-AR RMSE 0.29&ndash;0.52 m (Dec 2022 peak err +0.12 m)</li>
+                <li>Dec 31, 2022 observed extent (Valley Water, 0.97 km&sup2;): misses Crescent Park breakout (Pope-Chaucer 13.34 m vs. ~13.6&ndash;14.1 m bank; domain HR 0.19, FAR 0.94, CSI 0.05)</li>
+                <li>Menlo Park SeeClickFix (63 scored of 66 audited Flooding reports, RoW 25 m): AUC 0.6100 (1.233&times; lift; &Delta;AUC vs. null includes 0); supplementary FEMA SFHA CSI 0.2538 / ETS 0.1867</li>
               </ul>
               <div class="region-card-actions">
                 <a class="btn-pill btn-pill-primary" href="./sfc-epa.html">SFC / EPA Validation</a>
@@ -93,7 +93,7 @@
         <section id="sec-scorecard" class="content-section">
           <h2>Cross-Region Summary</h2>
           <p class="table-caption">
-            <strong>Table 1.</strong> Summary of regional validation metrics across Tiers A&ndash;E. Tier B benchmarks are listed separately because SFPUC maps urban pluvial street flooding (3.1% valid-land base rate), whereas San Francisquito Creek Tier B is pending observed Dec 31, 2022 extent scoring (FEMA NFHL SFHA comparison moved to the case-study supplement).
+            <strong>Table 1.</strong> Summary of regional validation metrics across Tiers A&ndash;E. Tier B benchmarks are listed separately because SFPUC maps urban pluvial street flooding (3.1% valid-land base rate), whereas San Francisquito Creek Tier B scores Dec 31, 2022 modeled extent directly against Valley Water's observed extent polygon (with FEMA NFHL SFHA in the case-study supplement).
           </p>
           <div class="table-wrap">
             <table>
@@ -123,12 +123,12 @@
                 <tr>
                   <td><a href="./sfc-epa.html"><strong>San Francisquito / EPA</strong></a><br /><code>benchmark/sfc_epa_v1</code></td>
                   <td>50.54 km&sup2;<br />20 m / 2 m</td>
-                  <td>Local-inertial (<code>advection = 0</code>, <code>alpha = 0.50</code>), Fluvial (<code>11164500</code>) + O&rsquo;Connor Pump + D1b</td>
-                  <td>USGS 11164500 (5-min his):<br />RMSE 0.25&ndash;0.32 m;<br />peak err &minus;0.59 to +0.35 m</td>
-                  <td>Supplement FEMA CSI 0.1944 (ETS 0.1431);<br />Dec 2022 HWMs held pending datum</td>
-                  <td>Recurrent-location test (Flooding n = 66, RoW):<br />AUC 0.5967 (1.377&times; lift)</td>
-                  <td>FEMA CSI: 0.1563 (ETS 0.1043)<br />Tier D 25 m AUC: 0.5367</td>
-                  <td>n = 46 tracts:<br />norm. &rho; = &minus;0.0025 (AUC 0.6250;<br />raw &rho; = 0.1649)</td>
+                  <td>D0 (5.0 mm/hr), local-inertial (<code>advection = 0</code>, <code>alpha = 0.50</code>), riparian <var>n</var> = 0.055, USGS <code>11164500</code> + O&rsquo;Connor Pump</td>
+                  <td>USGS 11164500 QA:<br />RMSE 0.29&ndash;0.52 m;<br />Pope-Chaucer 2000&ndash;06 RMSE 0.51 m</td>
+                  <td>Dec 31, 2022 vs. Valley Water (0.97 km&sup2;):<br />HR 0.19, FAR 0.94, CSI 0.05 (misses Crescent Park);<br />Suppl. FEMA CSI 0.2538 (ETS 0.1867)</td>
+                  <td>Recurrent-location test (63 scored / 66 audited Flooding, RoW):<br />AUC 0.6100 (1.233&times; lift)</td>
+                  <td>FEMA CSI: 0.1907 (ETS 0.1219)<br />Tier D 25 m AUC: 0.5367</td>
+                  <td>n = 42 valid-land tracts (of 46):<br />norm. &rho; = 0.0499 (AUC 0.6000;<br />raw &rho; = 0.1271)</td>
                 </tr>
               </tbody>
             </table>

@@ -118,11 +118,41 @@ conda run -n bay-urban-flood-map python pipeline/03_validate_sfc_epa.py \
 conda run -n bay-urban-flood-map python pipeline/04_export_cog.py \
   --config configs/sfc_epa.yml --all-scenarios --write-regions-index</code></pre>
           <p>
-            For a quick 2&ndash;3 minute smoke test before running the full matrix, run a single scenario (<code>--scenario ar_20211024</code>) and check that <code>sfincs_map.nc</code> completes with exit status 0:
+            For a quick 3&ndash;5 minute smoke test before running the full matrix, run a single scenario (<code>--scenario sfc_epa_ar_20211024</code>) and verify that <code>sfincs_map.nc</code> completes with exit status 0 and matches the reference outputs below:
           </p>
           <pre class="code-block"><code>conda run -n bay-urban-flood-map python pipeline/02_build_sfincs.py \
-  --config configs/sfc_epa.yml --scenario ar_20211024
+  --config configs/sfc_epa.yml --scenario sfc_epa_ar_20211024
 conda run -n bay-urban-flood-map pytest -q</code></pre>
+
+          <h3>Expected Verification Outputs</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Reference Scenario</th>
+                  <th>Key Verification Metric</th>
+                  <th>Expected Value (Pinned Docker Digest)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>sfc_epa_ar_20211024</code></td>
+                  <td>Valid-land wet area (&ge; 0.05 m) / USGS 11164500 peak WSE</td>
+                  <td>0.510 km&sup2; / 36.185 m NAVD88 (timing err 0.0 min)</td>
+                </tr>
+                <tr>
+                  <td><code>sfc_epa_100yr_slr0ft</code></td>
+                  <td>Valid-land wet area (&ge; 0.05 m) / FEMA SFHA raw CSI</td>
+                  <td>6.423 km&sup2; / 0.2538 (ETS 0.1867)</td>
+                </tr>
+                <tr>
+                  <td><code>sf_citywide_100yr_rain</code></td>
+                  <td>Valid-land wet area (&ge; 0.05 m) / SFPUC filtered CSI</td>
+                  <td>6.653 km&sup2; / 0.2635 (HR 0.3565, FAR 0.4974)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
 
           <h3>Where Files Are Written</h3>
           <div class="table-wrap">

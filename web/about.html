@@ -6,7 +6,7 @@
     <title>About &mdash; Bay Area Urban Flood Map (v0.8.0)</title>
     <meta
       name="description"
-      content="Open-source Bay Area flood map showing where heavy rain, overflowing creeks, and rising Bay tides flood streets across San Francisco and the San Francisquito Creek watershed."
+      content="Open-source Bay Area flood screening map exploring how heavy rain, creek inflows, and rising Bay tides could pool across San Francisco and the San Francisquito Creek watershed."
     />
     <meta name="theme-color" content="#0f172a" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
@@ -17,7 +17,7 @@
     <meta property="og:title" content="About — Bay Area Urban Flood Map" />
     <meta
       property="og:description"
-      content="Open-source Bay Area flood map showing where heavy rain, overflowing creeks, and rising Bay tides flood streets across San Francisco and the San Francisquito Creek watershed."
+      content="Open-source Bay Area flood screening map exploring how heavy rain, creek inflows, and rising Bay tides could pool across San Francisco and the San Francisquito Creek watershed."
     />
     <meta property="og:url" content="https://bayareafloodmap.org/about.html" />
     <meta property="og:image" content="https://bayareafloodmap.org/og-preview.jpg" />
@@ -31,7 +31,7 @@
     <meta name="twitter:title" content="About — Bay Area Urban Flood Map" />
     <meta
       name="twitter:description"
-      content="Open-source Bay Area flood map showing where heavy rain, overflowing creeks, and rising Bay tides flood streets across the San Francisco Bay Area."
+      content="Open-source Bay Area flood screening map exploring how heavy rain, creek inflows, and rising Bay tides could pool across the San Francisco Bay Area."
     />
     <meta name="twitter:image" content="https://bayareafloodmap.org/og-preview.jpg" />
     <script type="application/ld+json">
@@ -42,7 +42,7 @@
             "@type": "WebPage",
             "name": "About the Bay Area Urban Flood Map",
             "url": "https://bayareafloodmap.org/about.html",
-            "description": "Open-source Bay Area flood map showing where heavy rain, overflowing creeks, and rising Bay tides flood streets across San Francisco and the San Francisquito Creek watershed.",
+            "description": "Open-source Bay Area flood screening map exploring how heavy rain, creek inflows, and rising Bay tides could pool across San Francisco and the San Francisquito Creek watershed.",
             "dateModified": "2026-12-24",
             "inLanguage": "en",
             "isPartOf": {
@@ -109,13 +109,13 @@
 
       <article class="doc-panel">
         <section class="doc-hero">
-          <h1>What Streets in My Neighborhood Might Flood During a Storm?</h1>
+          <h1>Where Heavy Rain, Creeks, and Rising Tides Could Pool in the Bay Area</h1>
           <p class="hero-lead">
-            An open-source flood map showing where heavy rain, overflowing creeks, and high Bay tides push water onto Bay Area streets. Explore San Francisco and the San Francisquito Creek watershed (East Palo Alto, Palo Alto, and Menlo Park) under past storms and future sea level rise.
+            An open-source screening map exploring modeled water depths from heavy rain, creek flows, and high Bay tides across San Francisco and the San Francisquito Creek watershed (East Palo Alto, Palo Alto, and Menlo Park) under past storms and sea level rise scenarios.
           </p>
           <div class="callout-warning">
             <p>
-              <strong>Disclaimer:</strong> This is an experimental map for general information only. It is <strong>not</strong> an official FEMA flood map and does <strong>not</strong> model underground storm pipes. <strong>Never use it for flood insurance, permits, building design, or emergency decisions.</strong>
+              <strong>Disclaimer:</strong> This is an experimental screening model for general information only, not a street-level forecast or an official FEMA map. <strong>Areas shown as dry can still flood:</strong> underground storm pipes and bridge debris jams are not modeled, the San Francisco 100-year scenario captures about 36% of the city's 100-year storm map, and the San Francisquito Creek model under-predicts major creek overtopping such as the December 31, 2022 flood. <strong>Never use it for flood insurance, permits, building design, or emergency decisions.</strong>
             </p>
           </div>
         </section>
@@ -264,7 +264,7 @@
             <li>Use the <strong>Jump to Region</strong> buttons (San Francisco, East Palo Alto / Creek, or Bay Overview) or search for an address.</li>
             <li>Pick a <strong>Hazard Mode</strong>: <strong>Rain Only</strong> (rain and creeks with a calm Bay), <strong>Compound</strong> (rain, creeks, and high tides together), or <strong>Coast Only</strong> (high Bay tides or coastal surge with no rain).</li>
             <li>Pick a storm and a sea level rise amount (+1, +3, or +5 feet), or pick a past storm like Dec 31, 2022 or Nov 22, 2024.</li>
-            <li>Click any blue area to see how deep the water gets in inches and feet. In Compound mode, the popup also shows how much came from rain, the Bay, and both acting together.</li>
+            <li>Click any shaded area to see its modeled water depth in inches and feet under the chosen scenario. In Compound mode, the popup also splits that depth into rain alone, the Bay alone, and extra overlap.</li>
           </ol>
         </section>
 
@@ -274,7 +274,7 @@
             <a href="https://msc.fema.gov/portal/home" target="_blank" rel="noopener noreferrer">FEMA flood maps</a> focus on creeks and the shoreline. Sea level rise viewers show a higher Bay on a dry day. In Bay Area cities, heavy rain also floods low paved streets far from the Bay because pavement cannot soak up water like soil or grass. When Bay tides are high at the same time, storm drains and creeks have a harder time emptying into the Bay.
           </p>
           <p>
-            This map models heavy rain, creek flows, pump stations, and high Bay tides both separately and together. That way you can see where water pools today and how sea level rise changes it.
+            This map models heavy rain, creek flows, pump stations, and high Bay tides both separately and together. That way you can explore where water collects under chosen storm scenarios and how sea level rise changes modeled depths.
           </p>
         </section>
 
@@ -433,7 +433,7 @@
 
           <h3 id="tuning">Checking and Tuning the Model</h3>
           <p>
-            Before publishing a map, we check the ground surface against past storms to catch mistakes, like a mall walkway accidentally cut like a highway bridge. Drain and soil changes are tested one at a time on real storms. We only keep a change if it improves multiple checks without hurting others. Then we test the finished settings on storms we held back (November 2024 was never used during setup at all).
+            Before publishing a map, we check the ground surface against past storms to catch mistakes, like a mall walkway accidentally cut like a highway bridge. Drain and soil changes are tested one at a time on real storms. In San Francisco, the November 2024 storm was not used to choose model settings, though its scores were reviewed before building the combined-ranking comparison. Along San Francisquito Creek, the 2021 to 2024 storms were used during model setup, and three earlier historical floods (2000, 2002, and 2006) were tested separately against measured water heights at Pope-Chaucer Bridge.
           </p>
         </section>
 
@@ -449,20 +449,21 @@
             <strong>Depth</strong> (blue) shows total standing water. <strong>SLR Delta</strong> (orange to red) subtracts today's storm so you only see the extra water from sea level rise. In Compound mode, <strong>Synergy</strong> (pink to magenta) shows spots where rain and high tides pile up together to make water deeper than either one alone.
           </p>
           <p>
-            Click any flooded spot to see its modeled depth in inches and feet. In Compound mode, the popup also splits that depth into rain alone, coast alone, and extra synergy. You can also turn on <strong>Validation Overlays</strong> in the sidebar to compare the map against real 311 calls, emergency road calls, NOAA tide and USGS stream gauges, the SFPUC 100-year stormwater map (San Francisco), and the FEMA 100-year creek and coastal floodplain.
+            Click any shaded spot to see its modeled depth in inches and feet, along with a reminder that point estimates carry high local uncertainty. In Compound mode, the popup also splits that depth into rain alone, coast alone, and extra synergy. You can also turn on <strong>Validation Overlays</strong> in the sidebar to compare modeled depths against real 311 calls, emergency road calls, NOAA tide and USGS stream gauges, the SFPUC 100-year stormwater map (San Francisco), and the FEMA 100-year creek and coastal floodplain.
           </p>
 
           <h3 id="validation">How Well Does It Match Real Storms?</h3>
           <p>
-            We check each area against real storms before publishing. Full numbers are on the <a href="./validation/">Regional Validation</a> pages (<a href="./validation/sf.html">San Francisco</a> and <a href="./validation/sfc-epa.html">San Francisquito Creek / East Palo Alto</a>):
+            We check each area against real storms and simple elevation baselines before publishing. Full numbers are on the <a href="./validation/">Regional Validation</a> pages (<a href="./validation/sf.html">San Francisco</a> and <a href="./validation/sfc-epa.html">San Francisquito Creek / East Palo Alto</a>):
           </p>
           <ul>
-            <li>In San Francisco (five winter storms, 2,071 311 calls), the map caught 54% to 59% of 311 calls within 80 feet during the heaviest storms, 57% on the untouched November 2024 storm, and 70% to 83% within 165 feet. Splitting rain from tides shows 54% to 83% of San Francisco's storm flooding came from rain pooling on streets.</li>
-            <li>Around San Francisquito Creek (four storms), adding creek flows from upstream and East Palo Alto's O'Connor Pump Station more than doubled agreement with FEMA's 100-year floodplain, lowered Dec 31, 2022 stream-gauge error from 2.23 m to 0.95 m, and caught 72% of Menlo Park street-flood and clogged-drain reports within 80 feet during the Dec 31, 2022 storm.</li>
+            <li>In San Francisco (five storms, 2,071 311 calls), the model flags 54% to 59% of 311 calls within 80 feet during the heaviest storms (57% on November 2024), compared with 36% to 43% of random street points. Across all five storms, a simple map of ground low spots alone ranks 311 locations higher than the water model (AUC 0.67 vs. 0.60), while the water model matches SFPUC's 100-year storm map much better than low spots alone (capturing 36% of that map, with a 50% false alarm rate and CSI 0.26 vs. 0.06 for low spots alone).</li>
+            <li>Along San Francisquito Creek, the model matches measured water heights at Pope-Chaucer Bridge within 0.2 to 0.8 m across three in-bank historical floods (2000, 2002, and 2006). Because bridges are carved open and debris jams are not modeled, it stays below the creek bank during the extreme December 31, 2022 storm and misses most of the Crescent Park breakout (capturing 19% of Valley Water's mapped flood area while placing extra ponding near US-101). In Menlo Park, the 100-year scenario flags 75% of audited flood reports within 80 feet compared with 61% of random road points (AUC 0.61 vs. 0.54 for low spots alone).</li>
           </ul>
 
           <h3 id="limits">What This Map Cannot Do</h3>
           <ul>
+            <li><strong>Areas shown as dry can still flood.</strong> In San Francisco, the 100-year rain scenario captures 36% of SFPUC's 100-year storm map, meaning most of that mapped zone appears dry here. Along San Francisquito Creek, major creek overtopping is under-predicted.</li>
             <li>It does not map underground pipes or temporary debris jams at creek bridges, so it cannot predict a clogged street drain, a backed-up sewer line under one building, or logs wedged under a bridge during an extreme storm.</li>
             <li>It models still-water Bay tides and storm surge and omits open-coast Pacific wave setup and runup (Ocean Beach, Fort Funston, Baker Beach), so coastal flooding there is likely underestimated (see <a href="https://www.usgs.gov/centers/pcmsc/science/coastal-storm-modeling-system-cosmos" target="_blank" rel="noopener noreferrer">USGS CoSMoS</a> / <a href="https://ourcoastourfuture.org/" target="_blank" rel="noopener noreferrer">Our Coast, Our Future</a>).</li>
             <li>Future rain maps depend heavily on how fast the rain falls. Spreading the same 100-year rainfall out more evenly instead of packing it into a short downpour cuts the flooded area almost in half.</li>

@@ -1546,6 +1546,21 @@ function formatElevationBlock(groundM, floodDepthM) {
 	return `<div class="popup-attribution">${lines.join("")}</div>`;
 }
 
+function formatScreeningFootnote(regionId) {
+	if (regionId === "sfc_epa") {
+		return (
+			'<div class="popup-screening-note">' +
+			"Modeled scenario depth (not a forecast). Point depths carry high local uncertainty, dry cells can still flood, and San Francisquito Creek overtopping is under-predicted." +
+			"</div>"
+		);
+	}
+	return (
+		'<div class="popup-screening-note">' +
+		"Modeled scenario depth (not a forecast). Point depths carry high local uncertainty and areas shown as dry can still flood." +
+		"</div>"
+	);
+}
+
 async function queryFloodDepthAt(lngLat) {
 	if (!activeCogUrl || !activeScenario) {
 		return;
@@ -1573,6 +1588,8 @@ async function queryFloodDepthAt(lngLat) {
 			? `<div class="popup-region-label">${escapeHtml(matchedEntry.region.label)}</div>`
 			: "";
 
+	const regionId = matchedEntry?.region?.id ?? null;
+	const screeningNoteHtml = formatScreeningFootnote(regionId);
 	const labelHtml = `${regionBadge}<strong>${escapeHtml(targetScenario.label)}</strong>`;
 	const mode = getScenarioMode(targetScenario);
 	const demCogUrl = targetOverlays?.dem_cog?.url ?? null;
@@ -1635,7 +1652,9 @@ async function queryFloodDepthAt(lngLat) {
 				}
 				popup
 					.setLngLat(lngLat)
-					.setHTML(`${parts.join("<br/>")}${breakdownHtml}${elevHtml}`)
+					.setHTML(
+						`${parts.join("<br/>")}${breakdownHtml}${elevHtml}${screeningNoteHtml}`,
+					)
 					.addTo(map);
 				return;
 			}
@@ -1646,7 +1665,7 @@ async function queryFloodDepthAt(lngLat) {
 				? "Added SLR depth:"
 				: targetScenario.metric === "synergy"
 					? "Compound synergy:"
-					: "Max flood depth:";
+					: "Modeled depth:";
 		const dry = isDryOrNoData(depth);
 		const bodyHtml = dry
 			? "Dry / below 2 in (0.05 m)"
@@ -1656,7 +1675,7 @@ async function queryFloodDepthAt(lngLat) {
 
 		popup
 			.setLngLat(lngLat)
-			.setHTML(`${labelHtml}<br/>${bodyHtml}${elevHtml}`)
+			.setHTML(`${labelHtml}<br/>${bodyHtml}${elevHtml}${screeningNoteHtml}`)
 			.addTo(map);
 	} catch {
 		popup
@@ -2149,7 +2168,7 @@ map.on("click", async (e) => {
 	await queryFloodDepthAt(e.lngLat);
 });
 
-const DISCLAIMER_STORAGE_KEY = "bayUrbanFloodMapDisclaimerAcceptedV1";
+const DISCLAIMER_STORAGE_KEY = "bayUrbanFloodMapDisclaimerAcceptedV2";
 
 function initDisclaimerModal() {
 	const modal = document.getElementById("disclaimer-modal");
