@@ -1,0 +1,42 @@
+{
+  "sf_citywide_coast_surge_100yr_slr0ft": {
+    "bzs_station_peaks_m": [
+      2.868,
+      2.993,
+      2.905,
+      3.255
+    ],
+    "wet_0p05m_km2": 1.9395,
+    "wet_0p1524m_km2": 1.6733
+  },
+  "sf_citywide_coast_surge_100yr_slr1ft": {
+    "bzs_station_peaks_m": [
+      3.173,
+      3.298,
+      3.21,
+      3.56
+    ],
+    "wet_0p05m_km2": 3.0913,
+    "wet_0p1524m_km2": 2.7051
+  },
+  "sf_citywide_coast_surge_100yr_slr3ft": {
+    "bzs_station_peaks_m": [
+      3.782,
+      3.907,
+      3.819,
+      4.169
+    ],
+    "wet_0p05m_km2": 5.055,
+    "wet_0p1524m_km2": 4.7599
+  },
+  "sf_citywide_coast_surge_100yr_slr5ft": {
+    "bzs_station_peaks_m": [
+      4.392,
+      4.517,
+      4.429,
+      4.779
+    ],
+    "wet_0p05m_km2": 6.6936,
+    "wet_0p1524m_km2": 6.4278
+  }
+}

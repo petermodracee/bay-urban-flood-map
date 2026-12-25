@@ -343,7 +343,8 @@ h4[id] {
 	border-bottom: 1px solid var(--border-subtle);
 }
 
-.diagram-figure svg {
+.diagram-figure svg,
+.diagram-figure img {
 	width: 100%;
 	height: auto;
 	display: block;

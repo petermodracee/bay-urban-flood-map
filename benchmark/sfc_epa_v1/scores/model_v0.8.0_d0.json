@@ -1,0 +1,1417 @@
+{
+  "benchmark_version": "sfc_epa_v1",
+  "region_id": "sfc_epa",
+  "model_label": "v0.8.0_d0",
+  "runs_dir": "/home/testuser/projects/bay-urban-flood-map/data/runs",
+  "generated_utc": "2026-12-25T00:53:37Z",
+  "tier_b_fema_nfhl": {
+    "sfc_epa_100yr_slr0ft": {
+      "wet_area_0p05m_km2": 6.4225,
+      "wet_area_0p1524m_km2": 4.474,
+      "raw_0p1524m": {
+        "tp": 880629,
+        "fp": 237879,
+        "fn": 2351548,
+        "hit_rate": 0.272457,
+        "false_alarm_ratio": 0.212675,
+        "csi": 0.253779,
+        "ets": 0.1867
+      },
+      "raw_0p05m": {
+        "tp": 1117901,
+        "fp": 487728,
+        "fn": 2114276,
+        "hit_rate": 0.345866,
+        "false_alarm_ratio": 0.303761,
+        "csi": 0.300519,
+        "ets": 0.2137
+      },
+      "deep_and_contiguous_5574m2": {
+        "tp": 757229,
+        "fp": 126786,
+        "fn": 2474948,
+        "hit_rate": 0.234278,
+        "false_alarm_ratio": 0.143421,
+        "csi": 0.225435,
+        "ets": 0.1695
+      }
+    },
+    "sfc_epa_100yr_rain": {
+      "wet_area_0p05m_km2": 5.4788,
+      "wet_area_0p1524m_km2": 3.6735,
+      "raw_0p1524m": {
+        "tp": 680532,
+        "fp": 237850,
+        "fn": 2551645,
+        "hit_rate": 0.210549,
+        "false_alarm_ratio": 0.258988,
+        "csi": 0.196117,
+        "ets": 0.1377
+      },
+      "raw_0p05m": {
+        "tp": 882011,
+        "fp": 487701,
+        "fn": 2350166,
+        "hit_rate": 0.272884,
+        "false_alarm_ratio": 0.356061,
+        "csi": 0.237108,
+        "ets": 0.1578
+      },
+      "deep_and_contiguous_5574m2": {
+        "tp": 595950,
+        "fp": 126783,
+        "fn": 2636227,
+        "hit_rate": 0.18438,
+        "false_alarm_ratio": 0.175422,
+        "csi": 0.177421,
+        "ets": 0.1295
+      }
+    }
+  },
+  "tier_d_civic_311": {
+    "seeclickfix": {
+      "category_counts": {
+        "total": 135,
+        "flood": 66,
+        "drain_stormwater": 3,
+        "other": 66
+      },
+      "all_raw": {
+        "sfc_epa_100yr_slr0ft": {
+          "valid_land_controls": {
+            "n_points": 125,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 16.8,
+                "control_base_pct": 8.0,
+                "lift": 2.1,
+                "roc_auc": 0.5583
+              },
+              "25m": {
+                "capture_pct": 73.6,
+                "control_base_pct": 55.6,
+                "lift": 1.324,
+                "roc_auc": 0.6295
+              },
+              "50m": {
+                "capture_pct": 96.0,
+                "control_base_pct": 87.6,
+                "lift": 1.096,
+                "roc_auc": 0.6144
+              }
+            }
+          },
+          "row_controls": {
+            "n_points": 125,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 16.8,
+                "control_base_pct": 8.65,
+                "lift": 1.942,
+                "roc_auc": 0.5549
+              },
+              "25m": {
+                "capture_pct": 73.6,
+                "control_base_pct": 60.5,
+                "lift": 1.217,
+                "roc_auc": 0.6004
+              },
+              "50m": {
+                "capture_pct": 96.0,
+                "control_base_pct": 89.55,
+                "lift": 1.072,
+                "roc_auc": 0.5956
+              }
+            }
+          }
+        },
+        "sfc_epa_100yr_rain": {
+          "valid_land_controls": {
+            "n_points": 125,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 16.8,
+                "control_base_pct": 8.0,
+                "lift": 2.1,
+                "roc_auc": 0.5583
+              },
+              "25m": {
+                "capture_pct": 73.6,
+                "control_base_pct": 55.6,
+                "lift": 1.324,
+                "roc_auc": 0.6295
+              },
+              "50m": {
+                "capture_pct": 96.0,
+                "control_base_pct": 87.6,
+                "lift": 1.096,
+                "roc_auc": 0.6144
+              }
+            }
+          },
+          "row_controls": {
+            "n_points": 125,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 16.8,
+                "control_base_pct": 8.65,
+                "lift": 1.942,
+                "roc_auc": 0.5549
+              },
+              "25m": {
+                "capture_pct": 73.6,
+                "control_base_pct": 60.5,
+                "lift": 1.217,
+                "roc_auc": 0.6004
+              },
+              "50m": {
+                "capture_pct": 96.0,
+                "control_base_pct": 89.55,
+                "lift": 1.072,
+                "roc_auc": 0.5956
+              }
+            }
+          }
+        },
+        "sfc_epa_ar_20211024": {
+          "valid_land_controls": {
+            "n_points": 125,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 0.65,
+                "lift": 0.0,
+                "roc_auc": 0.492
+              },
+              "25m": {
+                "capture_pct": 18.4,
+                "control_base_pct": 15.65,
+                "lift": 1.176,
+                "roc_auc": 0.5568
+              },
+              "50m": {
+                "capture_pct": 40.8,
+                "control_base_pct": 36.0,
+                "lift": 1.133,
+                "roc_auc": 0.5643
+              }
+            }
+          },
+          "row_controls": {
+            "n_points": 125,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 0.3,
+                "lift": 0.0,
+                "roc_auc": 0.4953
+              },
+              "25m": {
+                "capture_pct": 18.4,
+                "control_base_pct": 17.2,
+                "lift": 1.07,
+                "roc_auc": 0.5365
+              },
+              "50m": {
+                "capture_pct": 40.8,
+                "control_base_pct": 37.85,
+                "lift": 1.078,
+                "roc_auc": 0.5355
+              }
+            }
+          }
+        },
+        "sfc_epa_ar_20221231": {
+          "valid_land_controls": {
+            "n_points": 125,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 0.85,
+                "lift": 0.0,
+                "roc_auc": 0.4952
+              },
+              "25m": {
+                "capture_pct": 16.8,
+                "control_base_pct": 15.55,
+                "lift": 1.08,
+                "roc_auc": 0.566
+              },
+              "50m": {
+                "capture_pct": 40.8,
+                "control_base_pct": 35.3,
+                "lift": 1.156,
+                "roc_auc": 0.5696
+              }
+            }
+          },
+          "row_controls": {
+            "n_points": 125,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 0.6,
+                "lift": 0.0,
+                "roc_auc": 0.4982
+              },
+              "25m": {
+                "capture_pct": 16.8,
+                "control_base_pct": 17.25,
+                "lift": 0.974,
+                "roc_auc": 0.5444
+              },
+              "50m": {
+                "capture_pct": 40.8,
+                "control_base_pct": 37.4,
+                "lift": 1.091,
+                "roc_auc": 0.5448
+              }
+            }
+          }
+        },
+        "sfc_epa_ar_20230109": {
+          "valid_land_controls": {
+            "n_points": 125,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 0.4,
+                "lift": 0.0,
+                "roc_auc": 0.498
+              },
+              "25m": {
+                "capture_pct": 4.0,
+                "control_base_pct": 1.4,
+                "lift": 2.857,
+                "roc_auc": 0.5127
+              },
+              "50m": {
+                "capture_pct": 6.4,
+                "control_base_pct": 2.75,
+                "lift": 2.327,
+                "roc_auc": 0.5183
+              }
+            }
+          },
+          "row_controls": {
+            "n_points": 125,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 0.05,
+                "lift": 0.0,
+                "roc_auc": 0.4998
+              },
+              "25m": {
+                "capture_pct": 4.0,
+                "control_base_pct": 1.25,
+                "lift": 3.2,
+                "roc_auc": 0.5135
+              },
+              "50m": {
+                "capture_pct": 6.4,
+                "control_base_pct": 2.7,
+                "lift": 2.37,
+                "roc_auc": 0.5182
+              }
+            }
+          }
+        },
+        "sfc_epa_ar_20241122": {
+          "valid_land_controls": {
+            "n_points": 125,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 0.25,
+                "lift": 0.0,
+                "roc_auc": 0.4985
+              },
+              "25m": {
+                "capture_pct": 3.2,
+                "control_base_pct": 2.15,
+                "lift": 1.488,
+                "roc_auc": 0.5209
+              },
+              "50m": {
+                "capture_pct": 11.2,
+                "control_base_pct": 6.7,
+                "lift": 1.672,
+                "roc_auc": 0.545
+              }
+            }
+          },
+          "row_controls": {
+            "n_points": 125,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 0.05,
+                "lift": 0.0,
+                "roc_auc": 0.4995
+              },
+              "25m": {
+                "capture_pct": 3.2,
+                "control_base_pct": 2.1,
+                "lift": 1.524,
+                "roc_auc": 0.5206
+              },
+              "50m": {
+                "capture_pct": 11.2,
+                "control_base_pct": 6.45,
+                "lift": 1.736,
+                "roc_auc": 0.5359
+              }
+            }
+          }
+        },
+        "null_fillsink_bare": {
+          "valid_land_controls": {
+            "n_points": 125,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 10.4,
+                "control_base_pct": 8.75,
+                "lift": 1.189,
+                "roc_auc": 0.5246
+              },
+              "25m": {
+                "capture_pct": 79.2,
+                "control_base_pct": 73.6,
+                "lift": 1.076,
+                "roc_auc": 0.5485
+              },
+              "50m": {
+                "capture_pct": 99.2,
+                "control_base_pct": 97.6,
+                "lift": 1.016,
+                "roc_auc": 0.5467
+              }
+            }
+          },
+          "row_controls": {
+            "n_points": 125,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 10.4,
+                "control_base_pct": 8.95,
+                "lift": 1.162,
+                "roc_auc": 0.524
+              },
+              "25m": {
+                "capture_pct": 79.2,
+                "control_base_pct": 71.4,
+                "lift": 1.109,
+                "roc_auc": 0.5408
+              },
+              "50m": {
+                "capture_pct": 99.2,
+                "control_base_pct": 97.1,
+                "lift": 1.022,
+                "roc_auc": 0.5396
+              }
+            }
+          }
+        }
+      },
+      "flood_only": {
+        "sfc_epa_100yr_slr0ft": {
+          "valid_land_controls": {
+            "n_points": 63,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 20.63,
+                "control_base_pct": 8.0,
+                "lift": 2.579,
+                "roc_auc": 0.5599
+              },
+              "25m": {
+                "capture_pct": 74.6,
+                "control_base_pct": 55.6,
+                "lift": 1.342,
+                "roc_auc": 0.6394
+              },
+              "50m": {
+                "capture_pct": 95.24,
+                "control_base_pct": 87.6,
+                "lift": 1.087,
+                "roc_auc": 0.6123
+              }
+            }
+          },
+          "row_controls": {
+            "n_points": 63,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 20.63,
+                "control_base_pct": 8.65,
+                "lift": 2.386,
+                "roc_auc": 0.5568
+              },
+              "25m": {
+                "capture_pct": 74.6,
+                "control_base_pct": 60.5,
+                "lift": 1.233,
+                "roc_auc": 0.61
+              },
+              "50m": {
+                "capture_pct": 95.24,
+                "control_base_pct": 89.55,
+                "lift": 1.064,
+                "roc_auc": 0.5933
+              }
+            }
+          }
+        },
+        "sfc_epa_100yr_rain": {
+          "valid_land_controls": {
+            "n_points": 63,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 20.63,
+                "control_base_pct": 8.0,
+                "lift": 2.579,
+                "roc_auc": 0.5599
+              },
+              "25m": {
+                "capture_pct": 74.6,
+                "control_base_pct": 55.6,
+                "lift": 1.342,
+                "roc_auc": 0.6394
+              },
+              "50m": {
+                "capture_pct": 95.24,
+                "control_base_pct": 87.6,
+                "lift": 1.087,
+                "roc_auc": 0.6123
+              }
+            }
+          },
+          "row_controls": {
+            "n_points": 63,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 20.63,
+                "control_base_pct": 8.65,
+                "lift": 2.386,
+                "roc_auc": 0.5568
+              },
+              "25m": {
+                "capture_pct": 74.6,
+                "control_base_pct": 60.5,
+                "lift": 1.233,
+                "roc_auc": 0.61
+              },
+              "50m": {
+                "capture_pct": 95.24,
+                "control_base_pct": 89.55,
+                "lift": 1.064,
+                "roc_auc": 0.5932
+              }
+            }
+          }
+        },
+        "sfc_epa_ar_20211024": {
+          "valid_land_controls": {
+            "n_points": 63,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 0.65,
+                "lift": 0.0,
+                "roc_auc": 0.492
+              },
+              "25m": {
+                "capture_pct": 22.22,
+                "control_base_pct": 15.65,
+                "lift": 1.42,
+                "roc_auc": 0.6103
+              },
+              "50m": {
+                "capture_pct": 42.86,
+                "control_base_pct": 36.0,
+                "lift": 1.19,
+                "roc_auc": 0.56
+              }
+            }
+          },
+          "row_controls": {
+            "n_points": 63,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 0.3,
+                "lift": 0.0,
+                "roc_auc": 0.4953
+              },
+              "25m": {
+                "capture_pct": 22.22,
+                "control_base_pct": 17.2,
+                "lift": 1.292,
+                "roc_auc": 0.5905
+              },
+              "50m": {
+                "capture_pct": 42.86,
+                "control_base_pct": 37.85,
+                "lift": 1.132,
+                "roc_auc": 0.5319
+              }
+            }
+          }
+        },
+        "sfc_epa_ar_20221231": {
+          "valid_land_controls": {
+            "n_points": 63,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 0.85,
+                "lift": 0.0,
+                "roc_auc": 0.4913
+              },
+              "25m": {
+                "capture_pct": 19.05,
+                "control_base_pct": 15.55,
+                "lift": 1.225,
+                "roc_auc": 0.6114
+              },
+              "50m": {
+                "capture_pct": 41.27,
+                "control_base_pct": 35.3,
+                "lift": 1.169,
+                "roc_auc": 0.5774
+              }
+            }
+          },
+          "row_controls": {
+            "n_points": 63,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 0.6,
+                "lift": 0.0,
+                "roc_auc": 0.4943
+              },
+              "25m": {
+                "capture_pct": 19.05,
+                "control_base_pct": 17.25,
+                "lift": 1.104,
+                "roc_auc": 0.5903
+              },
+              "50m": {
+                "capture_pct": 41.27,
+                "control_base_pct": 37.4,
+                "lift": 1.103,
+                "roc_auc": 0.5546
+              }
+            }
+          }
+        },
+        "sfc_epa_ar_20230109": {
+          "valid_land_controls": {
+            "n_points": 63,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 0.4,
+                "lift": 0.0,
+                "roc_auc": 0.498
+              },
+              "25m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 1.4,
+                "lift": 0.0,
+                "roc_auc": 0.4928
+              },
+              "50m": {
+                "capture_pct": 1.59,
+                "control_base_pct": 2.75,
+                "lift": 0.577,
+                "roc_auc": 0.4942
+              }
+            }
+          },
+          "row_controls": {
+            "n_points": 63,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 0.05,
+                "lift": 0.0,
+                "roc_auc": 0.4998
+              },
+              "25m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 1.25,
+                "lift": 0.0,
+                "roc_auc": 0.4935
+              },
+              "50m": {
+                "capture_pct": 1.59,
+                "control_base_pct": 2.7,
+                "lift": 0.588,
+                "roc_auc": 0.494
+              }
+            }
+          }
+        },
+        "sfc_epa_ar_20241122": {
+          "valid_land_controls": {
+            "n_points": 63,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 0.25,
+                "lift": 0.0,
+                "roc_auc": 0.4985
+              },
+              "25m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 2.15,
+                "lift": 0.0,
+                "roc_auc": 0.4885
+              },
+              "50m": {
+                "capture_pct": 3.17,
+                "control_base_pct": 6.7,
+                "lift": 0.474,
+                "roc_auc": 0.5193
+              }
+            }
+          },
+          "row_controls": {
+            "n_points": 63,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 0.05,
+                "lift": 0.0,
+                "roc_auc": 0.4995
+              },
+              "25m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 2.1,
+                "lift": 0.0,
+                "roc_auc": 0.4883
+              },
+              "50m": {
+                "capture_pct": 3.17,
+                "control_base_pct": 6.45,
+                "lift": 0.492,
+                "roc_auc": 0.5088
+              }
+            }
+          }
+        },
+        "null_fillsink_bare": {
+          "valid_land_controls": {
+            "n_points": 63,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 12.7,
+                "control_base_pct": 8.75,
+                "lift": 1.451,
+                "roc_auc": 0.526
+              },
+              "25m": {
+                "capture_pct": 79.37,
+                "control_base_pct": 73.6,
+                "lift": 1.078,
+                "roc_auc": 0.5431
+              },
+              "50m": {
+                "capture_pct": 98.41,
+                "control_base_pct": 97.6,
+                "lift": 1.008,
+                "roc_auc": 0.5272
+              }
+            }
+          },
+          "row_controls": {
+            "n_points": 63,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 12.7,
+                "control_base_pct": 8.95,
+                "lift": 1.419,
+                "roc_auc": 0.5253
+              },
+              "25m": {
+                "capture_pct": 79.37,
+                "control_base_pct": 71.4,
+                "lift": 1.112,
+                "roc_auc": 0.5367
+              },
+              "50m": {
+                "capture_pct": 98.41,
+                "control_base_pct": 97.1,
+                "lift": 1.014,
+                "roc_auc": 0.5202
+              }
+            }
+          }
+        }
+      },
+      "flood_and_stormwater": {
+        "sfc_epa_100yr_slr0ft": {
+          "valid_land_controls": {
+            "n_points": 66,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 22.73,
+                "control_base_pct": 8.0,
+                "lift": 2.841,
+                "roc_auc": 0.5696
+              },
+              "25m": {
+                "capture_pct": 74.24,
+                "control_base_pct": 55.6,
+                "lift": 1.335,
+                "roc_auc": 0.6412
+              },
+              "50m": {
+                "capture_pct": 95.45,
+                "control_base_pct": 87.6,
+                "lift": 1.09,
+                "roc_auc": 0.6099
+              }
+            }
+          },
+          "row_controls": {
+            "n_points": 66,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 22.73,
+                "control_base_pct": 8.65,
+                "lift": 2.627,
+                "roc_auc": 0.5665
+              },
+              "25m": {
+                "capture_pct": 74.24,
+                "control_base_pct": 60.5,
+                "lift": 1.227,
+                "roc_auc": 0.612
+              },
+              "50m": {
+                "capture_pct": 95.45,
+                "control_base_pct": 89.55,
+                "lift": 1.066,
+                "roc_auc": 0.5904
+              }
+            }
+          }
+        },
+        "sfc_epa_100yr_rain": {
+          "valid_land_controls": {
+            "n_points": 66,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 22.73,
+                "control_base_pct": 8.0,
+                "lift": 2.841,
+                "roc_auc": 0.5696
+              },
+              "25m": {
+                "capture_pct": 74.24,
+                "control_base_pct": 55.6,
+                "lift": 1.335,
+                "roc_auc": 0.6412
+              },
+              "50m": {
+                "capture_pct": 95.45,
+                "control_base_pct": 87.6,
+                "lift": 1.09,
+                "roc_auc": 0.6099
+              }
+            }
+          },
+          "row_controls": {
+            "n_points": 66,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 22.73,
+                "control_base_pct": 8.65,
+                "lift": 2.627,
+                "roc_auc": 0.5665
+              },
+              "25m": {
+                "capture_pct": 74.24,
+                "control_base_pct": 60.5,
+                "lift": 1.227,
+                "roc_auc": 0.612
+              },
+              "50m": {
+                "capture_pct": 95.45,
+                "control_base_pct": 89.55,
+                "lift": 1.066,
+                "roc_auc": 0.5903
+              }
+            }
+          }
+        },
+        "sfc_epa_ar_20211024": {
+          "valid_land_controls": {
+            "n_points": 66,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 0.65,
+                "lift": 0.0,
+                "roc_auc": 0.492
+              },
+              "25m": {
+                "capture_pct": 21.21,
+                "control_base_pct": 15.65,
+                "lift": 1.355,
+                "roc_auc": 0.5939
+              },
+              "50m": {
+                "capture_pct": 40.91,
+                "control_base_pct": 36.0,
+                "lift": 1.136,
+                "roc_auc": 0.5483
+              }
+            }
+          },
+          "row_controls": {
+            "n_points": 66,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 0.3,
+                "lift": 0.0,
+                "roc_auc": 0.4953
+              },
+              "25m": {
+                "capture_pct": 21.21,
+                "control_base_pct": 17.2,
+                "lift": 1.233,
+                "roc_auc": 0.5739
+              },
+              "50m": {
+                "capture_pct": 40.91,
+                "control_base_pct": 37.85,
+                "lift": 1.081,
+                "roc_auc": 0.5186
+              }
+            }
+          }
+        },
+        "sfc_epa_ar_20221231": {
+          "valid_land_controls": {
+            "n_points": 66,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 0.85,
+                "lift": 0.0,
+                "roc_auc": 0.4913
+              },
+              "25m": {
+                "capture_pct": 18.18,
+                "control_base_pct": 15.55,
+                "lift": 1.169,
+                "roc_auc": 0.5953
+              },
+              "50m": {
+                "capture_pct": 39.39,
+                "control_base_pct": 35.3,
+                "lift": 1.116,
+                "roc_auc": 0.5562
+              }
+            }
+          },
+          "row_controls": {
+            "n_points": 66,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 0.6,
+                "lift": 0.0,
+                "roc_auc": 0.4943
+              },
+              "25m": {
+                "capture_pct": 18.18,
+                "control_base_pct": 17.25,
+                "lift": 1.054,
+                "roc_auc": 0.5741
+              },
+              "50m": {
+                "capture_pct": 39.39,
+                "control_base_pct": 37.4,
+                "lift": 1.053,
+                "roc_auc": 0.533
+              }
+            }
+          }
+        },
+        "sfc_epa_ar_20230109": {
+          "valid_land_controls": {
+            "n_points": 66,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 0.4,
+                "lift": 0.0,
+                "roc_auc": 0.498
+              },
+              "25m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 1.4,
+                "lift": 0.0,
+                "roc_auc": 0.4928
+              },
+              "50m": {
+                "capture_pct": 1.52,
+                "control_base_pct": 2.75,
+                "lift": 0.551,
+                "roc_auc": 0.4938
+              }
+            }
+          },
+          "row_controls": {
+            "n_points": 66,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 0.05,
+                "lift": 0.0,
+                "roc_auc": 0.4998
+              },
+              "25m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 1.25,
+                "lift": 0.0,
+                "roc_auc": 0.4935
+              },
+              "50m": {
+                "capture_pct": 1.52,
+                "control_base_pct": 2.7,
+                "lift": 0.561,
+                "roc_auc": 0.4937
+              }
+            }
+          }
+        },
+        "sfc_epa_ar_20241122": {
+          "valid_land_controls": {
+            "n_points": 66,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 0.25,
+                "lift": 0.0,
+                "roc_auc": 0.4985
+              },
+              "25m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 2.15,
+                "lift": 0.0,
+                "roc_auc": 0.4878
+              },
+              "50m": {
+                "capture_pct": 3.03,
+                "control_base_pct": 6.7,
+                "lift": 0.452,
+                "roc_auc": 0.5151
+              }
+            }
+          },
+          "row_controls": {
+            "n_points": 66,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 0.05,
+                "lift": 0.0,
+                "roc_auc": 0.4995
+              },
+              "25m": {
+                "capture_pct": 0.0,
+                "control_base_pct": 2.1,
+                "lift": 0.0,
+                "roc_auc": 0.4876
+              },
+              "50m": {
+                "capture_pct": 3.03,
+                "control_base_pct": 6.45,
+                "lift": 0.47,
+                "roc_auc": 0.5047
+              }
+            }
+          }
+        },
+        "null_fillsink_bare": {
+          "valid_land_controls": {
+            "n_points": 66,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 12.12,
+                "control_base_pct": 8.75,
+                "lift": 1.385,
+                "roc_auc": 0.5214
+              },
+              "25m": {
+                "capture_pct": 80.3,
+                "control_base_pct": 73.6,
+                "lift": 1.091,
+                "roc_auc": 0.5508
+              },
+              "50m": {
+                "capture_pct": 98.48,
+                "control_base_pct": 97.6,
+                "lift": 1.009,
+                "roc_auc": 0.5252
+              }
+            }
+          },
+          "row_controls": {
+            "n_points": 66,
+            "n_controls": 2000,
+            "depth_threshold_m": 0.05,
+            "radii": {
+              "0m": {
+                "capture_pct": 12.12,
+                "control_base_pct": 8.95,
+                "lift": 1.354,
+                "roc_auc": 0.5207
+              },
+              "25m": {
+                "capture_pct": 80.3,
+                "control_base_pct": 71.4,
+                "lift": 1.125,
+                "roc_auc": 0.5435
+              },
+              "50m": {
+                "capture_pct": 98.48,
+                "control_base_pct": 97.1,
+                "lift": 1.014,
+                "roc_auc": 0.5185
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "tier_e_nfip": {
+    "sfc_epa_100yr_slr0ft": {
+      "n_tracts": 46,
+      "n_tracts_with_claims": 31,
+      "n_zero_claim_tracts": 15,
+      "zero_claim_tract_fraction": 0.3261,
+      "total_claims": 654,
+      "total_paid_usd": 14789811.24,
+      "primary_claim_metric": "claim_count",
+      "primary_exposure_metric": "exposed_buildings",
+      "spearman_rho": 0.288632,
+      "p_value": 0.051733,
+      "kendall_tau_b": 0.1216,
+      "kendall_p_value": 0.257817,
+      "binary_presence_mwu": {
+        "auc": 0.611828,
+        "p_value": 0.11369,
+        "median_flooded_m2_with_claims": 58164.0,
+        "median_flooded_m2_zero_claims": 42120.0
+      },
+      "additional_correlations": {
+        "total_paid_usd_vs_exposed_buildings": {
+          "spearman_rho": 0.228888,
+          "p_value": 0.126001,
+          "kendall_tau_b": 0.195779,
+          "kendall_p_value": 0.120751
+        },
+        "claim_count_vs_exposed_building_area_m2": {
+          "spearman_rho": 0.300051,
+          "p_value": 0.042767,
+          "kendall_tau_b": 0.252577,
+          "kendall_p_value": 0.044988
+        },
+        "claim_count_vs_exposed_building_fraction": {
+          "spearman_rho": 0.282862,
+          "p_value": 0.05681,
+          "kendall_tau_b": 0.231703,
+          "kendall_p_value": 0.065904
+        },
+        "claim_count_vs_flooded_land_area_m2": {
+          "spearman_rho": 0.186117,
+          "p_value": 0.21556,
+          "kendall_tau_b": 0.121579,
+          "kendall_p_value": 0.257817
+        },
+        "total_paid_usd_vs_flooded_land_area_m2": {
+          "spearman_rho": 0.139521,
+          "p_value": 0.355084,
+          "kendall_tau_b": 0.097733,
+          "kendall_p_value": 0.360283
+        }
+      },
+      "binary_presence_auc": 0.6118,
+      "normalized_by_valid_land_area": {
+        "n_tracts": 42,
+        "spearman_rho": 0.0499,
+        "spearman_p_value": 0.753512,
+        "kendall_tau_b": 0.0496,
+        "kendall_p_value": 0.652719,
+        "binary_presence_auc": 0.6
+      }
+    },
+    "sfc_epa_100yr_rain": {
+      "n_tracts": 46,
+      "n_tracts_with_claims": 31,
+      "n_zero_claim_tracts": 15,
+      "zero_claim_tract_fraction": 0.3261,
+      "total_claims": 654,
+      "total_paid_usd": 14789811.24,
+      "primary_claim_metric": "claim_count",
+      "primary_exposure_metric": "exposed_buildings",
+      "spearman_rho": 0.285912,
+      "p_value": 0.054078,
+      "kendall_tau_b": 0.0966,
+      "kendall_p_value": 0.368414,
+      "binary_presence_mwu": {
+        "auc": 0.598925,
+        "p_value": 0.143099,
+        "median_flooded_m2_with_claims": 57476.0,
+        "median_flooded_m2_zero_claims": 42124.0
+      },
+      "additional_correlations": {
+        "total_paid_usd_vs_exposed_buildings": {
+          "spearman_rho": 0.232129,
+          "p_value": 0.120581,
+          "kendall_tau_b": 0.196564,
+          "kendall_p_value": 0.120562
+        },
+        "claim_count_vs_exposed_building_area_m2": {
+          "spearman_rho": 0.300051,
+          "p_value": 0.042767,
+          "kendall_tau_b": 0.252577,
+          "kendall_p_value": 0.044988
+        },
+        "claim_count_vs_exposed_building_fraction": {
+          "spearman_rho": 0.280498,
+          "p_value": 0.059002,
+          "kendall_tau_b": 0.227528,
+          "kendall_p_value": 0.070927
+        },
+        "claim_count_vs_flooded_land_area_m2": {
+          "spearman_rho": 0.150139,
+          "p_value": 0.319285,
+          "kendall_tau_b": 0.096639,
+          "kendall_p_value": 0.368414
+        },
+        "total_paid_usd_vs_flooded_land_area_m2": {
+          "spearman_rho": 0.112934,
+          "p_value": 0.4549,
+          "kendall_tau_b": 0.079018,
+          "kendall_p_value": 0.459514
+        }
+      },
+      "binary_presence_auc": 0.5989,
+      "normalized_by_valid_land_area": {
+        "n_tracts": 42,
+        "spearman_rho": 0.0131,
+        "spearman_p_value": 0.934288,
+        "kendall_tau_b": 0.0181,
+        "kendall_p_value": 0.869235,
+        "binary_presence_auc": 0.575
+      }
+    }
+  },
+  "ar_events": [
+    {
+      "id": "ar_20211024",
+      "label": "Oct 24, 2021 Atmospheric River",
+      "scenario": "sfc_epa_ar_20211024",
+      "wet_area_0p05m_km2": 0.51,
+      "wet_area_0p1524m_km2": 0.3837,
+      "max_depth_m": 3.4466,
+      "fema_sfha_0p1524m": {
+        "tp": 71239,
+        "fp": 24682,
+        "fn": 3160938,
+        "hit_rate": 0.022041,
+        "false_alarm_ratio": 0.257316,
+        "csi": 0.021874
+      },
+      "tier_a_usgs_11164500": {
+        "status": "evaluated",
+        "obs_peak_navd88_m": 35.6189,
+        "obs_peak_time_min": 1695.0,
+        "mod_peak_navd88_m": 36.1851,
+        "mod_peak_time_min": 1695.0,
+        "peak_error_m": 0.5662,
+        "peak_timing_error_min": 0.0,
+        "rmse_m": 0.4638,
+        "mae_m": 0.4597,
+        "bias_m": 0.4597
+      }
+    },
+    {
+      "id": "ar_20221231",
+      "label": "Dec 31, 2022 Atmospheric River",
+      "scenario": "sfc_epa_ar_20221231",
+      "wet_area_0p05m_km2": 2.8142,
+      "wet_area_0p1524m_km2": 2.0634,
+      "max_depth_m": 6.9753,
+      "fema_sfha_0p1524m": {
+        "tp": 434492,
+        "fp": 81369,
+        "fn": 2797685,
+        "hit_rate": 0.134427,
+        "false_alarm_ratio": 0.157734,
+        "csi": 0.131126
+      },
+      "tier_a_usgs_11164500": {
+        "status": "evaluated",
+        "obs_peak_navd88_m": 38.5237,
+        "obs_peak_time_min": 1027.0,
+        "mod_peak_navd88_m": 38.6461,
+        "mod_peak_time_min": 1030.0,
+        "peak_error_m": 0.1224,
+        "peak_timing_error_min": 3.0,
+        "rmse_m": 0.5024,
+        "mae_m": 0.4897,
+        "bias_m": 0.4897
+      }
+    },
+    {
+      "id": "ar_20230109",
+      "label": "Jan 9, 2023 Atmospheric River",
+      "scenario": "sfc_epa_ar_20230109",
+      "wet_area_0p05m_km2": 2.0029,
+      "wet_area_0p1524m_km2": 1.487,
+      "max_depth_m": 6.0516,
+      "fema_sfha_0p1524m": {
+        "tp": 342283,
+        "fp": 29467,
+        "fn": 2889894,
+        "hit_rate": 0.105899,
+        "false_alarm_ratio": 0.079266,
+        "csi": 0.104942
+      },
+      "tier_a_usgs_11164500": {
+        "status": "evaluated",
+        "obs_peak_navd88_m": 37.3075,
+        "obs_peak_time_min": 1035.0,
+        "mod_peak_navd88_m": 37.8561,
+        "mod_peak_time_min": 1040.0,
+        "peak_error_m": 0.5486,
+        "peak_timing_error_min": 5.0,
+        "rmse_m": 0.5249,
+        "mae_m": 0.5184,
+        "bias_m": 0.5184
+      }
+    },
+    {
+      "id": "ar_20241122",
+      "label": "Nov 22, 2024 Atmospheric River",
+      "scenario": "sfc_epa_ar_20241122",
+      "wet_area_0p05m_km2": 0.17,
+      "wet_area_0p1524m_km2": 0.1299,
+      "max_depth_m": 1.74,
+      "fema_sfha_0p1524m": {
+        "tp": 25274,
+        "fp": 7193,
+        "fn": 3206903,
+        "hit_rate": 0.007819,
+        "false_alarm_ratio": 0.221548,
+        "csi": 0.007802
+      },
+      "tier_a_usgs_11164500": {
+        "status": "evaluated",
+        "obs_peak_navd88_m": 34.8508,
+        "obs_peak_time_min": 1725.0,
+        "mod_peak_navd88_m": 35.2375,
+        "mod_peak_time_min": 1740.0,
+        "peak_error_m": 0.3867,
+        "peak_timing_error_min": 15.0,
+        "rmse_m": 0.2912,
+        "mae_m": 0.283,
+        "bias_m": 0.283
+      }
+    }
+  ]
+}

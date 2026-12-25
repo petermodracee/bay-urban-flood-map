@@ -1,0 +1,73 @@
+{
+  "r6_jan2023": {
+    "total_wet_0p05m_km2": 2.0029,
+    "rain_tide_only_zeroshot_km2": 0.8134,
+    "in_channel_25m_corridor_km2": 0.2625,
+    "creek_added_total_km2": 1.1895,
+    "creek_added_in_channel_25m_km2": 0.228,
+    "creek_added_overbank_upstream_pc_km2": 0.0,
+    "creek_added_overbank_downstream_pc_km2": 0.9615
+  },
+  "r7_dec2022": {
+    "vw_polygon_valid_land_km2": 0.965,
+    "full_domain_wet_0p05m_km2": 2.8142,
+    "zeroshot_rain_tide_only_km2": 0.9267,
+    "creek_added_wet_km2": 1.8876,
+    "full_domain_vs_vw_0p05m": {
+      "hit_rate": 0.1893,
+      "false_alarm_ratio": 0.9351,
+      "csi": 0.0508,
+      "tp_km2": 0.1827,
+      "fp_km2": 2.6315,
+      "fn_km2": 0.7823
+    },
+    "full_domain_vs_vw_0p1524m": {
+      "hit_rate": 0.1066,
+      "false_alarm_ratio": 0.9502,
+      "csi": 0.0352
+    },
+    "corridor_500m_vs_vw_0p05m": {
+      "hit_rate": 0.1893,
+      "false_alarm_ratio": 0.7615,
+      "csi": 0.118,
+      "tp_km2": 0.1827,
+      "fp_km2": 0.5834,
+      "fn_km2": 0.7823
+    },
+    "creek_added_only_vs_vw_0p05m": {
+      "hit_rate": 0.1887,
+      "false_alarm_ratio": 0.9035,
+      "csi": 0.0682,
+      "tp_km2": 0.1821,
+      "fp_km2": 1.7055
+    }
+  },
+  "r9_oconnor_pump": {
+    "sfc_epa_100yr_slr0ft": {
+      "pumped_volume_m3": 331280.8,
+      "peak_discharge_m3_s": 5.66,
+      "domain_wet_0p05m_on_km2": 6.4225,
+      "domain_wet_0p05m_off_km2": 6.4209,
+      "domain_delta_0p05m_km2": -0.0016,
+      "domain_wet_0p1524m_on_km2": 4.474,
+      "domain_wet_0p1524m_off_km2": 4.473,
+      "epa_polder_wet_0p05m_on_km2": 0.677,
+      "epa_polder_wet_0p05m_off_km2": 0.6802,
+      "epa_polder_delta_0p05m_km2": 0.0032,
+      "epa_polder_max_depth_reduction_m": 0.015
+    },
+    "sfc_epa_ar_20221231": {
+      "pumped_volume_m3": 693283.2,
+      "peak_discharge_m3_s": 5.66,
+      "domain_wet_0p05m_on_km2": 2.8142,
+      "domain_wet_0p05m_off_km2": 2.8138,
+      "domain_delta_0p05m_km2": -0.0004,
+      "domain_wet_0p1524m_on_km2": 2.0634,
+      "domain_wet_0p1524m_off_km2": 2.0653,
+      "epa_polder_wet_0p05m_on_km2": 0.4994,
+      "epa_polder_wet_0p05m_off_km2": 0.5036,
+      "epa_polder_delta_0p05m_km2": 0.0041,
+      "epa_polder_max_depth_reduction_m": 0.017
+    }
+  }
+}

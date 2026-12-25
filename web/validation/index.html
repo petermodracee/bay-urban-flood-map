@@ -63,9 +63,9 @@
               <p class="region-card-meta"><code>sf_citywide</code> &middot; <code>benchmark/sf_v1</code> &middot; 121.0 km&sup2; valid land</p>
               <ul class="region-card-stats">
                 <li>Steep combined-sewer peninsula bounded by the Bay and Pacific</li>
-                <li>SFPUC 100-Yr pluvial raw CSI: 0.1961 (filtered 0.2351; rain-only filtered 0.2635)</li>
-                <li>DataSF 311 (5 storms, n = 2,071): 25 m ROC-AUC 0.6001 (1.35&times; lift)</li>
-                <li>NOAA Presidio 9414290: 4-storm RMSE 0.0013&ndash;0.0019 m</li>
+                <li>SFPUC 100-Yr pluvial Rain-Only CSI: 0.2635 filtered (0.2148 raw; 3.1% base rate; above bare-earth null 0.0608)</li>
+                <li>DataSF 311 (5 storms, n = 2,071, RoW controls): 25 m ROC-AUC 0.5996 (1.509&times; lift; bare-earth null 0.6654)</li>
+                <li>NOAA Presidio 9414290 (boundary QA): 4-storm RMSE 0.0013&ndash;0.0019 m</li>
               </ul>
               <div class="region-card-actions">
                 <a class="btn-pill btn-pill-primary" href="./sf.html">San Francisco Validation</a>
@@ -77,10 +77,10 @@
               <h3>San Francisquito Creek / East Palo Alto</h3>
               <p class="region-card-meta"><code>sfc_epa</code> &middot; <code>benchmark/sfc_epa_v1</code> &middot; 50.54 km&sup2; valid land</p>
               <ul class="region-card-stats">
-                <li>Flat bay-margin separate MS4 with upstream creek inflows and O'Connor Pump Station</li>
-                <li>FEMA NFHL 100-Yr SFHA CSI: 0.2484 (+0.1412 over zero-shot; +0.0834 over bare-earth null)</li>
-                <li>USGS 11164500 (Dec 31, 2022): stage RMSE 0.9527 m (vs. 2.2342 m zero-shot)</li>
-                <li>Menlo Park SeeClickFix (n = 125): Dec 31, 2022 25 m capture 72.00% (AUC 0.6619)</li>
+                <li>Flat bay-margin separate MS4 with local-inertial creek routing (riparian <var>n</var> = 0.055), D0 (5.0 mm/hr), upstream inflows, and O'Connor Pump Station</li>
+                <li>Independent Pope-Chaucer stage check (2000, 2002, 2006): RMSE 0.51 m (&minus;0.29 to +0.80 m); USGS 11164500 QA: 4-AR RMSE 0.29&ndash;0.52 m (Dec 2022 peak err +0.12 m)</li>
+                <li>Dec 31, 2022 observed extent (Valley Water, 0.97 km&sup2;): misses Crescent Park breakout (Pope-Chaucer 13.34 m vs. ~13.6&ndash;14.1 m bank; domain HR 0.19, FAR 0.94, CSI 0.05)</li>
+                <li>Menlo Park SeeClickFix (63 scored of 66 audited Flooding reports, RoW 25 m): AUC 0.6100 (1.233&times; lift; &Delta;AUC vs. null includes 0); supplementary FEMA SFHA CSI 0.2538 / ETS 0.1867</li>
               </ul>
               <div class="region-card-actions">
                 <a class="btn-pill btn-pill-primary" href="./sfc-epa.html">SFC / EPA Validation</a>
@@ -93,7 +93,7 @@
         <section id="sec-scorecard" class="content-section">
           <h2>Cross-Region Summary</h2>
           <p class="table-caption">
-            <strong>Table 1.</strong> Summary of regional validation metrics across Tiers A&ndash;E. Tier B differs by physical hazard type: SFPUC maps urban pluvial street risk in San Francisco, whereas FEMA NFHL SFHA maps fluvial creek and coastal floodplains in San Francisquito Creek / East Palo Alto.
+            <strong>Table 1.</strong> Summary of regional validation metrics across Tiers A&ndash;E. Tier B benchmarks are listed separately because SFPUC maps urban pluvial street flooding (3.1% valid-land base rate), whereas San Francisquito Creek Tier B scores Dec 31, 2022 modeled extent directly against Valley Water's observed extent polygon (with FEMA NFHL SFHA in the case-study supplement).
           </p>
           <div class="table-wrap">
             <table>
@@ -102,30 +102,33 @@
                   <th>Region (Benchmark)</th>
                   <th>Valid Land / Grid</th>
                   <th>Selected Configuration</th>
-                  <th>Tier A (Gauges)</th>
-                  <th>Tier B (100-Yr CSI)</th>
+                  <th>Tier A (Boundary QA)</th>
+                  <th>Tier B (Pluvial / Observed)</th>
                   <th>Tier D (Civic 311, 25 m)</th>
-                  <th>Tier E (NFIP)</th>
+                  <th>Bare-Earth Null</th>
+                  <th>Tier E (NFIP, Area-Controlled)</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
                   <td><a href="./sf.html"><strong>San Francisco</strong></a><br /><code>benchmark/sf_v1</code></td>
                   <td>121.0 km&sup2;<br />20 m / 2 m</td>
-                  <td>Tier 0 (5.0 mm/hr), 4-gauge tides, MRMS</td>
+                  <td>D0 (5.0 mm/hr), 4-gauge tides, MRMS</td>
                   <td>NOAA 9414290<br />RMSE 0.0013&ndash;0.0019 m</td>
-                  <td>SFPUC Pluvial:<br /><strong>0.1961</strong> (filt. 0.2351)</td>
-                  <td>DataSF 311 (5 ARs, n = 2,071):<br />AUC <strong>0.6001</strong> (1.35&times; lift)</td>
-                  <td>n = 259 tracts:<br />&rho;<sub>area</sub> = 0.2289</td>
+                  <td>SFPUC Rain-Only (3.1% base):<br /><strong>0.2635</strong> filt. (0.2148 raw)</td>
+                  <td>DataSF 311 (5 ARs, n = 2,071, RoW):<br />AUC <strong>0.5996</strong> (1.509&times; lift)</td>
+                  <td>Tier B filt. CSI: 0.0608<br />Tier D 25 m AUC: <strong>0.6654</strong></td>
+                  <td>n = 259 tracts:<br />norm. &rho; = 0.0980 (p = 0.12;<br />raw &rho;<sub>area</sub> = 0.2300)</td>
                 </tr>
                 <tr>
                   <td><a href="./sfc-epa.html"><strong>San Francisquito / EPA</strong></a><br /><code>benchmark/sfc_epa_v1</code></td>
                   <td>50.54 km&sup2;<br />20 m / 2 m</td>
-                  <td>Fluvial (USGS 11164500) + O'Connor Pump + Tier 0</td>
-                  <td>USGS 11164500:<br />Dec 2022 RMSE <strong>0.9527 m</strong></td>
-                  <td>FEMA NFHL SFHA:<br /><strong>0.2484</strong> (rain 0.1773)</td>
-                  <td>Menlo Park SeeClickFix (n = 125):<br />Dec 2022 AUC <strong>0.6619</strong> (1.575&times; lift)</td>
-                  <td>n = 46 tracts:<br />Binary AUC <strong>0.6462</strong></td>
+                  <td>D0 (5.0 mm/hr), local-inertial (<code>advection = 0</code>, <code>alpha = 0.50</code>), riparian <var>n</var> = 0.055, USGS <code>11164500</code> + O&rsquo;Connor Pump</td>
+                  <td>USGS 11164500 QA:<br />RMSE 0.29&ndash;0.52 m;<br />Pope-Chaucer 2000&ndash;06 RMSE 0.51 m</td>
+                  <td>Dec 31, 2022 vs. Valley Water (0.97 km&sup2;):<br />HR 0.19, FAR 0.94, CSI 0.05 (misses Crescent Park);<br />Suppl. FEMA CSI 0.2538 (ETS 0.1867)</td>
+                  <td>Recurrent-location test (63 scored / 66 audited Flooding, RoW):<br />AUC 0.6100 (1.233&times; lift)</td>
+                  <td>FEMA CSI: 0.1907 (ETS 0.1219)<br />Tier D 25 m AUC: 0.5367</td>
+                  <td>n = 42 valid-land tracts (of 46):<br />norm. &rho; = 0.0499 (AUC 0.6000;<br />raw &rho; = 0.1271)</td>
                 </tr>
               </tbody>
             </table>

@@ -176,6 +176,58 @@ def test_block_bootstrap_determinism_and_paired_delta_sign() -> None:
     assert delta_swap["excludes_zero"] is True
 
 
+def test_shared_cross_storm_blocks_widen_or_preserve_pooled_ci() -> None:
+    """When two identical storms share the same spatial blocks, shared_blocks=True
+    produces wider pooled CIs than assuming independent events (shared_blocks=False)."""
+    rng = np.random.default_rng(77)
+    xs_p = rng.uniform(0.0, 2000.0, size=60)
+    ys_p = rng.uniform(0.0, 2000.0, size=60)
+    xs_c = rng.uniform(0.0, 2000.0, size=120)
+    ys_c = rng.uniform(0.0, 2000.0, size=120)
+    # Create strong spatial clustering so block variance is substantial
+    a_pts = np.where(xs_p < 1000.0, 0.35, 0.01)
+    a_ctrl = np.where(xs_c < 1000.0, 0.10, 0.01)
+    b_pts = np.full(60, 0.02)
+    b_ctrl = np.full(120, 0.02)
+    ev1 = {
+        "id": "ev1",
+        "xs_pts": xs_p,
+        "ys_pts": ys_p,
+        "xs_ctrl": xs_c,
+        "ys_ctrl": ys_c,
+        "arm_a_pts": {25.0: a_pts},
+        "arm_a_ctrl": {25.0: a_ctrl},
+        "arm_b_pts": {25.0: b_pts},
+        "arm_b_ctrl": {25.0: b_ctrl},
+    }
+    ev2 = {**ev1, "id": "ev2"}
+    r_shared = boot_mod.bootstrap_point_ensemble(
+        [ev1, ev2],
+        radii_m=(25.0,),
+        block_size_m=500.0,
+        n_replicates=300,
+        seed=42,
+        shared_blocks=True,
+    )
+    r_indep = boot_mod.bootstrap_point_ensemble(
+        [ev1, ev2],
+        radii_m=(25.0,),
+        block_size_m=500.0,
+        n_replicates=300,
+        seed=42,
+        shared_blocks=False,
+    )
+    w_shared = (
+        r_shared["pooled"]["25m"]["arm_a"]["capture_rate"]["ci_high"]
+        - r_shared["pooled"]["25m"]["arm_a"]["capture_rate"]["ci_low"]
+    )
+    w_indep = (
+        r_indep["pooled"]["25m"]["arm_a"]["capture_rate"]["ci_high"]
+        - r_indep["pooled"]["25m"]["arm_a"]["capture_rate"]["ci_low"]
+    )
+    assert w_shared > w_indep
+
+
 def test_partial_spearman_removes_confounder() -> None:
     """Partial Spearman removes spurious association driven purely by a shared confounder Z."""
     rng = np.random.default_rng(7)

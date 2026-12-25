@@ -134,24 +134,34 @@ def summarize_bootstrap_samples(
     return out
 
 
+def assign_spatial_block_map(
+    xs_m: np.ndarray,
+    ys_m: np.ndarray,
+    block_size_m: float,
+) -> dict[tuple[int, int], np.ndarray]:
+    """Group point indices into a mapping from (ix, iy) block key to index array."""
+    if block_size_m <= 0.0:
+        raise ValueError(f"block_size_m must be positive, got {block_size_m}")
+    xa = np.asarray(xs_m, dtype=float)
+    ya = np.asarray(ys_m, dtype=float)
+    if xa.size == 0:
+        return {}
+    bx = np.floor(xa / block_size_m).astype(np.int64)
+    by = np.floor(ya / block_size_m).astype(np.int64)
+    buckets: dict[tuple[int, int], list[int]] = {}
+    for idx, (ix, iy) in enumerate(zip(bx.tolist(), by.tolist(), strict=True)):
+        buckets.setdefault((ix, iy), []).append(idx)
+    return {k: np.asarray(buckets[k], dtype=np.int64) for k in sorted(buckets)}
+
+
 def assign_spatial_blocks(
     xs_m: np.ndarray,
     ys_m: np.ndarray,
     block_size_m: float,
 ) -> list[np.ndarray]:
     """Group point indices into deterministic spatial grid blocks of size block_size_m."""
-    if block_size_m <= 0.0:
-        raise ValueError(f"block_size_m must be positive, got {block_size_m}")
-    xa = np.asarray(xs_m, dtype=float)
-    ya = np.asarray(ys_m, dtype=float)
-    if xa.size == 0:
-        return []
-    bx = np.floor(xa / block_size_m).astype(np.int64)
-    by = np.floor(ya / block_size_m).astype(np.int64)
-    buckets: dict[tuple[int, int], list[int]] = {}
-    for idx, (ix, iy) in enumerate(zip(bx.tolist(), by.tolist(), strict=True)):
-        buckets.setdefault((ix, iy), []).append(idx)
-    return [np.asarray(buckets[k], dtype=np.int64) for k in sorted(buckets)]
+    bmap = assign_spatial_block_map(xs_m, ys_m, block_size_m)
+    return [bmap[k] for k in sorted(bmap)]
 
 
 def _fast_roc_auc(pos_scores: np.ndarray, neg_scores: np.ndarray) -> float:
@@ -195,6 +205,7 @@ def bootstrap_point_ensemble(
     include_arm_b: bool = True,
     arm_a_key: str = "arm_a",
     arm_b_key: str = "arm_b",
+    shared_blocks: bool = True,
 ) -> dict[str, Any]:
     """Spatial block bootstrap for a multi-event point tier (paired Arm A vs Arm B).
 
@@ -206,9 +217,12 @@ def bootstrap_point_ensemble(
       - ``arm_a_ctrl``: dict[radius_m -> 1D float array]
       - (optional if ``include_arm_b``) ``arm_b_pts``, ``arm_b_ctrl``
 
-    Resamples report blocks and control blocks separately with replacement within
-    each event. Arm A and Arm B share the exact same resampled blocks in every
-    replicate so paired deltas ``arm_a - arm_b`` are properly paired.
+    When ``shared_blocks=True`` (default), report blocks and control blocks are
+    drawn once per replicate from the union of spatial block keys across all
+    events so that repeated storms in the same 500 m neighborhood share the
+    exact same block multiplicities in every bootstrap replicate. Arm A and
+    Arm B always share the exact same resampled blocks so paired deltas
+    ``arm_a - arm_b`` are properly paired.
     """
     rng = np.random.default_rng(seed)
     radii = [float(r) for r in radii_m]
@@ -248,25 +262,72 @@ def bootstrap_point_ensemble(
 
     events_out: list[dict[str, Any]] = []
 
-    for ev in events_data:
+    # Pre-assign spatial block maps for all events; when shared_blocks=True,
+    # draw block indices once per replicate across the union of block keys so
+    # cross-storm spatial dependence at repeated neighborhoods is preserved.
+    ev_rep_maps = [
+        assign_spatial_block_map(ev["xs_pts"], ev["ys_pts"], block_size_m)
+        for ev in events_data
+    ]
+    ev_ctrl_maps = [
+        assign_spatial_block_map(ev["xs_ctrl"], ev["ys_ctrl"], block_size_m)
+        for ev in events_data
+    ]
+    shared_rep_keys: list[tuple[int, int]] = []
+    shared_ctrl_keys: list[tuple[int, int]] = []
+    shared_rep_draws: np.ndarray | None = None
+    shared_ctrl_draws: np.ndarray | None = None
+    if shared_blocks:
+        shared_rep_keys = sorted({k for bm in ev_rep_maps for k in bm})
+        shared_ctrl_keys = sorted({k for bm in ev_ctrl_maps for k in bm})
+        shared_rep_draws = rng.integers(
+            0, len(shared_rep_keys), size=(n_replicates, len(shared_rep_keys))
+        )
+        shared_ctrl_draws = rng.integers(
+            0, len(shared_ctrl_keys), size=(n_replicates, len(shared_ctrl_keys))
+        )
+
+    _empty_idx = np.empty(0, dtype=np.int64)
+
+    for ev_i, ev in enumerate(events_data):
         ev_id = str(ev["id"])
-        rep_blocks = assign_spatial_blocks(ev["xs_pts"], ev["ys_pts"], block_size_m)
-        ctrl_blocks = assign_spatial_blocks(ev["xs_ctrl"], ev["ys_ctrl"], block_size_m)
-        n_rep_b = len(rep_blocks)
-        n_ctrl_b = len(ctrl_blocks)
-
-        rep_draws = rng.integers(0, n_rep_b, size=(n_replicates, n_rep_b))
-        ctrl_draws = rng.integers(0, n_ctrl_b, size=(n_replicates, n_ctrl_b))
-
-        # Precompute resampled index arrays once per replicate for this event
-        rep_idx_list = [
-            np.concatenate([rep_blocks[j] for j in rep_draws[b]])
-            for b in range(n_replicates)
-        ]
-        ctrl_idx_list = [
-            np.concatenate([ctrl_blocks[j] for j in ctrl_draws[b]])
-            for b in range(n_replicates)
-        ]
+        rep_map = ev_rep_maps[ev_i]
+        ctrl_map = ev_ctrl_maps[ev_i]
+        n_rep_b = len(rep_map)
+        n_ctrl_b = len(ctrl_map)
+        if shared_blocks:
+            assert shared_rep_draws is not None and shared_ctrl_draws is not None
+            rep_idx_list = []
+            for b in range(n_replicates):
+                parts = [
+                    rep_map[shared_rep_keys[j]]
+                    for j in shared_rep_draws[b]
+                    if shared_rep_keys[j] in rep_map
+                ]
+                rep_idx_list.append(np.concatenate(parts) if parts else _empty_idx)
+            ctrl_idx_list = []
+            for b in range(n_replicates):
+                parts = [
+                    ctrl_map[shared_ctrl_keys[j]]
+                    for j in shared_ctrl_draws[b]
+                    if shared_ctrl_keys[j] in ctrl_map
+                ]
+                ctrl_idx_list.append(np.concatenate(parts) if parts else _empty_idx)
+        else:
+            rep_blocks = [rep_map[k] for k in sorted(rep_map)]
+            ctrl_blocks = [ctrl_map[k] for k in sorted(ctrl_map)]
+            n_rep_b = len(rep_blocks)
+            n_ctrl_b = len(ctrl_blocks)
+            rep_draws = rng.integers(0, n_rep_b, size=(n_replicates, n_rep_b))
+            ctrl_draws = rng.integers(0, n_ctrl_b, size=(n_replicates, n_ctrl_b))
+            rep_idx_list = [
+                np.concatenate([rep_blocks[j] for j in rep_draws[b]])
+                for b in range(n_replicates)
+            ]
+            ctrl_idx_list = [
+                np.concatenate([ctrl_blocks[j] for j in ctrl_draws[b]])
+                for b in range(n_replicates)
+            ]
 
         ev_radii_out: dict[str, Any] = {}
         for r in radii:
@@ -323,7 +384,8 @@ def bootstrap_point_ensemble(
                 auc_a[b] = aa
                 pool_a[r]["hits"][b] += ha
                 pool_a[r]["n_pts"][b] += na
-                pool_a[r]["ctrl_weighted"][b] += cta * na
+                if na > 0 and math.isfinite(cta):
+                    pool_a[r]["ctrl_weighted"][b] += cta * na
                 if math.isfinite(aa):
                     pool_a[r]["auc_weighted"][b] += aa * na
                     pool_a[r]["auc_weight_den"][b] += na
@@ -338,7 +400,8 @@ def bootstrap_point_ensemble(
                     auc_b[b] = ab
                     pool_b[r]["hits"][b] += hb
                     pool_b[r]["n_pts"][b] += nb
-                    pool_b[r]["ctrl_weighted"][b] += ctb * nb
+                    if nb > 0 and math.isfinite(ctb):
+                        pool_b[r]["ctrl_weighted"][b] += ctb * nb
                     if math.isfinite(ab):
                         pool_b[r]["auc_weighted"][b] += ab * nb
                         pool_b[r]["auc_weight_den"][b] += nb

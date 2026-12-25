@@ -18,7 +18,7 @@ project:
       y_epsg26910: 4184458.7
       mhhw_m: 1.798
       msl_m: 0.969
-      surge_100yr_m: 0.79
+      surge_100yr_m: 1.070  # AECOM (2016) Table 3-5: 9.41 ft = 2.868 m NAVD88 - 1.798 m MHHW
       tidal_amp_m: 0.829
       phase_lag_min: 0.0
     - id: "9414750"
@@ -27,7 +27,7 @@ project:
       y_epsg26910: 4180743.7
       mhhw_m: 1.941
       msl_m: 0.981
-      surge_100yr_m: 0.84
+      surge_100yr_m: 1.052  # AECOM (2016) Table 3-5: 9.82 ft = 2.993 m NAVD88 - 1.941 m MHHW
       tidal_amp_m: 0.960
       phase_lag_min: 18.0
     - id: "9414863"
@@ -36,7 +36,7 @@ project:
       y_epsg26910: 4198029.3
       mhhw_m: 1.846
       msl_m: 0.996
-      surge_100yr_m: 0.81
+      surge_100yr_m: 1.059  # AECOM (2016) Table 3-5: 9.53 ft = 2.905 m NAVD88 - 1.846 m MHHW
       tidal_amp_m: 0.850
       phase_lag_min: 24.0
     - id: "9414523"
@@ -45,7 +45,7 @@ project:
       y_epsg26910: 4151388.8
       mhhw_m: 2.140
       msl_m: 0.982
-      surge_100yr_m: 0.91
+      surge_100yr_m: 1.115  # AECOM (2016) Table 3-5: 10.68 ft = 3.255 m NAVD88 - 2.140 m MHHW
       tidal_amp_m: 1.158
       phase_lag_min: 60.0
 
@@ -313,7 +313,7 @@ slr_increments:
     opc_2024_horizon: "2020"
     tide_method: "surge_100yr"
     mhhw_m: 1.798
-    surge_m: 0.79
+    surge_m: 1.070  # AECOM (2016) Table 3-5 Presidio fallback (9.41 ft = 2.868 m NAVD88 - 1.798 m MHHW)
     tidal_amp_m: 0.829
     peak_time_hr: 12.0
     timestep_min: 10
@@ -327,7 +327,7 @@ slr_increments:
     opc_2024_horizon: "2040-2050"
     tide_method: "surge_100yr"
     mhhw_m: 1.798
-    surge_m: 0.79
+    surge_m: 1.070  # AECOM (2016) Table 3-5 Presidio fallback (9.41 ft = 2.868 m NAVD88 - 1.798 m MHHW)
     tidal_amp_m: 0.829
     peak_time_hr: 12.0
     timestep_min: 10
@@ -341,7 +341,7 @@ slr_increments:
     opc_2024_horizon: "2080-2100"
     tide_method: "surge_100yr"
     mhhw_m: 1.798
-    surge_m: 0.79
+    surge_m: 1.070  # AECOM (2016) Table 3-5 Presidio fallback (9.41 ft = 2.868 m NAVD88 - 1.798 m MHHW)
     tidal_amp_m: 0.829
     peak_time_hr: 12.0
     timestep_min: 10
@@ -355,7 +355,7 @@ slr_increments:
     opc_2024_horizon: "2100"
     tide_method: "surge_100yr"
     mhhw_m: 1.798
-    surge_m: 0.79
+    surge_m: 1.070  # AECOM (2016) Table 3-5 Presidio fallback (9.41 ft = 2.868 m NAVD88 - 1.798 m MHHW)
     tidal_amp_m: 0.829
     peak_time_hr: 12.0
     timestep_min: 10
@@ -552,7 +552,7 @@ terrain_prep:
   manual_underpass_cuts: []
 
 sfincs_model:
-  docker_image: "deltares/sfincs-cpu:latest"
+  docker_image: "deltares/sfincs-cpu@sha256:bc36a254a66174bd77a85d8a86e45a5b9289b5ceee6f288fc994c4bcd9c93734"
   reference_time_utc: "2020-01-01T00:00:00"
   rain_source: "mrms"  # "mrms" applies NOAA MRMS 1 km QPE where mrms_qpe_file is set (AR hindcasts); design storms use Atlas 14 CSVs
   antecedent_5day_file: "data/raw/sf_citywide/sf_mrms_antecedent_5day.json"

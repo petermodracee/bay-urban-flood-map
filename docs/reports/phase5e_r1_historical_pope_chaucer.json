@@ -1,0 +1,218 @@
+{
+  "historical_2000_2002_2006": {
+    "hist_20000213": {
+      "usgs_q_peak_cfs": 3930.0,
+      "report_q_cfs": 4010,
+      "obs_pope_chaucer_ft": 38.1,
+      "obs_pope_chaucer_m": 11.613,
+      "mod_pope_chaucer_m": 12.416,
+      "pope_chaucer_err_m": 0.803,
+      "runtime_s": 453.0,
+      "stations": {
+        "USGS_11164500": {
+          "zb_m": 34.61,
+          "peak_wse_m": 37.938,
+          "peak_wse_ft": 124.47
+        },
+        "SandHill": {
+          "zb_m": 28.68,
+          "peak_wse_m": 31.918,
+          "peak_wse_ft": 104.72
+        },
+        "Middlefield": {
+          "zb_m": 11.01,
+          "peak_wse_m": 15.408,
+          "peak_wse_ft": 50.55
+        },
+        "PopeChaucer": {
+          "zb_m": 7.64,
+          "peak_wse_m": 12.416,
+          "peak_wse_ft": 40.74
+        },
+        "University": {
+          "zb_m": 4.47,
+          "peak_wse_m": 9.629,
+          "peak_wse_ft": 31.59
+        },
+        "Newell": {
+          "zb_m": 2.87,
+          "peak_wse_m": 8.045,
+          "peak_wse_ft": 26.4
+        },
+        "US101": {
+          "zb_m": 1.43,
+          "peak_wse_m": 3.942,
+          "peak_wse_ft": 12.93
+        }
+      }
+    },
+    "hist_20021216": {
+      "usgs_q_peak_cfs": 3730.0,
+      "report_q_cfs": 3730,
+      "obs_pope_chaucer_ft": 39.7,
+      "obs_pope_chaucer_m": 12.101,
+      "mod_pope_chaucer_m": 12.34,
+      "pope_chaucer_err_m": 0.239,
+      "runtime_s": 443.7,
+      "stations": {
+        "USGS_11164500": {
+          "zb_m": 34.61,
+          "peak_wse_m": 37.87,
+          "peak_wse_ft": 124.25
+        },
+        "SandHill": {
+          "zb_m": 28.68,
+          "peak_wse_m": 31.851,
+          "peak_wse_ft": 104.5
+        },
+        "Middlefield": {
+          "zb_m": 11.01,
+          "peak_wse_m": 15.335,
+          "peak_wse_ft": 50.31
+        },
+        "PopeChaucer": {
+          "zb_m": 7.64,
+          "peak_wse_m": 12.34,
+          "peak_wse_ft": 40.49
+        },
+        "University": {
+          "zb_m": 4.47,
+          "peak_wse_m": 9.556,
+          "peak_wse_ft": 31.35
+        },
+        "Newell": {
+          "zb_m": 2.87,
+          "peak_wse_m": 7.992,
+          "peak_wse_ft": 26.22
+        },
+        "US101": {
+          "zb_m": 1.43,
+          "peak_wse_m": 3.938,
+          "peak_wse_ft": 12.92
+        }
+      }
+    },
+    "hist_20060101": {
+      "usgs_q_peak_cfs": 4840.0,
+      "report_q_cfs": 4840,
+      "obs_pope_chaucer_ft": 43.4,
+      "obs_pope_chaucer_m": 13.228,
+      "mod_pope_chaucer_m": 12.939,
+      "pope_chaucer_err_m": -0.289,
+      "runtime_s": 480.6,
+      "stations": {
+        "USGS_11164500": {
+          "zb_m": 34.61,
+          "peak_wse_m": 38.3,
+          "peak_wse_ft": 125.65
+        },
+        "SandHill": {
+          "zb_m": 28.68,
+          "peak_wse_m": 32.273,
+          "peak_wse_ft": 105.88
+        },
+        "Middlefield": {
+          "zb_m": 11.01,
+          "peak_wse_m": 15.901,
+          "peak_wse_ft": 52.17
+        },
+        "PopeChaucer": {
+          "zb_m": 7.64,
+          "peak_wse_m": 12.939,
+          "peak_wse_ft": 42.45
+        },
+        "University": {
+          "zb_m": 4.47,
+          "peak_wse_m": 10.047,
+          "peak_wse_ft": 32.96
+        },
+        "Newell": {
+          "zb_m": 2.87,
+          "peak_wse_m": 8.268,
+          "peak_wse_ft": 27.12
+        },
+        "US101": {
+          "zb_m": 1.43,
+          "peak_wse_m": 3.952,
+          "peak_wse_ft": 12.97
+        }
+      }
+    }
+  },
+  "ar_2022_2023_n055": {
+    "sfc_epa_ar_20221231": {
+      "usgs_peak_wse_m": 38.646,
+      "stations_zsmax_m": {
+        "USGS_11164500": 38.646,
+        "Middlefield": 16.358,
+        "PopeChaucer": 13.335,
+        "University": 10.178,
+        "Newell": 8.302,
+        "US101": 4.003
+      },
+      "pope_chaucer_wse_m": 13.335,
+      "pope_chaucer_wse_ft": 43.75,
+      "oconnor_pump_vol_m3": 693283.2,
+      "oconnor_pump_peak_cms": 5.66,
+      "wet_0p05m_km2": 2.8142,
+      "wet_0p1524m_km2": 2.0634,
+      "vs_vw_0p05m": {
+        "hit_rate": 0.1893,
+        "false_alarm_ratio": 0.9351,
+        "csi": 0.0508,
+        "tp_km2": 0.1827,
+        "fp_km2": 2.6315,
+        "fn_km2": 0.7823
+      },
+      "vs_vw_0p1524m": {
+        "hit_rate": 0.1066,
+        "false_alarm_ratio": 0.9502,
+        "csi": 0.0352,
+        "tp_km2": 0.1028,
+        "fp_km2": 1.9606,
+        "fn_km2": 0.8622
+      }
+    },
+    "sfc_epa_ar_20230109": {
+      "usgs_peak_wse_m": 37.856,
+      "stations_zsmax_m": {
+        "USGS_11164500": 37.856,
+        "Middlefield": 15.327,
+        "PopeChaucer": 12.336,
+        "University": 9.554,
+        "Newell": 7.991,
+        "US101": 3.985
+      },
+      "pope_chaucer_wse_m": 12.336,
+      "pope_chaucer_wse_ft": 40.47,
+      "oconnor_pump_vol_m3": 672962.6,
+      "oconnor_pump_peak_cms": 5.66,
+      "wet_0p05m_km2": 2.0029,
+      "wet_0p1524m_km2": 1.487
+    }
+  },
+  "r1_4_sfcjpa_n065_n050_sensitivity": {
+    "description": "SFCJPA (2023) sensitivity: n=0.065 Middlefield-PopeChaucer, n=0.050 PopeChaucer-Newell, open bridge",
+    "runtime_s": 454.7,
+    "usgs_peak_wse_m": 38.646,
+    "stations_zsmax_m": {
+      "USGS_11164500": 38.646,
+      "Middlefield": 16.717,
+      "PopeChaucer": 13.159,
+      "University": 10.142,
+      "Newell": 8.372,
+      "US101": 4.005
+    },
+    "pope_chaucer_wse_m": 13.159,
+    "pope_chaucer_wse_ft": 43.17,
+    "wet_0p05m_km2": 2.6719,
+    "vs_vw_0p05m": {
+      "hit_rate": 0.1431,
+      "false_alarm_ratio": 0.9483,
+      "csi": 0.0395,
+      "tp_km2": 0.1381,
+      "fp_km2": 2.5338,
+      "fn_km2": 0.8269
+    }
+  }
+}
