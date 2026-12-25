@@ -347,7 +347,7 @@ slr_increments:
     opc_2024_horizon: "2020"
     tide_method: "surge_100yr"
     mhhw_m: 2.140
-    surge_m: 0.91
+    surge_m: 1.115  # AECOM (2016) Table 3-5 Redwood City fallback (10.68 ft = 3.255 m NAVD88 - 2.140 m MHHW)
     tidal_amp_m: 1.158
     peak_time_hr: 12.0
     timestep_min: 10
@@ -361,7 +361,7 @@ slr_increments:
     opc_2024_horizon: "2040-2050"
     tide_method: "surge_100yr"
     mhhw_m: 2.140
-    surge_m: 0.91
+    surge_m: 1.115  # AECOM (2016) Table 3-5 Redwood City fallback (10.68 ft = 3.255 m NAVD88 - 2.140 m MHHW)
     tidal_amp_m: 1.158
     peak_time_hr: 12.0
     timestep_min: 10
@@ -375,7 +375,7 @@ slr_increments:
     opc_2024_horizon: "2080-2100"
     tide_method: "surge_100yr"
     mhhw_m: 2.140
-    surge_m: 0.91
+    surge_m: 1.115  # AECOM (2016) Table 3-5 Redwood City fallback (10.68 ft = 3.255 m NAVD88 - 2.140 m MHHW)
     tidal_amp_m: 1.158
     peak_time_hr: 12.0
     timestep_min: 10
@@ -389,7 +389,7 @@ slr_increments:
     opc_2024_horizon: "2100"
     tide_method: "surge_100yr"
     mhhw_m: 2.140
-    surge_m: 0.91
+    surge_m: 1.115  # AECOM (2016) Table 3-5 Redwood City fallback (10.68 ft = 3.255 m NAVD88 - 2.140 m MHHW)
     tidal_amp_m: 1.158
     peak_time_hr: 12.0
     timestep_min: 10

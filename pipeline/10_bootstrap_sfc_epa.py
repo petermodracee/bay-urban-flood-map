@@ -7,8 +7,8 @@ bare-earth depression-filling null baseline across:
     100yr_slr0ft (compound) and 100yr_rain (rain + fluvial)
   - Tier D (Menlo Park SeeClickFix): flood-only and all-raw susceptibility sets with
     both Right-of-Way (RoW) and valid-land controls at 0 m, 25 m, and 50 m
-  - Tier E (OpenFEMA NFIP 46 tracts): raw and valid-land-area-normalized Spearman rho,
-    Kendall tau_b, and binary presence AUC
+  - Tier E (OpenFEMA NFIP tracts with valid land > 0, n = 42 of 46 intersecting):
+    raw and valid-land-area-normalized Spearman rho, Kendall tau_b, and binary AUC
 """
 
 from __future__ import annotations
@@ -527,7 +527,10 @@ def run_sfc_epa_bootstrap(
             xmin, xmax = float(px.min()) - 200.0, float(px.max()) + 200.0
             ymin, ymax = float(py.min()) - 200.0, float(py.max()) + 200.0
 
-            sub_out: dict[str, Any] = {}
+            sub_out: dict[str, Any] = {
+                "n_audited": len(sub_gdf),
+                "n_scored_valid_land": int(pr.size),
+            }
             for ctrl_label, cmask in [
                 ("valid_land_controls", valid_land),
                 (

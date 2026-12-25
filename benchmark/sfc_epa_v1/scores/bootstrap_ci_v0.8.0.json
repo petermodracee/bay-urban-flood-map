@@ -1,181 +1,181 @@
 {
   "benchmark_version": "sfc_epa_v1",
   "region_id": "sfc_epa",
-  "generated_utc": "2026-12-24T20:49:16Z",
+  "generated_utc": "2026-12-25T00:54:05Z",
   "block_size_m": 500.0,
   "n_replicates": 1000,
   "seed": 42,
   "tier_b_fema_nfhl": {
     "sfc_epa_100yr_slr0ft": {
       "raw_0p1524m": {
-        "null_area_matched_threshold_m": 0.1774,
+        "null_area_matched_threshold_m": 0.0797,
         "n_blocks": 254,
         "sfincs": {
           "csi": {
-            "point": 0.1944,
-            "ci_low": 0.1471,
-            "ci_high": 0.242,
+            "point": 0.2538,
+            "ci_low": 0.2136,
+            "ci_high": 0.3009,
             "n_valid_replicates": 1000
           },
           "ets": {
-            "point": 0.1431,
-            "ci_low": 0.1046,
-            "ci_high": 0.1834,
+            "point": 0.1867,
+            "ci_low": 0.1526,
+            "ci_high": 0.2273,
             "n_valid_replicates": 1000
           },
           "hr": {
-            "point": 0.2025,
-            "ci_low": 0.1539,
-            "ci_high": 0.2519,
+            "point": 0.2725,
+            "ci_low": 0.2296,
+            "ci_high": 0.3212,
             "n_valid_replicates": 1000
           },
           "far": {
-            "point": 0.17,
-            "ci_low": 0.1146,
-            "ci_high": 0.2423,
+            "point": 0.2127,
+            "ci_low": 0.1542,
+            "ci_high": 0.2804,
             "n_valid_replicates": 1000
           }
         },
         "null_bare_area_matched": {
           "csi": {
-            "point": 0.1563,
-            "ci_low": 0.121,
-            "ci_high": 0.1935,
+            "point": 0.1907,
+            "ci_low": 0.1534,
+            "ci_high": 0.2295,
             "n_valid_replicates": 1000
           },
           "ets": {
-            "point": 0.1043,
-            "ci_low": 0.0769,
-            "ci_high": 0.1352,
+            "point": 0.1219,
+            "ci_low": 0.0918,
+            "ci_high": 0.1561,
             "n_valid_replicates": 1000
           },
           "hr": {
-            "point": 0.1682,
-            "ci_low": 0.1295,
-            "ci_high": 0.2063,
+            "point": 0.2156,
+            "ci_low": 0.1742,
+            "ci_high": 0.258,
             "n_valid_replicates": 1000
           },
           "far": {
-            "point": 0.3108,
-            "ci_low": 0.2274,
-            "ci_high": 0.4116,
+            "point": 0.377,
+            "ci_low": 0.3009,
+            "ci_high": 0.4656,
             "n_valid_replicates": 1000
           }
         },
         "paired_delta": {
           "sign_convention": "sfincs minus null_bare_area_matched",
           "csi": {
-            "point": 0.0381,
-            "ci_low": -0.007,
-            "ci_high": 0.0835,
+            "point": 0.0631,
+            "ci_low": 0.022,
+            "ci_high": 0.1112,
             "n_valid_replicates": 1000,
-            "excludes_zero": false
+            "excludes_zero": true
           },
           "ets": {
-            "point": 0.0388,
-            "ci_low": 0.0014,
-            "ci_high": 0.078,
+            "point": 0.0648,
+            "ci_low": 0.0282,
+            "ci_high": 0.1061,
             "n_valid_replicates": 1000,
             "excludes_zero": true
           },
           "hr": {
-            "point": 0.0344,
-            "ci_low": -0.0133,
-            "ci_high": 0.0827,
+            "point": 0.0569,
+            "ci_low": 0.0121,
+            "ci_high": 0.108,
             "n_valid_replicates": 1000,
-            "excludes_zero": false
+            "excludes_zero": true
           },
           "far": {
-            "point": -0.1408,
-            "ci_low": -0.2234,
-            "ci_high": -0.0631,
+            "point": -0.1643,
+            "ci_low": -0.2289,
+            "ci_high": -0.1011,
             "n_valid_replicates": 1000,
             "excludes_zero": true
           }
         }
       },
       "deep_and_contiguous_5574m2": {
-        "null_area_matched_threshold_m": 0.2747,
+        "null_area_matched_threshold_m": 0.1418,
         "n_blocks": 254,
         "sfincs": {
           "csi": {
-            "point": 0.1648,
-            "ci_low": 0.118,
-            "ci_high": 0.2146,
+            "point": 0.2254,
+            "ci_low": 0.1812,
+            "ci_high": 0.275,
             "n_valid_replicates": 1000
           },
           "ets": {
-            "point": 0.1238,
-            "ci_low": 0.0871,
-            "ci_high": 0.1651,
+            "point": 0.1695,
+            "ci_low": 0.1326,
+            "ci_high": 0.2124,
             "n_valid_replicates": 1000
           },
           "hr": {
-            "point": 0.1679,
-            "ci_low": 0.1205,
-            "ci_high": 0.2183,
+            "point": 0.2343,
+            "ci_low": 0.1884,
+            "ci_high": 0.2846,
             "n_valid_replicates": 1000
           },
           "far": {
-            "point": 0.0989,
-            "ci_low": 0.0502,
-            "ci_high": 0.1663,
+            "point": 0.1434,
+            "ci_low": 0.0892,
+            "ci_high": 0.211,
             "n_valid_replicates": 1000
           }
         },
         "null_bare_area_matched": {
           "csi": {
-            "point": 0.1255,
-            "ci_low": 0.0948,
-            "ci_high": 0.1581,
+            "point": 0.169,
+            "ci_low": 0.1323,
+            "ci_high": 0.2073,
             "n_valid_replicates": 1000
           },
           "ets": {
-            "point": 0.0841,
-            "ci_low": 0.0598,
-            "ci_high": 0.112,
+            "point": 0.1119,
+            "ci_low": 0.083,
+            "ci_high": 0.1443,
             "n_valid_replicates": 1000
           },
           "hr": {
-            "point": 0.1323,
-            "ci_low": 0.0997,
-            "ci_high": 0.1659,
+            "point": 0.1841,
+            "ci_low": 0.1448,
+            "ci_high": 0.2239,
             "n_valid_replicates": 1000
           },
           "far": {
-            "point": 0.29,
-            "ci_low": 0.1978,
-            "ci_high": 0.3961,
+            "point": 0.3269,
+            "ci_low": 0.2476,
+            "ci_high": 0.424,
             "n_valid_replicates": 1000
           }
         },
         "paired_delta": {
           "sign_convention": "sfincs minus null_bare_area_matched",
           "csi": {
-            "point": 0.0393,
-            "ci_low": -0.0037,
-            "ci_high": 0.0845,
+            "point": 0.0565,
+            "ci_low": 0.0129,
+            "ci_high": 0.1058,
             "n_valid_replicates": 1000,
-            "excludes_zero": false
+            "excludes_zero": true
           },
           "ets": {
-            "point": 0.0398,
-            "ci_low": 0.0048,
-            "ci_high": 0.0781,
+            "point": 0.0576,
+            "ci_low": 0.02,
+            "ci_high": 0.0996,
             "n_valid_replicates": 1000,
             "excludes_zero": true
           },
           "hr": {
-            "point": 0.0356,
-            "ci_low": -0.0084,
-            "ci_high": 0.0825,
+            "point": 0.0502,
+            "ci_low": 0.0035,
+            "ci_high": 0.1042,
             "n_valid_replicates": 1000,
-            "excludes_zero": false
+            "excludes_zero": true
           },
           "far": {
-            "point": -0.1911,
-            "ci_low": -0.292,
-            "ci_high": -0.0995,
+            "point": -0.1835,
+            "ci_low": -0.2651,
+            "ci_high": -0.1067,
             "n_valid_replicates": 1000,
             "excludes_zero": true
           }
@@ -184,174 +184,174 @@
     },
     "sfc_epa_100yr_rain": {
       "raw_0p1524m": {
-        "null_area_matched_threshold_m": 0.3065,
+        "null_area_matched_threshold_m": 0.1305,
         "n_blocks": 254,
         "sfincs": {
           "csi": {
-            "point": 0.1264,
-            "ci_low": 0.0822,
-            "ci_high": 0.1726,
+            "point": 0.1961,
+            "ci_low": 0.1518,
+            "ci_high": 0.2417,
             "n_valid_replicates": 1000
           },
           "ets": {
-            "point": 0.0876,
-            "ci_low": 0.0529,
-            "ci_high": 0.1242,
+            "point": 0.1377,
+            "ci_low": 0.1022,
+            "ci_high": 0.1759,
             "n_valid_replicates": 1000
           },
           "hr": {
-            "point": 0.1316,
-            "ci_low": 0.0858,
-            "ci_high": 0.1805,
+            "point": 0.2105,
+            "ci_low": 0.1641,
+            "ci_high": 0.2591,
             "n_valid_replicates": 1000
           },
           "far": {
-            "point": 0.2396,
-            "ci_low": 0.1594,
-            "ci_high": 0.3534,
+            "point": 0.259,
+            "ci_low": 0.1835,
+            "ci_high": 0.3488,
             "n_valid_replicates": 1000
           }
         },
         "null_bare_area_matched": {
           "csi": {
-            "point": 0.1177,
-            "ci_low": 0.0884,
-            "ci_high": 0.1489,
+            "point": 0.1729,
+            "ci_low": 0.1361,
+            "ci_high": 0.2117,
             "n_valid_replicates": 1000
           },
           "ets": {
-            "point": 0.0788,
-            "ci_low": 0.0558,
-            "ci_high": 0.1052,
+            "point": 0.1141,
+            "ci_low": 0.0848,
+            "ci_high": 0.147,
             "n_valid_replicates": 1000
           },
           "hr": {
-            "point": 0.1235,
-            "ci_low": 0.0921,
-            "ci_high": 0.156,
+            "point": 0.1893,
+            "ci_low": 0.1492,
+            "ci_high": 0.2297,
             "n_valid_replicates": 1000
           },
           "far": {
-            "point": 0.2865,
-            "ci_low": 0.1921,
-            "ci_high": 0.3964,
+            "point": 0.3336,
+            "ci_low": 0.2549,
+            "ci_high": 0.4293,
             "n_valid_replicates": 1000
           }
         },
         "paired_delta": {
           "sign_convention": "sfincs minus null_bare_area_matched",
           "csi": {
-            "point": 0.0087,
-            "ci_low": -0.0318,
-            "ci_high": 0.0525,
+            "point": 0.0232,
+            "ci_low": -0.0201,
+            "ci_high": 0.0684,
             "n_valid_replicates": 1000,
             "excludes_zero": false
           },
           "ets": {
-            "point": 0.0088,
-            "ci_low": -0.0237,
-            "ci_high": 0.0447,
+            "point": 0.0236,
+            "ci_low": -0.0132,
+            "ci_high": 0.0626,
             "n_valid_replicates": 1000,
             "excludes_zero": false
           },
           "hr": {
-            "point": 0.0081,
-            "ci_low": -0.0339,
-            "ci_high": 0.054,
+            "point": 0.0212,
+            "ci_low": -0.0262,
+            "ci_high": 0.0692,
             "n_valid_replicates": 1000,
             "excludes_zero": false
           },
           "far": {
-            "point": -0.047,
-            "ci_low": -0.1444,
-            "ci_high": 0.0632,
+            "point": -0.0747,
+            "ci_low": -0.147,
+            "ci_high": 0.0005,
             "n_valid_replicates": 1000,
             "excludes_zero": false
           }
         }
       },
       "deep_and_contiguous_5574m2": {
-        "null_area_matched_threshold_m": 0.4259,
+        "null_area_matched_threshold_m": 0.2078,
         "n_blocks": 254,
         "sfincs": {
           "csi": {
-            "point": 0.1138,
-            "ci_low": 0.0697,
-            "ci_high": 0.1607,
+            "point": 0.1774,
+            "ci_low": 0.1319,
+            "ci_high": 0.2264,
             "n_valid_replicates": 1000
           },
           "ets": {
-            "point": 0.0828,
-            "ci_low": 0.0488,
-            "ci_high": 0.1196,
+            "point": 0.1295,
+            "ci_low": 0.0929,
+            "ci_high": 0.1688,
             "n_valid_replicates": 1000
           },
           "hr": {
-            "point": 0.1158,
-            "ci_low": 0.0709,
-            "ci_high": 0.1644,
+            "point": 0.1844,
+            "ci_low": 0.1374,
+            "ci_high": 0.2365,
             "n_valid_replicates": 1000
           },
           "far": {
-            "point": 0.1373,
-            "ci_low": 0.0706,
-            "ci_high": 0.2379,
+            "point": 0.1754,
+            "ci_low": 0.1055,
+            "ci_high": 0.2617,
             "n_valid_replicates": 1000
           }
         },
         "null_bare_area_matched": {
           "csi": {
-            "point": 0.0919,
-            "ci_low": 0.0679,
-            "ci_high": 0.119,
+            "point": 0.1465,
+            "ci_low": 0.1127,
+            "ci_high": 0.1824,
             "n_valid_replicates": 1000
           },
           "ets": {
-            "point": 0.0609,
-            "ci_low": 0.042,
-            "ci_high": 0.0833,
+            "point": 0.0981,
+            "ci_low": 0.0715,
+            "ci_high": 0.1281,
             "n_valid_replicates": 1000
           },
           "hr": {
-            "point": 0.0955,
-            "ci_low": 0.0701,
-            "ci_high": 0.1242,
+            "point": 0.1563,
+            "ci_low": 0.1197,
+            "ci_high": 0.1929,
             "n_valid_replicates": 1000
           },
           "far": {
-            "point": 0.2889,
-            "ci_low": 0.1847,
-            "ci_high": 0.4112,
+            "point": 0.3009,
+            "ci_low": 0.2153,
+            "ci_high": 0.4048,
             "n_valid_replicates": 1000
           }
         },
         "paired_delta": {
           "sign_convention": "sfincs minus null_bare_area_matched",
           "csi": {
-            "point": 0.0218,
-            "ci_low": -0.0164,
-            "ci_high": 0.0663,
+            "point": 0.0309,
+            "ci_low": -0.0138,
+            "ci_high": 0.0787,
             "n_valid_replicates": 1000,
             "excludes_zero": false
           },
           "ets": {
-            "point": 0.0219,
-            "ci_low": -0.0088,
-            "ci_high": 0.057,
+            "point": 0.0314,
+            "ci_low": -0.0055,
+            "ci_high": 0.0718,
             "n_valid_replicates": 1000,
             "excludes_zero": false
           },
           "hr": {
-            "point": 0.0204,
-            "ci_low": -0.0189,
-            "ci_high": 0.0651,
+            "point": 0.0281,
+            "ci_low": -0.0186,
+            "ci_high": 0.078,
             "n_valid_replicates": 1000,
             "excludes_zero": false
           },
           "far": {
-            "point": -0.1516,
-            "ci_low": -0.267,
-            "ci_high": -0.0349,
+            "point": -0.1255,
+            "ci_low": -0.2159,
+            "ci_high": -0.034,
             "n_valid_replicates": 1000,
             "excludes_zero": true
           }
@@ -361,31 +361,33 @@
   },
   "tier_d_seeclickfix": {
     "flood_only": {
+      "n_audited": 66,
+      "n_scored_valid_land": 63,
       "valid_land_controls": {
         "0m": {
           "sfincs_100yr_slr0ft": {
             "capture_rate": {
-              "point": 0.0476,
-              "ci_low": 0.0,
-              "ci_high": 0.1186,
+              "point": 0.2063,
+              "ci_low": 0.074,
+              "ci_high": 0.36,
               "n_valid_replicates": 1000
             },
             "control_rate": {
-              "point": 0.0275,
-              "ci_low": 0.0195,
-              "ci_high": 0.0349,
+              "point": 0.08,
+              "ci_low": 0.0596,
+              "ci_high": 0.1009,
               "n_valid_replicates": 1000
             },
             "lift": {
-              "point": 1.732,
-              "ci_low": 0.0,
-              "ci_high": 4.401,
+              "point": 2.579,
+              "ci_low": 0.889,
+              "ci_high": 4.953,
               "n_valid_replicates": 1000
             },
             "roc_auc": {
-              "point": 0.5375,
-              "ci_low": 0.4857,
-              "ci_high": 0.599,
+              "point": 0.5599,
+              "ci_low": 0.4919,
+              "ci_high": 0.6356,
               "n_valid_replicates": 1000
             }
           },
@@ -418,16 +420,16 @@
           "paired_delta": {
             "sign_convention": "sfincs_100yr_slr0ft minus null_fillsink_bare",
             "lift": {
-              "point": 0.28,
-              "ci_low": -2.141,
-              "ci_high": 3.132,
+              "point": 1.128,
+              "ci_low": -0.675,
+              "ci_high": 3.482,
               "n_valid_replicates": 1000,
               "excludes_zero": false
             },
             "roc_auc": {
-              "point": 0.0115,
-              "ci_low": -0.0543,
-              "ci_high": 0.0654,
+              "point": 0.0339,
+              "ci_low": -0.0293,
+              "ci_high": 0.0955,
               "n_valid_replicates": 1000,
               "excludes_zero": false
             }
@@ -436,27 +438,27 @@
         "25m": {
           "sfincs_100yr_slr0ft": {
             "capture_rate": {
-              "point": 0.5873,
-              "ci_low": 0.4143,
-              "ci_high": 0.7432,
+              "point": 0.746,
+              "ci_low": 0.5965,
+              "ci_high": 0.8769,
               "n_valid_replicates": 1000
             },
             "control_rate": {
-              "point": 0.3915,
-              "ci_low": 0.3608,
-              "ci_high": 0.4244,
+              "point": 0.556,
+              "ci_low": 0.5141,
+              "ci_high": 0.5979,
               "n_valid_replicates": 1000
             },
             "lift": {
-              "point": 1.5,
-              "ci_low": 1.035,
-              "ci_high": 1.904,
+              "point": 1.342,
+              "ci_low": 1.064,
+              "ci_high": 1.606,
               "n_valid_replicates": 1000
             },
             "roc_auc": {
-              "point": 0.6118,
-              "ci_low": 0.5104,
-              "ci_high": 0.7013,
+              "point": 0.6394,
+              "ci_low": 0.5319,
+              "ci_high": 0.728,
               "n_valid_replicates": 1000
             }
           },
@@ -489,45 +491,45 @@
           "paired_delta": {
             "sign_convention": "sfincs_100yr_slr0ft minus null_fillsink_bare",
             "lift": {
-              "point": 0.422,
-              "ci_low": -0.007,
-              "ci_high": 0.812,
+              "point": 0.263,
+              "ci_low": -0.063,
+              "ci_high": 0.552,
               "n_valid_replicates": 1000,
               "excludes_zero": false
             },
             "roc_auc": {
-              "point": 0.0687,
-              "ci_low": -0.0146,
-              "ci_high": 0.1458,
+              "point": 0.0963,
+              "ci_low": 0.0149,
+              "ci_high": 0.1771,
               "n_valid_replicates": 1000,
-              "excludes_zero": false
+              "excludes_zero": true
             }
           }
         },
         "50m": {
           "sfincs_100yr_slr0ft": {
             "capture_rate": {
-              "point": 0.873,
-              "ci_low": 0.7727,
-              "ci_high": 0.9539,
+              "point": 0.9524,
+              "ci_low": 0.8723,
+              "ci_high": 1.0,
               "n_valid_replicates": 1000
             },
             "control_rate": {
-              "point": 0.788,
-              "ci_low": 0.7571,
-              "ci_high": 0.8183,
+              "point": 0.876,
+              "ci_low": 0.8487,
+              "ci_high": 0.901,
               "n_valid_replicates": 1000
             },
             "lift": {
-              "point": 1.108,
-              "ci_low": 0.972,
-              "ci_high": 1.222,
+              "point": 1.087,
+              "ci_low": 0.99,
+              "ci_high": 1.157,
               "n_valid_replicates": 1000
             },
             "roc_auc": {
-              "point": 0.5691,
-              "ci_low": 0.4708,
-              "ci_high": 0.6489,
+              "point": 0.6123,
+              "ci_low": 0.5117,
+              "ci_high": 0.6905,
               "n_valid_replicates": 1000
             }
           },
@@ -560,18 +562,18 @@
           "paired_delta": {
             "sign_convention": "sfincs_100yr_slr0ft minus null_fillsink_bare",
             "lift": {
-              "point": 0.1,
-              "ci_low": -0.044,
-              "ci_high": 0.22,
+              "point": 0.079,
+              "ci_low": -0.024,
+              "ci_high": 0.162,
               "n_valid_replicates": 1000,
               "excludes_zero": false
             },
             "roc_auc": {
-              "point": 0.0419,
-              "ci_low": -0.0417,
-              "ci_high": 0.121,
+              "point": 0.0852,
+              "ci_low": 0.0169,
+              "ci_high": 0.1621,
               "n_valid_replicates": 1000,
-              "excludes_zero": false
+              "excludes_zero": true
             }
           }
         }
@@ -580,27 +582,27 @@
         "0m": {
           "sfincs_100yr_slr0ft": {
             "capture_rate": {
-              "point": 0.0476,
-              "ci_low": 0.0,
-              "ci_high": 0.1186,
+              "point": 0.2063,
+              "ci_low": 0.074,
+              "ci_high": 0.36,
               "n_valid_replicates": 1000
             },
             "control_rate": {
-              "point": 0.023,
-              "ci_low": 0.0158,
-              "ci_high": 0.0302,
+              "point": 0.0865,
+              "ci_low": 0.0635,
+              "ci_high": 0.1133,
               "n_valid_replicates": 1000
             },
             "lift": {
-              "point": 2.07,
-              "ci_low": 0.0,
-              "ci_high": 5.369,
+              "point": 2.386,
+              "ci_low": 0.804,
+              "ci_high": 4.385,
               "n_valid_replicates": 1000
             },
             "roc_auc": {
-              "point": 0.5365,
-              "ci_low": 0.4848,
-              "ci_high": 0.5965,
+              "point": 0.5568,
+              "ci_low": 0.485,
+              "ci_high": 0.6323,
               "n_valid_replicates": 1000
             }
           },
@@ -633,16 +635,16 @@
           "paired_delta": {
             "sign_convention": "sfincs_100yr_slr0ft minus null_fillsink_bare",
             "lift": {
-              "point": 0.652,
-              "ci_low": -2.159,
-              "ci_high": 4.057,
+              "point": 0.967,
+              "ci_low": -0.808,
+              "ci_high": 3.26,
               "n_valid_replicates": 1000,
               "excludes_zero": false
             },
             "roc_auc": {
-              "point": 0.0112,
-              "ci_low": -0.0545,
-              "ci_high": 0.0645,
+              "point": 0.0315,
+              "ci_low": -0.0327,
+              "ci_high": 0.0921,
               "n_valid_replicates": 1000,
               "excludes_zero": false
             }
@@ -651,27 +653,27 @@
         "25m": {
           "sfincs_100yr_slr0ft": {
             "capture_rate": {
-              "point": 0.5873,
-              "ci_low": 0.4143,
-              "ci_high": 0.7432,
+              "point": 0.746,
+              "ci_low": 0.5965,
+              "ci_high": 0.8769,
               "n_valid_replicates": 1000
             },
             "control_rate": {
-              "point": 0.4265,
-              "ci_low": 0.3901,
-              "ci_high": 0.4622,
+              "point": 0.605,
+              "ci_low": 0.563,
+              "ci_high": 0.6488,
               "n_valid_replicates": 1000
             },
             "lift": {
-              "point": 1.377,
-              "ci_low": 0.979,
-              "ci_high": 1.754,
+              "point": 1.233,
+              "ci_low": 0.974,
+              "ci_high": 1.468,
               "n_valid_replicates": 1000
             },
             "roc_auc": {
-              "point": 0.5967,
-              "ci_low": 0.495,
-              "ci_high": 0.6803,
+              "point": 0.61,
+              "ci_low": 0.4982,
+              "ci_high": 0.6976,
               "n_valid_replicates": 1000
             }
           },
@@ -704,16 +706,16 @@
           "paired_delta": {
             "sign_convention": "sfincs_100yr_slr0ft minus null_fillsink_bare",
             "lift": {
-              "point": 0.265,
-              "ci_low": -0.123,
-              "ci_high": 0.613,
+              "point": 0.122,
+              "ci_low": -0.185,
+              "ci_high": 0.387,
               "n_valid_replicates": 1000,
               "excludes_zero": false
             },
             "roc_auc": {
-              "point": 0.06,
-              "ci_low": -0.0288,
-              "ci_high": 0.1398,
+              "point": 0.0733,
+              "ci_low": -0.0148,
+              "ci_high": 0.1528,
               "n_valid_replicates": 1000,
               "excludes_zero": false
             }
@@ -722,27 +724,27 @@
         "50m": {
           "sfincs_100yr_slr0ft": {
             "capture_rate": {
-              "point": 0.873,
-              "ci_low": 0.7727,
-              "ci_high": 0.9539,
+              "point": 0.9524,
+              "ci_low": 0.8723,
+              "ci_high": 1.0,
               "n_valid_replicates": 1000
             },
             "control_rate": {
-              "point": 0.78,
-              "ci_low": 0.742,
-              "ci_high": 0.8135,
+              "point": 0.8955,
+              "ci_low": 0.8711,
+              "ci_high": 0.9179,
               "n_valid_replicates": 1000
             },
             "lift": {
-              "point": 1.119,
-              "ci_low": 0.979,
-              "ci_high": 1.236,
+              "point": 1.064,
+              "ci_low": 0.969,
+              "ci_high": 1.135,
               "n_valid_replicates": 1000
             },
             "roc_auc": {
-              "point": 0.561,
-              "ci_low": 0.4615,
-              "ci_high": 0.6417,
+              "point": 0.5933,
+              "ci_low": 0.4934,
+              "ci_high": 0.669,
               "n_valid_replicates": 1000
             }
           },
@@ -775,49 +777,51 @@
           "paired_delta": {
             "sign_convention": "sfincs_100yr_slr0ft minus null_fillsink_bare",
             "lift": {
-              "point": 0.106,
-              "ci_low": -0.038,
-              "ci_high": 0.231,
+              "point": 0.05,
+              "ci_low": -0.054,
+              "ci_high": 0.127,
               "n_valid_replicates": 1000,
               "excludes_zero": false
             },
             "roc_auc": {
-              "point": 0.0408,
-              "ci_low": -0.0379,
-              "ci_high": 0.1222,
+              "point": 0.073,
+              "ci_low": 0.0035,
+              "ci_high": 0.1464,
               "n_valid_replicates": 1000,
-              "excludes_zero": false
+              "excludes_zero": true
             }
           }
         }
       }
     },
     "all_raw": {
+      "n_audited": 135,
+      "n_scored_valid_land": 125,
       "valid_land_controls": {
         "0m": {
           "sfincs_100yr_slr0ft": {
             "capture_rate": {
-              "point": 0.064,
-              "ci_low": 0.0171,
-              "ci_high": 0.1214,
+              "point": 0.168,
+              "ci_low": 0.0809,
+              "ci_high": 0.275,
               "n_valid_replicates": 1000
             },
             "control_rate": {
-              "point": 0.0275,
-              "ci_low": 0.0204,
-              "ci_high": 0.0348,
+              "point": 0.08,
+              "ci_low": 0.0589,
+              "ci_high": 0.1024,
               "n_valid_replicates": 1000
             },
             "lift": {
-              "point": 2.327,
-              "ci_low": 0.627,
-              "ci_high": 4.85,
+              "point": 2.1,
+              "ci_low": 0.975,
+              "ci_high": 3.784,
               "n_valid_replicates": 1000
             },
             "roc_auc": {
-              "point": 0.5344,
-              "ci_low": 0.5028,
-              "ci_high": 0.5714,
+              "point": 0.5583,
+              "ci_low": 0.5056,
+              "ci_high": 0.6101,
               "n_valid_replicates": 1000
             }
           },
@@ -850,16 +854,16 @@
           "paired_delta": {
             "sign_convention": "sfincs_100yr_slr0ft minus null_fillsink_bare",
             "lift": {
-              "point": 1.139,
-              "ci_low": -0.58,
-              "ci_high": 3.509,
+              "point": 0.911,
+              "ci_low": -0.149,
+              "ci_high": 2.288,
               "n_valid_replicates": 1000,
               "excludes_zero": false
             },
             "roc_auc": {
-              "point": 0.0098,
-              "ci_low": -0.029,
-              "ci_high": 0.0539,
+              "point": 0.0337,
+              "ci_low": -0.0117,
+              "ci_high": 0.081,
               "n_valid_replicates": 1000,
               "excludes_zero": false
             }
@@ -868,27 +872,27 @@
         "25m": {
           "sfincs_100yr_slr0ft": {
             "capture_rate": {
-              "point": 0.592,
-              "ci_low": 0.4651,
-              "ci_high": 0.697,
+              "point": 0.736,
+              "ci_low": 0.6065,
+              "ci_high": 0.84,
               "n_valid_replicates": 1000
             },
             "control_rate": {
-              "point": 0.3915,
-              "ci_low": 0.3582,
-              "ci_high": 0.4267,
+              "point": 0.556,
+              "ci_low": 0.5142,
+              "ci_high": 0.6012,
               "n_valid_replicates": 1000
             },
             "lift": {
-              "point": 1.512,
-              "ci_low": 1.162,
-              "ci_high": 1.845,
+              "point": 1.324,
+              "ci_low": 1.077,
+              "ci_high": 1.539,
               "n_valid_replicates": 1000
             },
             "roc_auc": {
-              "point": 0.609,
-              "ci_low": 0.5354,
-              "ci_high": 0.6735,
+              "point": 0.6295,
+              "ci_low": 0.5434,
+              "ci_high": 0.6985,
               "n_valid_replicates": 1000
             }
           },
@@ -921,45 +925,45 @@
           "paired_delta": {
             "sign_convention": "sfincs_100yr_slr0ft minus null_fillsink_bare",
             "lift": {
-              "point": 0.436,
-              "ci_low": 0.12,
-              "ci_high": 0.739,
-              "n_valid_replicates": 1000,
-              "excludes_zero": true
-            },
-            "roc_auc": {
-              "point": 0.0605,
-              "ci_low": -0.0045,
-              "ci_high": 0.128,
+              "point": 0.248,
+              "ci_low": -0.008,
+              "ci_high": 0.481,
               "n_valid_replicates": 1000,
               "excludes_zero": false
+            },
+            "roc_auc": {
+              "point": 0.0809,
+              "ci_low": 0.0101,
+              "ci_high": 0.1482,
+              "n_valid_replicates": 1000,
+              "excludes_zero": true
             }
           }
         },
         "50m": {
           "sfincs_100yr_slr0ft": {
             "capture_rate": {
-              "point": 0.88,
-              "ci_low": 0.7723,
-              "ci_high": 0.9542,
+              "point": 0.96,
+              "ci_low": 0.9008,
+              "ci_high": 0.9929,
               "n_valid_replicates": 1000
             },
             "control_rate": {
-              "point": 0.788,
-              "ci_low": 0.7572,
-              "ci_high": 0.8187,
+              "point": 0.876,
+              "ci_low": 0.8493,
+              "ci_high": 0.9028,
               "n_valid_replicates": 1000
             },
             "lift": {
-              "point": 1.117,
-              "ci_low": 0.978,
-              "ci_high": 1.22,
+              "point": 1.096,
+              "ci_low": 1.025,
+              "ci_high": 1.152,
               "n_valid_replicates": 1000
             },
             "roc_auc": {
-              "point": 0.5781,
-              "ci_low": 0.4914,
-              "ci_high": 0.6486,
+              "point": 0.6144,
+              "ci_low": 0.5289,
+              "ci_high": 0.6814,
               "n_valid_replicates": 1000
             }
           },
@@ -992,18 +996,18 @@
           "paired_delta": {
             "sign_convention": "sfincs_100yr_slr0ft minus null_fillsink_bare",
             "lift": {
-              "point": 0.1,
-              "ci_low": -0.042,
-              "ci_high": 0.211,
+              "point": 0.079,
+              "ci_low": 0.007,
+              "ci_high": 0.138,
               "n_valid_replicates": 1000,
-              "excludes_zero": false
+              "excludes_zero": true
             },
             "roc_auc": {
-              "point": 0.0314,
-              "ci_low": -0.0283,
-              "ci_high": 0.0875,
+              "point": 0.0677,
+              "ci_low": 0.0087,
+              "ci_high": 0.1269,
               "n_valid_replicates": 1000,
-              "excludes_zero": false
+              "excludes_zero": true
             }
           }
         }
@@ -1012,27 +1016,27 @@
         "0m": {
           "sfincs_100yr_slr0ft": {
             "capture_rate": {
-              "point": 0.064,
-              "ci_low": 0.0171,
-              "ci_high": 0.1214,
+              "point": 0.168,
+              "ci_low": 0.0809,
+              "ci_high": 0.275,
               "n_valid_replicates": 1000
             },
             "control_rate": {
-              "point": 0.023,
-              "ci_low": 0.016,
-              "ci_high": 0.0301,
+              "point": 0.0865,
+              "ci_low": 0.0633,
+              "ci_high": 0.1151,
               "n_valid_replicates": 1000
             },
             "lift": {
-              "point": 2.783,
-              "ci_low": 0.695,
-              "ci_high": 5.625,
+              "point": 1.942,
+              "ci_low": 0.854,
+              "ci_high": 3.463,
               "n_valid_replicates": 1000
             },
             "roc_auc": {
-              "point": 0.5333,
-              "ci_low": 0.5005,
-              "ci_high": 0.5708,
+              "point": 0.5549,
+              "ci_low": 0.4994,
+              "ci_high": 0.6067,
               "n_valid_replicates": 1000
             }
           },
@@ -1065,16 +1069,16 @@
           "paired_delta": {
             "sign_convention": "sfincs_100yr_slr0ft minus null_fillsink_bare",
             "lift": {
-              "point": 1.621,
-              "ci_low": -0.434,
-              "ci_high": 4.25,
+              "point": 0.78,
+              "ci_low": -0.237,
+              "ci_high": 2.113,
               "n_valid_replicates": 1000,
               "excludes_zero": false
             },
             "roc_auc": {
-              "point": 0.0093,
-              "ci_low": -0.0333,
-              "ci_high": 0.0555,
+              "point": 0.0309,
+              "ci_low": -0.0145,
+              "ci_high": 0.0763,
               "n_valid_replicates": 1000,
               "excludes_zero": false
             }
@@ -1083,27 +1087,27 @@
         "25m": {
           "sfincs_100yr_slr0ft": {
             "capture_rate": {
-              "point": 0.592,
-              "ci_low": 0.4651,
-              "ci_high": 0.697,
+              "point": 0.736,
+              "ci_low": 0.6065,
+              "ci_high": 0.84,
               "n_valid_replicates": 1000
             },
             "control_rate": {
-              "point": 0.4265,
-              "ci_low": 0.3887,
-              "ci_high": 0.4642,
+              "point": 0.605,
+              "ci_low": 0.566,
+              "ci_high": 0.6482,
               "n_valid_replicates": 1000
             },
             "lift": {
-              "point": 1.388,
-              "ci_low": 1.075,
-              "ci_high": 1.697,
+              "point": 1.217,
+              "ci_low": 0.999,
+              "ci_high": 1.423,
               "n_valid_replicates": 1000
             },
             "roc_auc": {
-              "point": 0.5937,
-              "ci_low": 0.519,
-              "ci_high": 0.6572,
+              "point": 0.6004,
+              "ci_low": 0.5136,
+              "ci_high": 0.6703,
               "n_valid_replicates": 1000
             }
           },
@@ -1136,16 +1140,16 @@
           "paired_delta": {
             "sign_convention": "sfincs_100yr_slr0ft minus null_fillsink_bare",
             "lift": {
-              "point": 0.279,
-              "ci_low": -0.02,
-              "ci_high": 0.574,
+              "point": 0.107,
+              "ci_low": -0.128,
+              "ci_high": 0.309,
               "n_valid_replicates": 1000,
               "excludes_zero": false
             },
             "roc_auc": {
-              "point": 0.0529,
-              "ci_low": -0.015,
-              "ci_high": 0.1222,
+              "point": 0.0596,
+              "ci_low": -0.0119,
+              "ci_high": 0.1285,
               "n_valid_replicates": 1000,
               "excludes_zero": false
             }
@@ -1154,27 +1158,27 @@
         "50m": {
           "sfincs_100yr_slr0ft": {
             "capture_rate": {
-              "point": 0.88,
-              "ci_low": 0.7723,
-              "ci_high": 0.9542,
+              "point": 0.96,
+              "ci_low": 0.9008,
+              "ci_high": 0.9929,
               "n_valid_replicates": 1000
             },
             "control_rate": {
-              "point": 0.78,
-              "ci_low": 0.7413,
-              "ci_high": 0.8133,
+              "point": 0.8955,
+              "ci_low": 0.8717,
+              "ci_high": 0.9173,
               "n_valid_replicates": 1000
             },
             "lift": {
-              "point": 1.128,
-              "ci_low": 0.988,
-              "ci_high": 1.236,
+              "point": 1.072,
+              "ci_low": 1.005,
+              "ci_high": 1.121,
               "n_valid_replicates": 1000
             },
             "roc_auc": {
-              "point": 0.5711,
-              "ci_low": 0.4835,
-              "ci_high": 0.6423,
+              "point": 0.5956,
+              "ci_low": 0.5144,
+              "ci_high": 0.6643,
               "n_valid_replicates": 1000
             }
           },
@@ -1207,18 +1211,18 @@
           "paired_delta": {
             "sign_convention": "sfincs_100yr_slr0ft minus null_fillsink_bare",
             "lift": {
-              "point": 0.107,
-              "ci_low": -0.041,
-              "ci_high": 0.218,
+              "point": 0.05,
+              "ci_low": -0.016,
+              "ci_high": 0.104,
               "n_valid_replicates": 1000,
               "excludes_zero": false
             },
             "roc_auc": {
-              "point": 0.0315,
-              "ci_low": -0.0246,
-              "ci_high": 0.086,
+              "point": 0.056,
+              "ci_low": 0.0007,
+              "ci_high": 0.1103,
               "n_valid_replicates": 1000,
-              "excludes_zero": false
+              "excludes_zero": true
             }
           }
         }
@@ -1231,21 +1235,21 @@
       "raw": {
         "sfincs": {
           "rho": {
-            "point": 0.1649,
-            "ci_low": -0.1872,
-            "ci_high": 0.4722,
+            "point": 0.1271,
+            "ci_low": -0.2543,
+            "ci_high": 0.458,
             "n_valid_replicates": 1000
           },
           "tau_b": {
-            "point": 0.1184,
-            "ci_low": -0.1344,
-            "ci_high": 0.3639,
+            "point": 0.0752,
+            "ci_low": -0.2009,
+            "ci_high": 0.3309,
             "n_valid_replicates": 1000
           },
           "auc": {
-            "point": 0.5833,
-            "ci_low": 0.4023,
-            "ci_high": 0.7578,
+            "point": 0.5361,
+            "ci_low": 0.3389,
+            "ci_high": 0.7189,
             "n_valid_replicates": 1000
           }
         },
@@ -1272,23 +1276,23 @@
         "paired_delta": {
           "sign_convention": "sfincs minus null_bare",
           "rho": {
-            "point": 0.083,
-            "ci_low": -0.0745,
-            "ci_high": 0.2415,
+            "point": 0.0451,
+            "ci_low": -0.1209,
+            "ci_high": 0.2222,
             "n_valid_replicates": 1000,
             "excludes_zero": false
           },
           "tau_b": {
-            "point": 0.0678,
-            "ci_low": -0.0638,
-            "ci_high": 0.199,
+            "point": 0.0246,
+            "ci_low": -0.1096,
+            "ci_high": 0.1698,
             "n_valid_replicates": 1000,
             "excludes_zero": false
           },
           "auc": {
-            "point": 0.0333,
-            "ci_low": -0.0637,
-            "ci_high": 0.1306,
+            "point": -0.0139,
+            "ci_low": -0.1388,
+            "ci_high": 0.0907,
             "n_valid_replicates": 1000,
             "excludes_zero": false
           }
@@ -1297,21 +1301,21 @@
       "normalized_by_valid_land_area": {
         "sfincs": {
           "rho": {
-            "point": -0.0025,
-            "ci_low": -0.3179,
-            "ci_high": 0.3646,
+            "point": 0.0499,
+            "ci_low": -0.2768,
+            "ci_high": 0.4131,
             "n_valid_replicates": 1000
           },
           "tau_b": {
-            "point": 0.0157,
-            "ci_low": -0.2224,
-            "ci_high": 0.276,
+            "point": 0.0496,
+            "ci_low": -0.2008,
+            "ci_high": 0.3234,
             "n_valid_replicates": 1000
           },
           "auc": {
-            "point": 0.625,
-            "ci_low": 0.45,
-            "ci_high": 0.801,
+            "point": 0.6,
+            "ci_low": 0.4023,
+            "ci_high": 0.7913,
             "n_valid_replicates": 1000
           }
         },
@@ -1338,23 +1342,23 @@
         "paired_delta": {
           "sign_convention": "sfincs minus null_bare",
           "rho": {
-            "point": -0.0569,
-            "ci_low": -0.4555,
-            "ci_high": 0.3386,
+            "point": -0.0045,
+            "ci_low": -0.3402,
+            "ci_high": 0.3341,
             "n_valid_replicates": 1000,
             "excludes_zero": false
           },
           "tau_b": {
-            "point": -0.0387,
-            "ci_low": -0.3289,
-            "ci_high": 0.2442,
+            "point": -0.0048,
+            "ci_low": -0.2465,
+            "ci_high": 0.2484,
             "n_valid_replicates": 1000,
             "excludes_zero": false
           },
           "auc": {
-            "point": 0.0056,
-            "ci_low": -0.1633,
-            "ci_high": 0.1813,
+            "point": -0.0194,
+            "ci_low": -0.1937,
+            "ci_high": 0.1549,
             "n_valid_replicates": 1000,
             "excludes_zero": false
           }
@@ -1366,21 +1370,21 @@
       "raw": {
         "sfincs": {
           "rho": {
-            "point": 0.0347,
-            "ci_low": -0.2988,
-            "ci_high": 0.3434,
+            "point": 0.081,
+            "ci_low": -0.2958,
+            "ci_high": 0.4223,
             "n_valid_replicates": 1000
           },
           "tau_b": {
-            "point": 0.0296,
-            "ci_low": -0.2134,
-            "ci_high": 0.2618,
+            "point": 0.0456,
+            "ci_low": -0.2408,
+            "ci_high": 0.3098,
             "n_valid_replicates": 1000
           },
           "auc": {
-            "point": 0.5389,
-            "ci_low": 0.3528,
-            "ci_high": 0.7219,
+            "point": 0.5194,
+            "ci_low": 0.3185,
+            "ci_high": 0.7092,
             "n_valid_replicates": 1000
           }
         },
@@ -1407,23 +1411,23 @@
         "paired_delta": {
           "sign_convention": "sfincs minus null_bare",
           "rho": {
-            "point": -0.0473,
-            "ci_low": -0.2646,
-            "ci_high": 0.1613,
+            "point": -0.0009,
+            "ci_low": -0.1815,
+            "ci_high": 0.1942,
             "n_valid_replicates": 1000,
             "excludes_zero": false
           },
           "tau_b": {
-            "point": -0.0209,
-            "ci_low": -0.1797,
-            "ci_high": 0.1326,
+            "point": -0.0049,
+            "ci_low": -0.1463,
+            "ci_high": 0.1477,
             "n_valid_replicates": 1000,
             "excludes_zero": false
           },
           "auc": {
-            "point": -0.0111,
-            "ci_low": -0.122,
-            "ci_high": 0.0972,
+            "point": -0.0306,
+            "ci_low": -0.1581,
+            "ci_high": 0.0775,
             "n_valid_replicates": 1000,
             "excludes_zero": false
           }
@@ -1432,21 +1436,21 @@
       "normalized_by_valid_land_area": {
         "sfincs": {
           "rho": {
-            "point": -0.0823,
-            "ci_low": -0.4097,
-            "ci_high": 0.2714,
+            "point": 0.0131,
+            "ci_low": -0.315,
+            "ci_high": 0.3823,
             "n_valid_replicates": 1000
           },
           "tau_b": {
-            "point": -0.052,
-            "ci_low": -0.3011,
-            "ci_high": 0.22,
+            "point": 0.0181,
+            "ci_low": -0.2399,
+            "ci_high": 0.2978,
             "n_valid_replicates": 1000
           },
           "auc": {
-            "point": 0.5861,
-            "ci_low": 0.3999,
-            "ci_high": 0.7778,
+            "point": 0.575,
+            "ci_low": 0.3656,
+            "ci_high": 0.7742,
             "n_valid_replicates": 1000
           }
         },
@@ -1473,23 +1477,23 @@
         "paired_delta": {
           "sign_convention": "sfincs minus null_bare",
           "rho": {
-            "point": -0.1368,
-            "ci_low": -0.5671,
-            "ci_high": 0.2891,
+            "point": -0.0413,
+            "ci_low": -0.3931,
+            "ci_high": 0.3212,
             "n_valid_replicates": 1000,
             "excludes_zero": false
           },
           "tau_b": {
-            "point": -0.1064,
-            "ci_low": -0.4214,
-            "ci_high": 0.21,
+            "point": -0.0363,
+            "ci_low": -0.303,
+            "ci_high": 0.2234,
             "n_valid_replicates": 1000,
             "excludes_zero": false
           },
           "auc": {
-            "point": -0.0333,
-            "ci_low": -0.2202,
-            "ci_high": 0.1611,
+            "point": -0.0444,
+            "ci_low": -0.2344,
+            "ci_high": 0.1445,
             "n_valid_replicates": 1000,
             "excludes_zero": false
           }
